@@ -23,14 +23,16 @@
         display: none;
     }
 
+    @media (min-width: 1024px) {
+        .articleCard:nth-child(n + 2) {
+            display: block;
+        }
+    }
+
     @media (min-width: 1400px) {
         grid-template-columns: repeat(2, minmax(0, 656px));
         justify-content: center;
         max-width: 100%;
-
-        .articleCard:nth-child(n + 2) {
-            display: block;
-        }
     }
 }
 

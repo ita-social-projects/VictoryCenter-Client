@@ -6,9 +6,17 @@ import { getPlainTextFromHtml } from '@/utils/functions/get-plain-text-from-html
 import { $generateNodesFromDOM } from '@lexical/html';
 import { $getRoot, $insertNodes } from 'lexical';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
+import { isSafeLinkUrl } from '@/utils/functions/link-url/link-url';
+
+let mockInitialConfig: any = null;
+let mockLinkPluginProps: any = null;
+let mockLinkEditorPluginProps: any = null;
+
+const TEXT = COMMON_TEXT_ADMIN.RICH_TEXT;
 
 jest.mock('@lexical/react/LexicalComposer', () => {
     const MockLexicalComposer = ({ children, initialConfig }: any) => {
+        mockInitialConfig = initialConfig;
         if (initialConfig?.editorState) {
             initialConfig.editorState({});
         }
@@ -49,6 +57,18 @@ jest.mock('@lexical/react/LexicalErrorBoundary', () => {
     const MockLexicalErrorBoundary = ({ children }: { children: React.ReactNode }) => <>{children}</>;
     return { __esModule: true, LexicalErrorBoundary: MockLexicalErrorBoundary };
 });
+
+jest.mock('@lexical/react/LexicalLinkPlugin', () => {
+    const MockLinkPlugin = (props: any) => {
+        mockLinkPluginProps = props;
+        return null;
+    };
+    return { __esModule: true, LinkPlugin: MockLinkPlugin };
+});
+
+jest.mock('@lexical/link', () => ({
+    LinkNode: class LinkNode {},
+}));
 
 jest.mock('@lexical/html', () => ({
     $generateNodesFromDOM: jest.fn(() => []),
@@ -91,20 +111,26 @@ jest.mock('./plugins', () => {
         return null;
     };
     const MockToolbarPlugin = ({ disabled, hidden }: { disabled?: boolean; hidden?: boolean }) => {
+        const { RICH_TEXT } = jest.requireActual('@/const/admin/common').COMMON_TEXT_ADMIN;
         if (hidden) return null;
         return (
             <div data-testid="toolbar">
-                <button disabled={disabled} aria-label="Bold" title="Bold (Ctrl+B)">
+                <button disabled={disabled} aria-label={RICH_TEXT.BOLD} title={RICH_TEXT.BOLD_HINT}>
                     <strong>B</strong>
                 </button>
-                <button disabled={disabled} aria-label="Italic" title="Italic (Ctrl+I)">
+                <button disabled={disabled} aria-label={RICH_TEXT.ITALIC} title={RICH_TEXT.ITALIC_HINT}>
                     <em>I</em>
                 </button>
-                <button disabled={disabled} aria-label="Line break" title="Line break">
+                <button disabled={disabled} aria-label={RICH_TEXT.LINE_BREAK} title={RICH_TEXT.LINE_BREAK}>
                     ↵
                 </button>
+                <button disabled={disabled} aria-label={RICH_TEXT.LINK.BUTTON} title={RICH_TEXT.LINK.BUTTON_HINT} />
             </div>
         );
+    };
+    const MockLinkEditorPlugin = (props: any) => {
+        mockLinkEditorPluginProps = props;
+        return null;
     };
     const MockInitialValuePlugin = (props: any) => {
         mockInitialValuePluginProps = props;
@@ -128,6 +154,7 @@ jest.mock('./plugins', () => {
         EditablePlugin: MockEditablePlugin,
         EnterKeyPlugin: MockEnterKeyPlugin,
         PastePlugin: () => null,
+        LinkEditorPlugin: MockLinkEditorPlugin,
     };
 });
 
@@ -144,6 +171,7 @@ jest.mock('./RichTextInput.module.scss', () => ({
     paragraph: 'paragraph',
     'text-bold': 'text-bold',
     'text-italic': 'text-italic',
+    link: 'link',
     counter: 'counter',
 }));
 
@@ -163,6 +191,9 @@ describe('RichTextInput', () => {
         (mockFocusPluginProps as any) = null;
         (mockInitialValuePluginProps as any) = null;
         (mockEditablePluginProps as any) = null;
+        mockInitialConfig = null;
+        mockLinkPluginProps = null;
+        mockLinkEditorPluginProps = null;
 
         ($generateNodesFromDOM as jest.Mock).mockImplementation(() => []);
         ($getRoot as jest.Mock).mockImplementation(() => ({ clear: jest.fn() }));
@@ -180,9 +211,10 @@ describe('RichTextInput', () => {
 
         it('renders toolbar with buttons', () => {
             renderRichTextInput();
-            expect(screen.getByLabelText('Bold')).toBeInTheDocument();
-            expect(screen.getByLabelText('Italic')).toBeInTheDocument();
-            expect(screen.getByLabelText('Line break')).toBeInTheDocument();
+            expect(screen.getByLabelText(TEXT.BOLD)).toBeInTheDocument();
+            expect(screen.getByLabelText(TEXT.ITALIC)).toBeInTheDocument();
+            expect(screen.getByLabelText(TEXT.LINE_BREAK)).toBeInTheDocument();
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toBeInTheDocument();
         });
 
         it('renders character counter', () => {
@@ -193,6 +225,11 @@ describe('RichTextInput', () => {
         it('renders content editable area', () => {
             renderRichTextInput();
             expect(screen.getByTestId('content-editable')).toBeInTheDocument();
+        });
+
+        it('labels the content editable in Ukrainian', () => {
+            renderRichTextInput();
+            expect(screen.getByTestId('content-editable')).toHaveAttribute('aria-label', TEXT.EDITOR);
         });
 
         it('applies custom className to editor', () => {
@@ -214,9 +251,10 @@ describe('RichTextInput', () => {
     describe('Disabled state', () => {
         it('disables toolbar buttons when disabled', () => {
             renderRichTextInput({ disabled: true });
-            expect(screen.getByLabelText('Bold')).toBeDisabled();
-            expect(screen.getByLabelText('Italic')).toBeDisabled();
-            expect(screen.getByLabelText('Line break')).toBeDisabled();
+            expect(screen.getByLabelText(TEXT.BOLD)).toBeDisabled();
+            expect(screen.getByLabelText(TEXT.ITALIC)).toBeDisabled();
+            expect(screen.getByLabelText(TEXT.LINE_BREAK)).toBeDisabled();
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toBeDisabled();
         });
 
         it('applies disabled class to root element', () => {
@@ -424,6 +462,38 @@ describe('RichTextInput', () => {
 
             expect($generateNodesFromDOM).not.toHaveBeenCalled();
             expect($insertNodes).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Links', () => {
+        it('registers LinkNode and the link theme class', () => {
+            const { LinkNode } = jest.requireMock('@lexical/link');
+
+            renderRichTextInput();
+
+            expect(mockInitialConfig.nodes).toEqual([LinkNode]);
+            expect(mockInitialConfig.theme.link).toBe('link');
+        });
+
+        it('mounts LinkPlugin with the safe URL validator and the new-tab attributes', () => {
+            renderRichTextInput();
+
+            expect(mockLinkPluginProps.validateUrl).toBe(isSafeLinkUrl);
+            expect(mockLinkPluginProps.attributes).toEqual({ target: '_blank', rel: 'noopener noreferrer' });
+        });
+
+        it('passes the length limit to LinkEditorPlugin', () => {
+            renderRichTextInput({ maxLength: 50, enforceMaxLength: false });
+
+            expect(mockLinkEditorPluginProps).toEqual({ maxLength: 50, enforceMaxLength: false });
+        });
+
+        it('keeps LinkEditorPlugin (Ctrl+K) mounted when the toolbar is hidden', () => {
+            renderRichTextInput({ hideToolbar: true });
+
+            expect(screen.queryByLabelText(TEXT.LINK.BUTTON)).not.toBeInTheDocument();
+            expect(mockLinkEditorPluginProps).not.toBeNull();
+            expect(mockLinkPluginProps).not.toBeNull();
         });
     });
 

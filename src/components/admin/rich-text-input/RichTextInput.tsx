@@ -5,10 +5,13 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
+import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
+import { LinkNode } from '@lexical/link';
 import { $generateNodesFromDOM } from '@lexical/html';
 import { $getRoot, $insertNodes, LexicalEditor, $setSelection } from 'lexical';
 import { ReactComponent as RemoveIcon } from '@/assets/icons/remove-query.svg';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
+import { isSafeLinkUrl, LINK_ATTRIBUTES } from '@/utils/functions/link-url/link-url';
 import styles from './RichTextInput.module.scss';
 import {
     MaxLengthPlugin,
@@ -20,6 +23,7 @@ import {
     EditablePlugin,
     SpaceNormalizationPlugin,
     PastePlugin,
+    LinkEditorPlugin,
     HTML_EXPORT_CONFIG,
 } from './plugins';
 
@@ -58,7 +62,10 @@ const theme = {
         bold: styles['text-bold'],
         italic: styles['text-italic'],
     },
+    link: styles.link,
 };
+
+const NODES = [LinkNode];
 
 const EMPTY_HTML = '<p><br></p>';
 
@@ -105,6 +112,7 @@ export const RichTextInput = ({
         () => ({
             namespace: 'RichTextInput-' + id,
             theme,
+            nodes: NODES,
             html: HTML_EXPORT_CONFIG,
             onError: () => {},
             editable: !disabled,
@@ -125,6 +133,8 @@ export const RichTextInput = ({
 
     return (
         <div
+            // FocusPlugin treats the toolbar and the link panel inside this element as part of the field.
+            data-rich-text-root
             className={cn(styles.root, {
                 [styles['root--disabled']]: disabled,
                 [styles['root--focused']]: isFocused && !disabled,
@@ -132,13 +142,14 @@ export const RichTextInput = ({
         >
             <LexicalComposer initialConfig={initialConfig}>
                 <ToolbarPlugin disabled={disabled} hidden={hideToolbar} />
+                <LinkEditorPlugin maxLength={maxLength} enforceMaxLength={enforceMaxLength} />
                 <div className={styles['editor-container']}>
                     <RichTextPlugin
                         contentEditable={
                             <ContentEditable
                                 id={id}
                                 className={cn(styles.field, className)}
-                                aria-label="Rich text editor"
+                                aria-label={COMMON_TEXT_ADMIN.RICH_TEXT.EDITOR}
                                 aria-disabled={disabled}
                                 tabIndex={disabled ? -1 : undefined}
                             />
@@ -148,6 +159,7 @@ export const RichTextInput = ({
                     />
                 </div>
                 <HistoryPlugin />
+                <LinkPlugin validateUrl={isSafeLinkUrl} attributes={LINK_ATTRIBUTES} />
                 <OnChangePlugin onChange={onChange} />
                 <MaxLengthPlugin
                     maxLength={maxLength}

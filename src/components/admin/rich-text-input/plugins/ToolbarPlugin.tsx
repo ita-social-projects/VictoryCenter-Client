@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
     $getSelection,
@@ -9,7 +9,15 @@ import {
     $createLineBreakNode,
 } from 'lexical';
 import cn from 'classnames';
+import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
+import { $getSelectedLinkNode, TOGGLE_LINK_EDITOR_COMMAND } from './LinkEditorPlugin';
 import styles from '../RichTextInput.module.scss';
+import { ReactComponent as LinkIcon } from '@/assets/icons/text-link.svg';
+
+const TEXT = COMMON_TEXT_ADMIN.RICH_TEXT;
+
+// Keeps the focus (and the selection) in the editor or the link panel when a button is clicked.
+const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
 export interface ToolbarPluginProps {
     disabled?: boolean;
@@ -20,6 +28,7 @@ export const ToolbarPlugin = ({ disabled = false, hidden = false }: ToolbarPlugi
     const [editor] = useLexicalComposerContext();
     const [isBold, setIsBold] = useState(false);
     const [isItalic, setIsItalic] = useState(false);
+    const [isLink, setIsLink] = useState(false);
 
     const updateToolbar = useCallback(() => {
         const selection = $getSelection();
@@ -27,6 +36,7 @@ export const ToolbarPlugin = ({ disabled = false, hidden = false }: ToolbarPlugi
             setIsBold(selection.hasFormat('bold'));
             setIsItalic(selection.hasFormat('italic'));
         }
+        setIsLink($getSelectedLinkNode(selection) !== null);
     }, []);
 
     useEffect(() => {
@@ -56,6 +66,10 @@ export const ToolbarPlugin = ({ disabled = false, hidden = false }: ToolbarPlugi
         editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic');
     }, [editor]);
 
+    const toggleLinkEditor = useCallback(() => {
+        editor.dispatchCommand(TOGGLE_LINK_EDITOR_COMMAND, undefined);
+    }, [editor]);
+
     const insertLineBreak = useCallback(() => {
         editor.update(() => {
             const selection = $getSelection();
@@ -76,10 +90,11 @@ export const ToolbarPlugin = ({ disabled = false, hidden = false }: ToolbarPlugi
                 className={cn(styles['toolbar-btn'], {
                     [styles['toolbar-btn-active']]: isBold,
                 })}
+                onMouseDown={keepFocus}
                 onClick={formatBold}
                 disabled={disabled}
-                aria-label="Bold"
-                title="Bold (Ctrl+B)"
+                aria-label={TEXT.BOLD}
+                title={TEXT.BOLD_HINT}
             >
                 <strong>B</strong>
             </button>
@@ -88,22 +103,39 @@ export const ToolbarPlugin = ({ disabled = false, hidden = false }: ToolbarPlugi
                 className={cn(styles['toolbar-btn'], {
                     [styles['toolbar-btn-active']]: isItalic,
                 })}
+                onMouseDown={keepFocus}
                 onClick={formatItalic}
                 disabled={disabled}
-                aria-label="Italic"
-                title="Italic (Ctrl+I)"
+                aria-label={TEXT.ITALIC}
+                title={TEXT.ITALIC_HINT}
             >
                 <em>I</em>
             </button>
             <button
                 type="button"
                 className={styles['toolbar-btn']}
+                onMouseDown={keepFocus}
                 onClick={insertLineBreak}
                 disabled={disabled}
-                aria-label="Line break"
-                title="Line break"
+                aria-label={TEXT.LINE_BREAK}
+                title={TEXT.LINE_BREAK}
             >
                 ↵
+            </button>
+            <button
+                type="button"
+                className={cn(styles['toolbar-btn'], {
+                    [styles['toolbar-btn-active']]: isLink,
+                })}
+                onMouseDown={keepFocus}
+                onClick={toggleLinkEditor}
+                disabled={disabled}
+                aria-label={TEXT.LINK.BUTTON}
+                aria-pressed={isLink}
+                data-link-editor-toggle
+                title={TEXT.LINK.BUTTON_HINT}
+            >
+                <LinkIcon aria-hidden="true" focusable="false" />
             </button>
         </div>
     );

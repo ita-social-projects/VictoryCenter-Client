@@ -239,10 +239,16 @@ describe('SearchBar', () => {
             expect(getNotFoundMessage()).toBeInTheDocument();
         });
 
-        it('shows loader when loading', () => {
-            renderSearchBar({ isLoading: true });
+        it('shows loader during initial loading when no items are present', () => {
+            renderSearchBar({ isLoading: true, searchItems: [] });
             typeInInput('test');
             expect(getLoader()).toBeInTheDocument();
+        });
+
+        it('does not show loader while loading more items', () => {
+            renderSearchBar({ isLoading: true });
+            typeInInput('test');
+            expect(getLoader()).not.toBeInTheDocument();
         });
     });
 

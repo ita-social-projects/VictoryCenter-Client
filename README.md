@@ -383,10 +383,20 @@ environmental variables (already set in .env.development)
 HTTPS=true
 SSL_KEY_FILE=certs/localhost-key.pem
 SSL_CRT_FILE=certs/localhost-cert.pem
-REACT_APP_PROXY_TARGET=https://backend.historycode.online/api
 REACT_APP_BACKEND_URL=/api
+# /api is proxied to production. To use your own backend, set DEV_PROXY_TARGET (origin, without /api) in .env.development.local.
+REACT_APP_CF_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 REACT_APP_SIGNALR_PDF_REPORTS_URL=https://backend.victorycenter.online/hubs/reports
 ```
+
+By default the dev server proxies `/api` to the **production** backend (`https://backend.victorycenter.online`), so saves made from local dev change the live site.
+To use another backend, set `DEV_PROXY_TARGET` (the backend origin, without `/api`) in `.env.development.local`, which is gitignored, and restart `npm start`:
+
+```properties
+DEV_PROXY_TARGET=https://localhost:5001
+```
+
+`REACT_APP_SIGNALR_PDF_REPORTS_URL` is not proxied, so it still points directly at the production reports hub.
 
 ## AI Assistant Setup
 

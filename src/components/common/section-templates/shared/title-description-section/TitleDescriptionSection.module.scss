@@ -54,11 +54,8 @@
         padding: 4%;
         gap: 12px;
 
-        .title-section {
-            flex: 0 0 50%;
-        }
-
-        .description-section {
+        .title,
+        .description {
             flex: 0 0 50%;
         }
 

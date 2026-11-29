@@ -33,16 +33,6 @@ $img-height: 680px;
     aspect-ratio: $img-width / $img-height;
 }
 
-.description-template {
-    font-size: clamp(3px, 0.9vw, 1.5vmin);
-    line-height: clamp(3px, 0.9vw, 1.5vmin);
-}
-
-.title-template {
-    font-size: clamp(3px, 1.7vw, 3vmin);
-    line-height: clamp(3px, 0.9vw, 2vmin);
-}
-
 .container.form-container {
     max-height: none;
     gap: 30px;

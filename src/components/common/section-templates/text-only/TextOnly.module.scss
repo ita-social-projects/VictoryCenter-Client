@@ -17,13 +17,3 @@
     justify-content: center;
     overflow: visible;
 }
-
-.title-template {
-    font-size: clamp(3px, 2vw, 3.5vmin);
-    line-height: clamp(3px, 1.3vw, 3.5vmin);
-}
-
-.description-template {
-    font-size: clamp(3px, 1vw, 2vmin);
-    line-height: clamp(3px, 1.2vw, 2vmin);
-}

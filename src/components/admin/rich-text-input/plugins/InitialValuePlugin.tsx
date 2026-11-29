@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $generateNodesFromDOM, $generateHtmlFromNodes } from '@lexical/html';
 import { $getRoot, $insertNodes } from 'lexical';
+import { normalizeRichTextHtmlForComparison } from '@/utils/functions/normalize-html/normalize-html';
 import { sanitizeHtml } from './htmlSanitizer';
 
 export interface InitialValuePluginProps {
@@ -28,12 +29,13 @@ export const InitialValuePlugin = ({ value }: InitialValuePluginProps) => {
             return $generateHtmlFromNodes(editor);
         });
 
-        const normalizeHtml = (html: string) => html.replace(/>\s+</g, '><').trim();
+        const nextHtml = sanitizeHtml(value);
+        // The shared normalizer keeps meaningful spaces between inline elements ("</a> <a>", "</strong> <em>").
+        // Trailing whitespace is kept too, so that resetting "abc " to "abc" updates the editor.
+        const toComparable = (html: string) =>
+            normalizeRichTextHtmlForComparison(html, { keepTrailingWhitespace: true });
 
-        const currentHtml = normalizeHtml(sanitizeHtml(currentHtmlRaw));
-        const nextHtml = normalizeHtml(sanitizeHtml(value));
-
-        if (currentHtml === nextHtml) {
+        if (toComparable(sanitizeHtml(currentHtmlRaw)) === toComparable(nextHtml)) {
             lastValue.current = value;
             return;
         }

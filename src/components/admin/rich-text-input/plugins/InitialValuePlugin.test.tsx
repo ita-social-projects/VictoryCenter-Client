@@ -177,4 +177,77 @@ describe('InitialValuePlugin', () => {
 
         expect(mockUpdate).not.toHaveBeenCalled();
     });
+
+    it('ignores formatting whitespace with newlines between blocks', () => {
+        const { rerender } = render(<InitialValuePlugin value="<p>First</p><p>Second</p>" />);
+
+        mockGenerateHtmlFromNodes.mockReturnValue('<p>First</p><p>Second</p>');
+
+        rerender(<InitialValuePlugin value={'<p>First</p>\n    <p>Second</p>\n'} />);
+
+        expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [
+            'links',
+            '<p><a href="https://a.com">A</a><a href="https://b.com">B</a></p>',
+            '<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>',
+        ],
+        ['bold and italic text', '<p><strong>A</strong><em>B</em></p>', '<p><strong>A</strong> <em>B</em></p>'],
+    ])('keeps the space between adjacent %s when comparing and loading', (_, currentHtml, nextHtml) => {
+        const { rerender } = render(<InitialValuePlugin value={currentHtml} />);
+
+        mockGenerateHtmlFromNodes.mockReturnValue(currentHtml);
+
+        rerender(<InitialValuePlugin value={nextHtml} />);
+
+        expect(mockUpdate).toHaveBeenCalledTimes(1);
+
+        mockUpdate.mock.calls[0][0]();
+
+        expect(mockParseFromString).toHaveBeenCalledWith(nextHtml, 'text/html');
+    });
+
+    it.each([
+        ['a paragraph', '<p>abc </p>', '<p>abc</p>'],
+        ['formatted text', '<p><strong>abc </strong></p>', '<p><strong>abc</strong></p>'],
+        ['the field', '<p>abc</p><p>def </p>', '<p>abc</p><p>def</p>'],
+    ])('reloads the editor when only the trailing space of %s differs', (_, currentHtml, nextHtml) => {
+        const { rerender } = render(<InitialValuePlugin value={currentHtml} />);
+
+        mockGenerateHtmlFromNodes.mockReturnValue(currentHtml);
+
+        rerender(<InitialValuePlugin value={nextHtml} />);
+
+        expect(mockUpdate).toHaveBeenCalledTimes(1);
+        expect(mockUpdate).toHaveBeenCalledWith(expect.any(Function), { tag: 'external-value' });
+
+        mockUpdate.mock.calls[0][0]();
+
+        expect(mockParseFromString).toHaveBeenCalledWith(nextHtml, 'text/html');
+    });
+
+    it('does not reload the editor when the value is the trailing space the editor already shows', () => {
+        const { rerender } = render(<InitialValuePlugin value="<p>abc</p>" />);
+
+        mockGenerateHtmlFromNodes.mockReturnValue('<p>abc </p>');
+
+        rerender(<InitialValuePlugin value="<p>abc </p>" />);
+
+        expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['links', '<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>'],
+        ['bold and italic text', '<p><strong>A</strong> <em>B</em></p>'],
+    ])('does not reload the editor when the space between adjacent %s is unchanged', (_, html) => {
+        const { rerender } = render(<InitialValuePlugin value="<p>Other</p>" />);
+
+        mockGenerateHtmlFromNodes.mockReturnValue(html);
+
+        rerender(<InitialValuePlugin value={html} />);
+
+        expect(mockUpdate).not.toHaveBeenCalled();
+    });
 });

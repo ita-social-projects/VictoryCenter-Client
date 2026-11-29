@@ -191,6 +191,49 @@ describe('EventCategoryModal', () => {
             expect(mockValidateName).toHaveBeenCalledWith('Invalid name');
         });
 
+        it('collapses multiple spaces and trims the name on blur', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            const input = screen.getByRole('textbox');
+
+            fireEvent.change(input, { target: { value: '  vvv   vvv  ' } });
+            fireEvent.blur(input);
+
+            expect(input).toHaveValue('vvv vvv');
+            expect(mockValidateName).toHaveBeenCalledWith('vvv vvv');
+        });
+
+        it('shows duplicate error on blur when the normalized name matches an existing category', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            const input = screen.getByRole('textbox');
+
+            fireEvent.change(input, { target: { value: '  category   1 ' } });
+            fireEvent.blur(input);
+
+            expect(screen.getByTestId('name-error')).toHaveTextContent(
+                COMMON_TEXT_ADMIN.CATEGORIES.FORM.MESSAGE.ALREADY_CONTAIN_CATEGORY_WITH_NAME,
+            );
+            expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE })).toBeDisabled();
+        });
+
+        it('submits the normalized name when blur did not run', async () => {
+            (EventCategoriesApi.create as jest.Mock).mockResolvedValue({
+                id: 3,
+                name: 'vvv vvv',
+                relatedEventNewsCount: 0,
+            });
+
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'vvv   vvv' } });
+            fireEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE }));
+
+            await waitFor(() => {
+                expect(EventCategoriesApi.create).toHaveBeenCalledWith(expect.anything(), { name: 'vvv vvv' });
+            });
+        });
+
         it('submits form directly on Save click in Add mode', async () => {
             const newCategory: EventCategoryDto = {
                 id: 3,
@@ -333,6 +376,15 @@ describe('EventCategoryModal', () => {
                     name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
                 }),
             ).toBeDisabled();
+        });
+
+        it('keeps save button disabled when only spaces between words are added', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+
+            fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Category    1' } });
+
+            expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE })).toBeDisabled();
         });
 
         it('shows save confirmation modal and submits on confirm in Edit mode', async () => {

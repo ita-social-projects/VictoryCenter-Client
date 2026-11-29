@@ -164,6 +164,22 @@ describe('EditableHeaderSection', () => {
         expect(screen.getByText(longDescription)).toBeInTheDocument();
     });
 
+    it('renders safe links in view mode and strips unsafe ones', () => {
+        renderSection({
+            initialPublishedHtml:
+                // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
+                '<p><a href="https://example.com" onclick="alert(1)">Сайт</a> <a href="javascript:alert(1)">Скрипт</a></p>',
+        });
+
+        const link = screen.getByRole('link', { name: 'Сайт' });
+        expect(link).toHaveAttribute('href', 'https://example.com');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(link).not.toHaveAttribute('onclick');
+        expect(screen.getAllByRole('link')).toHaveLength(1);
+        expect(screen.getByText('Скрипт')).toBeInTheDocument();
+    });
+
     it('shows both supplied sections and keeps each section editable independently', () => {
         render(<TwoSections />);
 

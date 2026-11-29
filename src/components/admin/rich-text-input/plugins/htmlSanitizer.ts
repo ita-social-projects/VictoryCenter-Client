@@ -1,7 +1,8 @@
 import DOMPurify from 'dompurify';
+import { enforceSafeAnchors, LINK_ALLOWED_ATTR, SAFE_LINK_URI_REGEXP } from '@/utils/functions/link-url/link-url';
 
 const removeEmptyTags = (container: Element): void => {
-    container.querySelectorAll('strong, em, b, i').forEach((el) => {
+    container.querySelectorAll('strong, em, b, i, a').forEach((el) => {
         const text = el.textContent ?? '';
         if (!text.trim()) {
             el.replaceWith(document.createTextNode(text));
@@ -65,13 +66,16 @@ export const sanitizeHtml = (html: string): string => {
     preserveSpaces(tempDiv);
 
     const cleanHtml = DOMPurify.sanitize(tempDiv.innerHTML, {
-        ALLOWED_TAGS: ['p', 'strong', 'em', 'b', 'i', 'br'],
-        ALLOWED_ATTR: [],
+        ALLOWED_TAGS: ['p', 'strong', 'em', 'b', 'i', 'br', 'a'],
+        ALLOWED_ATTR: LINK_ALLOWED_ATTR,
+        ALLOWED_URI_REGEXP: SAFE_LINK_URI_REGEXP,
     });
 
     const resultDiv = document.createElement('div');
     resultDiv.innerHTML = cleanHtml;
     removeEmptyTags(resultDiv);
+    // Unwraps unsafe links and sets target/rel on the rest (DOMPurify may drop them under the URI regexp).
+    enforceSafeAnchors(resultDiv);
 
     return resultDiv.innerHTML;
 };

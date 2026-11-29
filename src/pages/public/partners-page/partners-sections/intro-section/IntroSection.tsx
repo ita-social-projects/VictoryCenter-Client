@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import styles from './IntroSection.module.scss';
 import background from '@/assets/images/horses.webp';
 import { PartnersBanner } from '@/types/public/partners-page';
-import DOMPurify from 'dompurify';
 import { SafeHtml } from '@/components/common/safe-html';
+import { sanitizeWithSafeLinks } from '@/utils/functions/link-url/link-url';
 import { getImageSrc } from '@/utils/functions/image-helper/image-helper';
 import { useGetLocalization } from '@/hooks/common/use-get-localization/useGetLocalization';
 import { mapLocalizationDtoToModel } from '@/utils/functions/mappers/common/localization/localization-mappers';
@@ -29,10 +29,7 @@ export const IntroSection = ({ banner }: IntroSectionProps) => {
 
     const imageUrl = getImageSrc(banner.image) || background;
 
-    const sanitizedTitle = DOMPurify.sanitize(title, {
-        ALLOWED_TAGS: ['strong', 'em', 'b', 'i', 'br'],
-        ALLOWED_ATTR: [],
-    });
+    const sanitizedTitle = sanitizeWithSafeLinks(title, ['strong', 'em', 'b', 'i', 'br']);
 
     return (
         <div className={styles['intro-block']}>

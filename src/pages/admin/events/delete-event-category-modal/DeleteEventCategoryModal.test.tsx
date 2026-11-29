@@ -271,7 +271,7 @@ describe('DeleteEventCategoryModal', () => {
 
         await waitFor(() => {
             expect(addToast).toHaveBeenCalledWith(
-                COMMON_TEXT_ADMIN.CATEGORIES.FORM.MESSAGE.FAIL_TO_DELETE_CATEGORY,
+                COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN,
                 ToastType.Error,
                 EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS,
             );

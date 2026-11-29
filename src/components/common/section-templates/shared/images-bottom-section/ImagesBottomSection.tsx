@@ -103,6 +103,7 @@ export const ImagesBottomSection = ({
             className={cn(
                 baseStyles.container,
                 {
+                    [baseStyles.template]: mode === SectionMode.Template,
                     [baseStyles['form-container']]: mode === SectionMode.Edit,
                 },
                 className,

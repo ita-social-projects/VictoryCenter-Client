@@ -266,6 +266,15 @@ describe('ImagesBottomSection', () => {
         expect(tdProps.className).toContain('my-top');
     });
 
+    it('adds the template class on root only in Template mode', () => {
+        const { root, unmount } = renderComponent({ mode: SectionMode.Template });
+        expect(root).toHaveClass('template');
+        unmount();
+
+        const { root: editRoot } = renderComponent({ mode: SectionMode.Edit });
+        expect(editRoot).not.toHaveClass('template');
+    });
+
     it('does not pass title/description classNames to TitleDescriptionSection', () => {
         renderComponent({ mode: SectionMode.Template });
 

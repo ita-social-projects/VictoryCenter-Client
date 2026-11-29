@@ -33,29 +33,23 @@ $img-height: 680px;
     width: 100%;
 }
 
-.template {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+.container.template {
+    max-height: none;
 
-    .top-section {
-        flex: 0 0 45%;
-        padding: 24px 24px 0 24px;
-        box-sizing: border-box;
-    }
-
+    .top-section,
     .bottom-section {
-        flex: 0 0 55%;
+        flex: none;
     }
 
     .image-wrapper {
-        height: 100%;
         width: 100%;
+        height: 685px;
         aspect-ratio: auto;
     }
 
     .image {
-        border-radius: 4px;
+        display: block;
+        height: 100%;
     }
 }
 

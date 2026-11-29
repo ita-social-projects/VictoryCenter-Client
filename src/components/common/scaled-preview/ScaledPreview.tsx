@@ -8,6 +8,7 @@ export interface ScaledPreviewProps extends HTMLAttributes<HTMLDivElement> {
     children: ReactNode;
     designWidth?: number;
     designHeight?: number;
+    onFrameHeightChange?: (height: number) => void;
 }
 
 interface PreviewScaleParams {
@@ -37,12 +38,15 @@ export const ScaledPreview = ({
     children,
     designWidth = DEFAULT_DESIGN_WIDTH,
     designHeight = 0,
+    onFrameHeightChange,
     className,
     ...rest
 }: ScaledPreviewProps) => {
     const viewportRef = useRef<HTMLDivElement>(null);
     const frameRef = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
+    const onFrameHeightChangeRef = useRef(onFrameHeightChange);
+    onFrameHeightChangeRef.current = onFrameHeightChange;
 
     useLayoutEffect(() => {
         const viewport = viewportRef.current;
@@ -53,6 +57,7 @@ export const ScaledPreview = ({
         }
 
         const update = () => {
+            onFrameHeightChangeRef.current?.(frame.offsetHeight);
             setScale(
                 getPreviewScale({
                     availableWidth: viewport.clientWidth,

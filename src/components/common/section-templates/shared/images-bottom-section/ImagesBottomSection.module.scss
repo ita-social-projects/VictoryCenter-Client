@@ -61,3 +61,37 @@
         }
     }
 }
+
+.container.template {
+    max-height: none;
+    gap: 0;
+    padding-bottom: 80px;
+
+    .bottom-section {
+        height: auto;
+        max-height: none;
+        margin-top: 64px;
+    }
+
+    .images-grid {
+        height: calc(var(--preview-image-height) + var(--preview-image-offset));
+        align-items: flex-end;
+    }
+
+    .image-wrapper {
+        position: static;
+        flex: 1 1 0;
+        height: var(--preview-image-height);
+        max-width: none;
+        max-height: none;
+        aspect-ratio: auto;
+
+        &[data-elevated='true'] {
+            align-self: flex-start;
+        }
+    }
+
+    .image {
+        object-fit: cover;
+    }
+}

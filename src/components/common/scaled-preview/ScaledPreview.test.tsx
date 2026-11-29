@@ -114,6 +114,16 @@ describe('ScaledPreview', () => {
         });
     });
 
+    it('reports the frame height on every measurement', () => {
+        const onFrameHeightChange = jest.fn();
+        render(<ScaledPreview onFrameHeightChange={onFrameHeightChange}>content</ScaledPreview>);
+
+        setElementSize(screen.getByTestId('scaled-preview-frame'), { offsetHeight: 640 });
+        act(() => resizeCallback?.());
+
+        expect(onFrameHeightChange).toHaveBeenLastCalledWith(640);
+    });
+
     it('applies a custom className and passes other attributes to the viewport', () => {
         render(
             <ScaledPreview className="custom" data-testid="custom-id">

@@ -1,4 +1,9 @@
+@use '@/assets/sass/variables/z-index';
+
+$story-image-height: 373px;
+
 .container {
+    overflow: visible;
     padding-bottom: 64px;
     margin-right: 16px;
     margin-left: 16px;
@@ -12,28 +17,43 @@
 
 .articles {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 656px));
+    justify-content: center;
     gap: 24px;
-    margin: 0 auto;
-    max-width: 100%;
-    width: 100%;
-    box-sizing: border-box;
-
-    .articleCard:nth-child(n + 2) {
-        display: none;
-    }
-
-    @media (min-width: 1400px) {
-        grid-template-columns: repeat(2, minmax(0, 656px));
-        justify-content: center;
-        max-width: 100%;
-
-        .articleCard:nth-child(n + 2) {
-            display: block;
-        }
-    }
 }
 
 .articleCard {
     min-width: 0;
+}
+
+.carousel {
+    position: relative;
+}
+
+.left,
+.right {
+    position: absolute;
+    top: calc(#{$story-image-height} / 2);
+    transform: translateY(-50%);
+    z-index: z-index.$scrollable-frame-arrows;
+
+    &:disabled {
+        visibility: hidden;
+    }
+}
+
+.left {
+    left: -8px;
+
+    @media (min-width: 768px) {
+        left: -24px;
+    }
+}
+
+.right {
+    right: -8px;
+
+    @media (min-width: 768px) {
+        right: -24px;
+    }
 }

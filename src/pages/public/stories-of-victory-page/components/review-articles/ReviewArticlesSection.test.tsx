@@ -4,9 +4,18 @@ import '@testing-library/jest-dom';
 
 import { ReviewArticlesSection } from './ReviewArticlesSection';
 import { StoriesOfVictoryReviewArticle } from '@/types/public/stories-of-victory';
+import { useMediaQuery } from '@/hooks/common/use-media-query/useMediaQuery';
 
 jest.mock('@/hooks/common/use-get-localization/useGetLocalization', () => ({
     useGetLocalization: (_localizations: unknown, fallback: unknown) => fallback,
+}));
+
+jest.mock('@/hooks/common/use-media-query/useMediaQuery', () => ({
+    useMediaQuery: jest.fn(),
+}));
+
+jest.mock('@/components/public/swiper/Swiper', () => ({
+    Swiper: jest.fn(),
 }));
 
 const article1: StoriesOfVictoryReviewArticle = {
@@ -29,6 +38,10 @@ const article3: StoriesOfVictoryReviewArticle = {
 };
 
 describe('ReviewArticlesSection', () => {
+    beforeEach(() => {
+        (useMediaQuery as jest.Mock).mockReturnValue(true);
+    });
+
     it.each([[null], [[]]])('should render nothing when content is %p', (content) => {
         const { container } = render(<ReviewArticlesSection content={content} />);
         expect(container).toBeEmptyDOMElement();

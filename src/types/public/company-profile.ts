@@ -50,7 +50,6 @@ export interface ContactUsSocialLink {
 
 export interface ContactUsDetails {
     email: string;
-    phone: string;
     address: string;
     motto: string;
 }

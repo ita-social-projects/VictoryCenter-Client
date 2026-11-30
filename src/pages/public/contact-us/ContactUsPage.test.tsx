@@ -44,15 +44,11 @@ jest.mock(
 jest.mock('./components/contact-details-section/ContactDetailsSection', () => ({
     ContactDetailsSection: (props: Record<string, unknown>) => {
         const onCopyEmail = props.onCopyEmail as (() => void) | undefined;
-        const onCopyPhone = props.onCopyPhone as (() => void) | undefined;
 
         return (
             <div data-testid="contact-details-section" data-props={JSON.stringify(props)}>
                 <button type="button" onClick={onCopyEmail}>
                     trigger-copy-email
-                </button>
-                <button type="button" onClick={onCopyPhone}>
-                    trigger-copy-phone
                 </button>
             </div>
         );
@@ -171,7 +167,7 @@ describe('ContactUsPage', () => {
         expect(renderAndGetSocialLinks()).toEqual([{ label: 'YouTube', url: 'https://youtube.com/valid' }]);
     });
 
-    it('copies email and phone via contact details callbacks', async () => {
+    it('copies email via contact details callback', async () => {
         const user = userEvent.setup();
         const writeTextSpy = jest.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
@@ -182,11 +178,9 @@ describe('ContactUsPage', () => {
         );
 
         await user.click(screen.getByRole('button', { name: 'trigger-copy-email' }));
-        await user.click(screen.getByRole('button', { name: 'trigger-copy-phone' }));
 
         await waitFor(() => {
-            expect(writeTextSpy).toHaveBeenNthCalledWith(1, CONTACT_US_PAGE_DATA.contacts.email);
-            expect(writeTextSpy).toHaveBeenNthCalledWith(2, CONTACT_US_PAGE_DATA.contacts.phone);
+            expect(writeTextSpy).toHaveBeenCalledWith(CONTACT_US_PAGE_DATA.contacts.email);
         });
 
         writeTextSpy.mockRestore();

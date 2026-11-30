@@ -1,19 +1,24 @@
 import '@testing-library/jest-dom';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { EventCategoryModal } from './EventCategoryModal';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { EventCategoryModal, EventCategoryModalProps } from './EventCategoryModal';
 import { EventCategoriesApi } from '@/services/api/admin/events/event-categories-api';
 import { executeCancelCofirmationFlow, executeConfirmCloseFlow } from '@/utils/test-mocks/events-modals-mocks';
 import { ModalMode } from '@/types/admin/common';
 import { EventCategoryDto } from '@/types/admin/event-category';
+import { ToastType } from '@/types/admin/toast';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
 
 const mockValidateName = jest.fn();
+const mockAddToast = jest.fn();
 
 jest.mock('@/validation/admin/event-category-schema/event-category-schema', () => ({
     EVENT_CATEGORY_VALIDATION_FUNCTIONS: {
         validateName: (...args: unknown[]) => mockValidateName(...args),
     },
+}));
+
+jest.mock('@/contexts/admin/toast-context-provider/ToastContextProvider', () => ({
+    useToast: () => ({ addToast: mockAddToast }),
 }));
 
 jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({
@@ -82,16 +87,8 @@ jest.mock('@/components/admin/confirmation-modal/ConfirmationModal', () => ({
 }));
 
 const categories: EventCategoryDto[] = [
-    {
-        id: 1,
-        name: 'Category 1',
-        relatedEventNewsCount: 0,
-    },
-    {
-        id: 2,
-        name: 'Category 2',
-        relatedEventNewsCount: 0,
-    },
+    { id: 1, name: 'Category 1', relatedEventNewsCount: 0 },
+    { id: 2, name: 'Category 2', relatedEventNewsCount: 0 },
 ];
 
 const mockOnAddCategory = jest.fn();
@@ -105,16 +102,49 @@ const defaultProps = {
     onUpdateCategory: mockOnUpdateCategory,
 };
 
+// ---------- helpers ----------
+
+const renderModal = (mode: ModalMode, overrides: Partial<EventCategoryModalProps> = {}) => {
+    const props = { ...defaultProps, mode, ...overrides } as EventCategoryModalProps;
+    return render(<EventCategoryModal {...props} />);
+};
+
+const getNameInput = () => screen.getByRole('textbox');
+const getSaveButton = () => screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE });
+
+const changeName = (value: string) => fireEvent.change(getNameInput(), { target: { value } });
+const selectCategory = (id: number) =>
+    fireEvent.change(screen.getByTestId('category-select'), { target: { value: String(id) } });
+const clickSave = () => fireEvent.click(getSaveButton());
+const confirmSave = () => fireEvent.click(screen.getByTestId('confirmation-confirm'));
+
+/** Fills the form with a valid name for the given mode (Edit also selects an existing category first). */
+const fillForm = (mode: ModalMode, name: string) => {
+    if (mode === ModalMode.Edit) {
+        selectCategory(1);
+    }
+    changeName(name);
+};
+
+/** Fills the form and submits it (Edit goes through the save confirmation modal). */
+const submitForm = (mode: ModalMode, name: string) => {
+    fillForm(mode, name);
+    clickSave();
+
+    if (mode === ModalMode.Edit) {
+        confirmSave();
+    }
+};
+
 describe('EventCategoryModal', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-
         mockValidateName.mockReturnValue(undefined);
     });
 
     describe('Add mode', () => {
         it('renders add category title', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            renderModal(ModalMode.Add);
 
             expect(screen.getByTestId('modal-title')).toHaveTextContent(
                 COMMON_TEXT_ADMIN.CATEGORIES.FORM.TITLE.ADD_CATEGORY,
@@ -122,137 +152,75 @@ describe('EventCategoryModal', () => {
         });
 
         it('renders name input and does not render category select', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            renderModal(ModalMode.Add);
 
-            expect(screen.getByRole('textbox', { name: '' })).toBeInTheDocument();
-
+            expect(getNameInput()).toBeInTheDocument();
             expect(screen.queryByTestId('category-select')).not.toBeInTheDocument();
         });
 
         it('disables save button when name is empty', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            renderModal(ModalMode.Add);
 
-            const saveButton = screen.getByRole('button', {
-                name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-            });
-
-            expect(saveButton).toBeDisabled();
+            expect(getSaveButton()).toBeDisabled();
         });
 
         it('enables save button when valid name is entered', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            renderModal(ModalMode.Add);
 
-            const input = screen.getByRole('textbox');
+            changeName('New Category');
 
-            fireEvent.change(input, {
-                target: { value: 'New Category' },
-            });
-
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeEnabled();
+            expect(getSaveButton()).toBeEnabled();
         });
 
         it('disables save button when name validation fails', () => {
             mockValidateName.mockReturnValue('Name is invalid');
+            renderModal(ModalMode.Add);
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            changeName('Invalid name');
 
-            const input = screen.getByRole('textbox');
+            expect(getSaveButton()).toBeDisabled();
+        });
 
-            fireEvent.change(input, {
-                target: { value: 'Invalid name' },
-            });
+        it('disables save button when name duplicates an existing category', () => {
+            renderModal(ModalMode.Add);
 
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeDisabled();
+            changeName('  category 1 ');
+
+            expect(getSaveButton()).toBeDisabled();
         });
 
         it('sets validation error on name blur', () => {
             mockValidateName.mockReturnValue('Invalid name');
+            renderModal(ModalMode.Add);
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
-
-            const input = screen.getByRole('textbox');
-
-            fireEvent.change(input, {
-                target: { value: 'Invalid name' },
-            });
-
-            fireEvent.blur(input);
+            changeName('Invalid name');
+            fireEvent.blur(getNameInput());
 
             expect(screen.getByTestId('name-error')).toHaveTextContent('Invalid name');
-
             expect(mockValidateName).toHaveBeenCalledWith('Invalid name');
         });
 
         it('submits form directly on Save click in Add mode', async () => {
-            const newCategory: EventCategoryDto = {
-                id: 3,
-                name: 'New Category',
-                relatedEventNewsCount: 0,
-            };
-
+            const newCategory: EventCategoryDto = { id: 3, name: 'New Category', relatedEventNewsCount: 0 };
             (EventCategoriesApi.create as jest.Mock).mockResolvedValue(newCategory);
+            renderModal(ModalMode.Add);
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            submitForm(ModalMode.Add, 'New Category');
 
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'New Category' },
-            });
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            );
+            expect(screen.queryByTestId('confirmation-modal')).not.toBeInTheDocument();
 
             await waitFor(() => {
-                expect(EventCategoriesApi.create).toHaveBeenCalledWith(expect.anything(), {
-                    name: 'New Category',
-                });
+                expect(EventCategoriesApi.create).toHaveBeenCalledWith(expect.anything(), { name: 'New Category' });
                 expect(mockOnAddCategory).toHaveBeenCalledWith(newCategory);
                 expect(defaultProps.onClose).toHaveBeenCalled();
             });
-        });
-
-        it('shows the try again error and hides it after 3 seconds when saving fails', async () => {
-            jest.useFakeTimers();
-            (EventCategoriesApi.create as jest.Mock).mockRejectedValue(new Error('Network Error'));
-
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
-
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'New Category' },
-            });
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            );
-
-            expect(await screen.findByRole('alert')).toHaveTextContent(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN);
-            expect(mockOnAddCategory).not.toHaveBeenCalled();
-            expect(defaultProps.onClose).not.toHaveBeenCalled();
-
-            act(() => {
-                jest.advanceTimersByTime(EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS);
-            });
-
-            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-            jest.useRealTimers();
+            expect(mockAddToast).not.toHaveBeenCalled();
         });
     });
 
     describe('Edit mode', () => {
         it('renders edit category title', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+            renderModal(ModalMode.Edit);
 
             expect(screen.getByTestId('modal-title')).toHaveTextContent(
                 COMMON_TEXT_ADMIN.CATEGORIES.FORM.TITLE.EDIT_CATEGORY,
@@ -260,108 +228,59 @@ describe('EventCategoryModal', () => {
         });
 
         it('renders category select', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+            renderModal(ModalMode.Edit);
 
             expect(screen.getByTestId('category-select')).toBeInTheDocument();
         });
 
         it('disables save button when no category is selected', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+            renderModal(ModalMode.Edit);
 
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeDisabled();
+            expect(getSaveButton()).toBeDisabled();
         });
 
         it('fills name input after selecting a category', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+            renderModal(ModalMode.Edit);
 
-            fireEvent.change(screen.getByTestId('category-select'), {
-                target: { value: '1' },
-            });
+            selectCategory(1);
 
-            expect(screen.getByRole('textbox')).toHaveValue('Category 1');
-        });
-
-        it('disables save button when selected category name was not changed', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
-
-            fireEvent.change(screen.getByTestId('category-select'), {
-                target: { value: '1' },
-            });
-
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeDisabled();
+            expect(getNameInput()).toHaveValue('Category 1');
         });
 
         it('enables save button when selected category name is changed', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+            renderModal(ModalMode.Edit);
 
-            fireEvent.change(screen.getByTestId('category-select'), {
-                target: { value: '1' },
-            });
+            fillForm(ModalMode.Edit, 'Updated Category');
 
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'Updated Category' },
-            });
-
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeEnabled();
+            expect(getSaveButton()).toBeEnabled();
         });
 
-        it('keeps save button disabled when only leading and trailing spaces are changed', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+        it.each([
+            ['name was not changed', undefined],
+            ['only leading and trailing spaces are changed', '  Category 1  '],
+        ])('keeps save button disabled when %s', (_, newName) => {
+            renderModal(ModalMode.Edit);
 
-            fireEvent.change(screen.getByTestId('category-select'), {
-                target: { value: '1' },
-            });
+            selectCategory(1);
+            if (newName !== undefined) {
+                changeName(newName);
+            }
 
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: '  Category 1  ' },
-            });
-
-            expect(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            ).toBeDisabled();
+            expect(getSaveButton()).toBeDisabled();
         });
 
         it('shows save confirmation modal and submits on confirm in Edit mode', async () => {
-            const updatedCategory: EventCategoryDto = {
-                id: 1,
-                name: 'Updated Category',
-                relatedEventNewsCount: 0,
-            };
+            const updatedCategory: EventCategoryDto = { id: 1, name: 'Updated Category', relatedEventNewsCount: 0 };
             (EventCategoriesApi.update as jest.Mock).mockResolvedValue(updatedCategory);
+            renderModal(ModalMode.Edit);
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
-
-            fireEvent.change(screen.getByTestId('category-select'), {
-                target: { value: '1' },
-            });
-
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'Updated Category' },
-            });
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
-                }),
-            );
+            fillForm(ModalMode.Edit, 'Updated Category');
+            clickSave();
 
             expect(screen.getByTestId('confirmation-modal')).toBeInTheDocument();
+            expect(EventCategoriesApi.update).not.toHaveBeenCalled();
 
-            fireEvent.click(screen.getByTestId('confirmation-confirm'));
+            confirmSave();
 
             await waitFor(() => {
                 expect(EventCategoriesApi.update).toHaveBeenCalledWith(expect.anything(), {
@@ -371,14 +290,49 @@ describe('EventCategoryModal', () => {
                 expect(mockOnUpdateCategory).toHaveBeenCalledWith(updatedCategory);
                 expect(defaultProps.onClose).toHaveBeenCalled();
             });
+            expect(mockAddToast).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('submit failure', () => {
+        it.each([
+            [ModalMode.Add, 'create', 'New Category', mockOnAddCategory],
+            [ModalMode.Edit, 'update', 'Updated Category', mockOnUpdateCategory],
+        ] as const)(
+            'shows the try again error toast and keeps the modal open when saving fails in %s mode',
+            async (mode, apiMethod, name, successCallback) => {
+                (EventCategoriesApi[apiMethod] as jest.Mock).mockRejectedValue(new Error('Network Error'));
+                renderModal(mode);
+
+                submitForm(mode, name);
+
+                await waitFor(() => {
+                    expect(mockAddToast).toHaveBeenCalledTimes(1);
+                });
+                expect(mockAddToast).toHaveBeenCalledWith(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
+
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+                expect(screen.queryByTestId('name-error')).not.toBeInTheDocument();
+                expect(successCallback).not.toHaveBeenCalled();
+                expect(defaultProps.onClose).not.toHaveBeenCalled();
+            },
+        );
+
+        it('re-enables the save button after a failed request so the user can retry', async () => {
+            (EventCategoriesApi.create as jest.Mock).mockRejectedValue(new Error('Network Error'));
+            renderModal(ModalMode.Add);
+
+            submitForm(ModalMode.Add, 'New Category');
+
+            await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
+            expect(getSaveButton()).toBeEnabled();
         });
     });
 
     describe('close behavior', () => {
         it('calls onClose immediately when form is not dirty', () => {
             const onClose = jest.fn();
-
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} onClose={onClose} />);
+            renderModal(ModalMode.Add, { onClose });
 
             fireEvent.click(screen.getByTestId('modal-close'));
 
@@ -387,12 +341,9 @@ describe('EventCategoryModal', () => {
         });
 
         it('shows confirmation modal when form has unsaved changes', () => {
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+            renderModal(ModalMode.Add);
 
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'New Category' },
-            });
-
+            changeName('New Category');
             fireEvent.click(screen.getByTestId('modal-close'));
 
             expect(screen.getByTestId('confirmation-modal')).toBeInTheDocument();
@@ -400,24 +351,18 @@ describe('EventCategoryModal', () => {
 
         it('does not close the modal when confirmation is cancelled', () => {
             const onClose = jest.fn();
+            renderModal(ModalMode.Add, { onClose });
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} onClose={onClose} />);
-
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'New Category' },
-            });
+            changeName('New Category');
 
             executeCancelCofirmationFlow(onClose);
         });
 
         it('closes the modal when unsaved changes are confirmed', () => {
             const onClose = jest.fn();
+            renderModal(ModalMode.Add, { onClose });
 
-            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} onClose={onClose} />);
-
-            fireEvent.change(screen.getByRole('textbox'), {
-                target: { value: 'New Category' },
-            });
+            changeName('New Category');
 
             executeConfirmCloseFlow(onClose);
         });
@@ -425,11 +370,11 @@ describe('EventCategoryModal', () => {
 
     describe('modal opening', () => {
         it('resets form when modal is opened', () => {
-            const { rerender } = render(<EventCategoryModal {...defaultProps} isOpen={false} mode={ModalMode.Add} />);
+            const { rerender } = renderModal(ModalMode.Add, { isOpen: false });
 
             rerender(<EventCategoryModal {...defaultProps} isOpen mode={ModalMode.Add} />);
 
-            expect(screen.getByRole('textbox')).toHaveValue('');
+            expect(getNameInput()).toHaveValue('');
         });
     });
 });

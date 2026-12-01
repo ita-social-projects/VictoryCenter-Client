@@ -294,7 +294,7 @@ export const SearchBar = <T,>({
                             })}
                         </ul>
                         {isShowNotFoundMessage && <div className="search-bar__not-found">{notFoundMessage}</div>}
-                        {isLoading && (
+                        {isLoading && searchItems.length === 0 && (
                             <div className="search-bar__loader-container">
                                 <InlineLoader />
                             </div>

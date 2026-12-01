@@ -1,18 +1,11 @@
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
+import mockProgramsUk from '@/locales/uk/programs.json';
 import { ContactSection } from './ContactSection';
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string) => {
-            const translations: Record<string, string> = {
-                PROGRAM_PROMPT: 'Не впевнені, яка програма підійде саме вам?',
-                TEXT_US:
-                    'Напишіть нам — ми разом підберемо те, що найкраще відповідає вашим потребам або потребам вашої дитини.',
-                CONTACT: 'Звʼязатись з нами',
-            };
-            return translations[key] || key;
-        },
+        t: (key: keyof typeof mockProgramsUk) => mockProgramsUk[key],
     }),
 }));
 
@@ -26,6 +19,20 @@ jest.mock('./contact-form-pop-up/ContactFormPopUp', () => ({
 }));
 
 describe('ContactSection', () => {
+    test('links to Programmes in a new tab without opening the contact form', () => {
+        render(<ContactSection programsHref="/programs" />);
+
+        const link = screen.getByRole('link', { name: 'Обрати програму' });
+        expect(link).toHaveAttribute('href', '/programs');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+        fireEvent.click(link);
+
+        expect(screen.queryByRole('button', { name: 'Звʼязатись з нами' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('mock-popup')).not.toBeInTheDocument();
+    });
+
     test('should render correctly', () => {
         render(<ContactSection />);
         const title = screen.getByRole('heading', { name: 'Не впевнені, яка програма підійде саме вам?' });

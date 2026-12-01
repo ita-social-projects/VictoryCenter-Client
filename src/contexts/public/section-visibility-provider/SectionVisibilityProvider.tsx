@@ -1,8 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { useOnMountUnsafe } from '@/hooks/common/use-on-mount-unsafe/useOnMountUnsafe';
-import { axiosInstance } from '@/services/api/axios';
-import { PublicEventsPageDto } from '@/types/public/events-news';
-import { API_ROUTES } from '@/const/common/api-routes/main-api';
+import { EventsNewsPageApi } from '@/services/api/public/events-news/events-new-page-api';
 
 export type SectionKey = 'events';
 
@@ -13,7 +11,7 @@ interface SectionVisibilityContextState {
 
 const defaultState: SectionVisibilityContextState = {
     hiddenSections: { events: false },
-    isLoading: true,
+    isLoading: false,
 };
 
 const SectionVisibilityContext = createContext<SectionVisibilityContextState>(defaultState);
@@ -25,10 +23,8 @@ export function SectionVisibilityProvider({ children }: Readonly<{ children: Rea
     useOnMountUnsafe(() => {
         const fetchVisibility = async () => {
             try {
-                const { data } = await axiosInstance.get<PublicEventsPageDto>(API_ROUTES.EVENTS_PAGE.PUBLIC);
-                setHiddenSections({
-                    events: data.isEventsSectionHidden ?? false,
-                });
+                const isEventsSectionHidden = await EventsNewsPageApi.getIsSectionHidden();
+                setHiddenSections({ events: isEventsSectionHidden });
             } catch {
                 setHiddenSections({ events: false });
             } finally {
@@ -52,4 +48,13 @@ export function useSectionHidden(section: SectionKey): boolean {
 export function useSectionVisibilityLoading(): boolean {
     const { isLoading } = useContext(SectionVisibilityContext);
     return isLoading;
+}
+
+/**
+ * Returns true only once visibility is resolved and the section is not hidden.
+ * Use it for navigation links and content blocks so they do not flash before being hidden.
+ */
+export function useSectionVisible(section: SectionKey): boolean {
+    const { hiddenSections, isLoading } = useContext(SectionVisibilityContext);
+    return !isLoading && !hiddenSections[section];
 }

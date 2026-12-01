@@ -15,7 +15,7 @@ import styles from './MainPage.module.scss';
 import { AboutUsSection } from './about-us/AboutUsSection';
 import { NewsEventsSection } from './event-news/NewsEventsSection';
 import { StoriesOfVictorySection } from './stories-of-victory-section/StoriesOfVictorySection';
-import { useSectionHidden } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
+import { useSectionVisible } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 
 const getFilledText = (...values: Array<string | null | undefined>): string => {
     return values.find((value) => value?.trim())?.trim() ?? '';
@@ -31,7 +31,7 @@ const getCurrentLocalization = (
 export const MainPage = () => {
     const { t } = useTranslation('mainPage');
     const { currentLanguage } = useLocale();
-    const isEventsHidden = useSectionHidden('events');
+    const isEventsVisible = useSectionVisible('events');
     const {
         data: mainPageData,
         isLoading,
@@ -75,7 +75,7 @@ export const MainPage = () => {
             <MainStatisticsSection impactStatistics={mainPageData?.impactStatistics} />
             <StoriesOfVictorySection />
             <DonationSection donationData={mainPageData?.mainDonations} />
-            {!isEventsHidden && <NewsEventsSection />}
+            {isEventsVisible && <NewsEventsSection />}
         </div>
     );
 };

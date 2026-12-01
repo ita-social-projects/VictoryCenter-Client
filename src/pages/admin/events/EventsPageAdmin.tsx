@@ -1,4 +1,5 @@
 import { useCallback, useState, useMemo, useEffect, useRef } from 'react';
+import classNames from 'classnames';
 import { AdminPanelToolbar } from '@/components/admin/admin-panel-toolbar/AdminPageToolbar';
 import { CategoryBar } from '@/components/admin/category-bar/CategoryBar';
 import { EventsPageModals } from './event-page-modals/EventsPageModals';
@@ -915,7 +916,7 @@ export const EventsPageAdmin = () => {
             );
         } catch {
             addToast(
-                COMMON_TEXT_ADMIN.MESSAGE.FAIL_TO_PUBLISH_CHANGES,
+                EVENTS_TEXT.MESSAGE.FAIL_TO_TOGGLE_SECTION,
                 ToastType.Error,
                 EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS,
             );
@@ -930,16 +931,13 @@ export const EventsPageAdmin = () => {
     return (
         <div className="events-page-wrapper" data-testid="events-page-content">
             <div className="events-page-section-toggle">
-                <button
-                    type="button"
-                    className={`events-page-section-toggle-button ${isSectionHidden ? 'events-page-section-toggle-button--hidden' : ''}`}
+                <Button
+                    buttonStyle="secondary"
+                    className={classNames('events-page-section-toggle-button', {
+                        'events-page-section-toggle-button--hidden': isSectionHidden,
+                    })}
                     onClick={openSectionToggleConfirm}
                     disabled={isTogglingSection || isEventsIntroSectionLoading}
-                    aria-label={
-                        isSectionHidden
-                            ? EVENTS_TEXT.PAGE_CONTENT.ARIA_LABEL.SHOW_SECTION
-                            : EVENTS_TEXT.PAGE_CONTENT.ARIA_LABEL.HIDE_SECTION
-                    }
                 >
                     {isSectionHidden ? <EyeClosedIcon /> : <EyeOpenedIcon />}
                     <span>
@@ -947,7 +945,7 @@ export const EventsPageAdmin = () => {
                             ? EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_HIDDEN
                             : EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE}
                     </span>
-                </button>
+                </Button>
             </div>
             <div className="events-page-toolbar-container">
                 <AdminPanelToolbar<EventItemDto>

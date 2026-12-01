@@ -18,6 +18,7 @@ export const EVENTS_TEXT = {
         FAIL_TO_DELETE_EVENT: 'Виникла помилка під час видалення матеріалу',
         SECTION_HIDDEN_SUCCESS: 'Секцію «Новини і події» приховано для відвідувачів',
         SECTION_SHOWN_SUCCESS: 'Секцію «Новини і події» показано для відвідувачів',
+        FAIL_TO_TOGGLE_SECTION: 'Не вдалося змінити видимість секції «Новини і події»',
     },
     BUTTON: {
         ADD_EVENT: 'Додати новину, подію',

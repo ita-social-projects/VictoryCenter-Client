@@ -52,6 +52,7 @@ jest.mock('@/services/api/admin/events/events-api', () => ({
         fetchEvents: jest.fn(),
         toggleEventsTitleVisibility: jest.fn(),
         toggleEventsDescriptionVisibility: jest.fn(),
+        toggleEventsSectionVisibility: jest.fn(),
         reorder: jest.fn(),
         deleteEvent: jest.fn(),
     },
@@ -2329,5 +2330,138 @@ describe('EventsPageAdmin', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(mockedEventsApi.deleteEvent).not.toHaveBeenCalled();
         expect(screen.getByTestId('rendered-event-101')).toBeInTheDocument();
+    });
+
+    describe('events section visibility toggle', () => {
+        const introSection: EventsIntroSectionDto = {
+            id: 1,
+            eventsBlockTitle: '<p>Loaded title</p>',
+            pageDescription: '<p>Loaded description</p>',
+            isEventsBlockTitleHidden: false,
+            isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
+            localizations: [],
+        };
+
+        const findSectionToggle = async (label: string) => {
+            const button = await screen.findByRole('button', { name: label });
+            await waitFor(() => expect(button).toBeEnabled());
+            return button;
+        };
+
+        it('hides the section after confirmation and shows a success toast', async () => {
+            mockedEventsApi.toggleEventsSectionVisibility.mockResolvedValue({
+                ...introSection,
+                isEventsSectionHidden: true,
+            });
+
+            await renderEventsPage();
+
+            await userEvent.click(await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE));
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(screen.getByText(EVENTS_TEXT.QUESTION.HIDE_SECTION)).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+            await waitFor(() => {
+                expect(mockedEventsApi.toggleEventsSectionVisibility).toHaveBeenCalledWith({});
+            });
+
+            expect(
+                await screen.findByRole('button', { name: EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_HIDDEN }),
+            ).toHaveClass('events-page-section-toggle-button--hidden');
+            expect(mockAddToast).toHaveBeenCalledWith(
+                EVENTS_TEXT.MESSAGE.SECTION_HIDDEN_SUCCESS,
+                ToastType.Success,
+                EVENT_NOTIFICATION_TIMERS.SYNC_SUCCESS_MS,
+            );
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+
+        it('shows the section again when it is initially hidden', async () => {
+            mockedEventsApi.getEventsIntroSection.mockResolvedValue({ ...introSection, isEventsSectionHidden: true });
+            mockedEventsApi.toggleEventsSectionVisibility.mockResolvedValue({
+                ...introSection,
+                isEventsSectionHidden: false,
+            });
+
+            await renderEventsPage();
+
+            const toggle = await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_HIDDEN);
+            expect(toggle).toHaveClass('events-page-section-toggle-button--hidden');
+
+            await userEvent.click(toggle);
+
+            expect(screen.getByText(EVENTS_TEXT.QUESTION.SHOW_SECTION)).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+            expect(
+                await screen.findByRole('button', { name: EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE }),
+            ).not.toHaveClass('events-page-section-toggle-button--hidden');
+            expect(mockAddToast).toHaveBeenCalledWith(
+                EVENTS_TEXT.MESSAGE.SECTION_SHOWN_SUCCESS,
+                ToastType.Success,
+                EVENT_NOTIFICATION_TIMERS.SYNC_SUCCESS_MS,
+            );
+        });
+
+        it('shows an error toast and keeps the current state when the toggle request fails', async () => {
+            mockedEventsApi.toggleEventsSectionVisibility.mockRejectedValue(new Error('Toggle failed'));
+
+            await renderEventsPage();
+
+            await userEvent.click(await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE));
+            await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+            await waitFor(() => {
+                expect(mockAddToast).toHaveBeenCalledWith(
+                    EVENTS_TEXT.MESSAGE.FAIL_TO_TOGGLE_SECTION,
+                    ToastType.Error,
+                    EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS,
+                );
+            });
+
+            expect(await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE)).not.toHaveClass(
+                'events-page-section-toggle-button--hidden',
+            );
+        });
+
+        it('closes the confirmation without calling the API when the toggle is declined', async () => {
+            await renderEventsPage();
+
+            await userEvent.click(await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE));
+            await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.NO }));
+
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(mockedEventsApi.toggleEventsSectionVisibility).not.toHaveBeenCalled();
+        });
+
+        it('disables the toggle while the request is pending and prevents a second request', async () => {
+            let resolveToggle: (value: EventsIntroSectionDto) => void = () => {};
+            mockedEventsApi.toggleEventsSectionVisibility.mockReturnValue(
+                new Promise<EventsIntroSectionDto>((resolve) => {
+                    resolveToggle = resolve;
+                }),
+            );
+
+            await renderEventsPage();
+
+            const toggle = await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE);
+            await userEvent.click(toggle);
+            await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+            await waitFor(() => expect(toggle).toBeDisabled());
+            await userEvent.click(toggle);
+
+            expect(mockedEventsApi.toggleEventsSectionVisibility).toHaveBeenCalledTimes(1);
+
+            await act(async () => {
+                resolveToggle({ ...introSection, isEventsSectionHidden: true });
+            });
+
+            expect(await findSectionToggle(EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_HIDDEN)).toBeInTheDocument();
+        });
     });
 });

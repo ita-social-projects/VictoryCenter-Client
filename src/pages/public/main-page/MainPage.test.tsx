@@ -59,6 +59,12 @@ jest.mock('./event-news/NewsEventsSection', () => ({
     NewsEventsSection: () => <div data-testid="news-events-section" />,
 }));
 
+let mockIsEventsVisible = true;
+
+jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
+    useSectionVisible: () => mockIsEventsVisible,
+}));
+
 jest.mock('./stories-of-victory-section/StoriesOfVictorySection', () => ({
     StoriesOfVictorySection: () => <div data-testid="stories-of-victory-section" />,
 }));
@@ -450,5 +456,21 @@ describe('MainPage', () => {
         render(<MainPage />);
 
         expect(screen.queryByTestId('news-events-section')).not.toBeInTheDocument();
+    });
+
+    describe('events section visibility', () => {
+        afterEach(() => {
+            mockIsEventsVisible = true;
+        });
+
+        it('does not render the news and events section when the section is not visible', () => {
+            mockIsEventsVisible = false;
+            mockUseDataFetchResult(createMainPageData());
+
+            render(<MainPage />);
+
+            expect(screen.queryByTestId('news-events-section')).not.toBeInTheDocument();
+            expect(screen.getByTestId('donation-section')).toBeInTheDocument();
+        });
     });
 });

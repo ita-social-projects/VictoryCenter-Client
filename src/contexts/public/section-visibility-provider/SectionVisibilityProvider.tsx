@@ -18,7 +18,7 @@ const defaultState: SectionVisibilityContextState = {
 
 const SectionVisibilityContext = createContext<SectionVisibilityContextState>(defaultState);
 
-export function SectionVisibilityProvider({ children }: { children: React.ReactNode }) {
+export function SectionVisibilityProvider({ children }: Readonly<{ children: React.ReactNode }>) {
     const [hiddenSections, setHiddenSections] = useState<Record<SectionKey, boolean>>({ events: false });
     const [isLoading, setIsLoading] = useState(true);
 
@@ -36,7 +36,7 @@ export function SectionVisibilityProvider({ children }: { children: React.ReactN
             }
         };
 
-        fetchVisibility();
+        void fetchVisibility();
     });
 
     const value = useMemo(() => ({ hiddenSections, isLoading }), [hiddenSections, isLoading]);

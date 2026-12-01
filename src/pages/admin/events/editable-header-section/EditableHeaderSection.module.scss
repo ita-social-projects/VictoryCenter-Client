@@ -67,7 +67,7 @@
         padding: 4px;
         border: 0;
         background: transparent;
-        color: colors.$blue-900;
+        color: colors.$blue-500;
         cursor: pointer;
         transition: color 0.2s ease;
 
@@ -84,8 +84,6 @@
         }
 
         &--translate {
-            color: colors.$blue-500;
-
             &:hover:not(:disabled) {
                 color: colors.$blue-900;
             }

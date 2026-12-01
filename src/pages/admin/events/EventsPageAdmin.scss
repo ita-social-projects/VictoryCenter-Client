@@ -12,6 +12,50 @@
         overflow: hidden;
     }
 
+    &-section-toggle {
+        flex-shrink: 0;
+
+        &-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border: 1px solid colors.$blue-500;
+            border-radius: 5px;
+            background-color: rgba(colors.$blue-500, 0.08);
+            color: colors.$blue-900;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+
+            &:hover:not(:disabled) {
+                background-color: rgba(colors.$blue-500, 0.16);
+            }
+
+            &:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            &--hidden {
+                border-color: colors.$orange;
+                background-color: rgba(colors.$orange, 0.08);
+                color: colors.$orange;
+
+                &:hover:not(:disabled) {
+                    background-color: rgba(colors.$orange, 0.16);
+                }
+            }
+
+            svg {
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+            }
+        }
+    }
+
     &-toolbar-container {
         flex-shrink: 0;
     }

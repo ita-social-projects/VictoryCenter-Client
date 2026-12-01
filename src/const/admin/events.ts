@@ -8,12 +8,16 @@ export const EVENTS_TEXT = {
         PUBLISH_NEW_MATERIAL: 'Опублікувати новий матеріал?',
         PUBLISH_MATERIAL: 'Опублікувати матеріал?',
         DELETE_MATERIAL: 'Видалити матеріал?',
+        HIDE_SECTION: 'Сховати секцію «Новини і події» для відвідувачів?',
+        SHOW_SECTION: 'Показати секцію «Новини і події» для відвідувачів?',
     },
     MESSAGE: {
         DONT_FORGET_TO_ORDER: 'Не забудьте налаштувати порядок відображення матеріалів на сайті',
         FAIL_TO_CREATE_EVENT: 'Виникла помилка під час додавання матеріалу',
         FAIL_TO_UPDATE_EVENT: 'Виникла помилка під час оновлення матеріалу',
         FAIL_TO_DELETE_EVENT: 'Виникла помилка під час видалення матеріалу',
+        SECTION_HIDDEN_SUCCESS: 'Секцію «Новини і події» приховано для відвідувачів',
+        SECTION_SHOWN_SUCCESS: 'Секцію «Новини і події» показано для відвідувачів',
     },
     BUTTON: {
         ADD_EVENT: 'Додати новину, подію',
@@ -42,6 +46,10 @@ export const EVENTS_TEXT = {
             VIEW_SECTION: 'Переглянути секцію',
             HIDE_SECTION: 'Сховати секцію',
             SHOW_SECTION: 'Показати секцію',
+        },
+        SECTION_TOGGLE: {
+            LABEL_HIDDEN: 'Секція прихована для відвідувачів',
+            LABEL_VISIBLE: 'Секція видима для відвідувачів',
         },
         CHARACTER_LIMIT: {
             PAGE_DESCRIPTION: 1000,

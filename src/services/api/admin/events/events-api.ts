@@ -124,6 +124,12 @@ export const EventsApi = {
         );
         return mapIntroSection(response.data);
     },
+    toggleEventsSectionVisibility: async (client: AxiosInstance): Promise<EventsIntroSectionDto> => {
+        const response = await client.post<EventsIntroSectionResponseDto>(
+            API_ROUTES.EVENTS_PAGE.TOGGLE_SECTION_VISIBILITY,
+        );
+        return mapIntroSection(response.data);
+    },
     fetchEvents: async (
         client: AxiosInstance,
         categoryId: number,

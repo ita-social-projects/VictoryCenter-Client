@@ -8,10 +8,12 @@ import { LanguageSwitcher } from '@/components/public/language-switcher/Language
 import { useTranslation } from 'react-i18next';
 import { Link } from '@/components/common/link';
 import { Button } from '@/components/public/ui/button';
+import { useSectionHidden } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 
 export const Header = () => {
     const { t } = useTranslation('header');
     const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+    const isEventsHidden = useSectionHidden('events');
 
     const toggleMenu = () => {
         setIsMenuOpen((prev: boolean) => !prev);
@@ -23,7 +25,7 @@ export const Header = () => {
         { text: t('TEAM'), navigateTo: PUBLIC_ROUTES.TEAM.FULL, isDisabled: false },
         { text: t('PARTNERS'), navigateTo: PUBLIC_ROUTES.PARTNERS.FULL, isDisabled: false },
         { text: t('EVENTS_AND_NEWS'), navigateTo: PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL, isDisabled: false },
-    ];
+    ].filter((link) => !(link.navigateTo === PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL && isEventsHidden));
 
     const programsLinks: DropdownLink[] = [
         { text: t('HIPPOTHERAPY'), navigateTo: PUBLIC_ROUTES.HIPPOTHERAPY.FULL, isDisabled: false },

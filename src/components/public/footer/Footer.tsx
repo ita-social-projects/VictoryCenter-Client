@@ -10,10 +10,12 @@ import {
     getPublicCompanyProfile,
     PublicCompanyProfileDto,
 } from '@/services/api/public/company-profile/company-profile-api';
+import { useSectionHidden } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 import './Footer.scss';
 
 export const Footer = () => {
     const { t, i18n } = useTranslation('footer');
+    const isEventsHidden = useSectionHidden('events');
     const [profile, setProfile] = useState<PublicCompanyProfileDto | null>(null);
     const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -98,7 +100,7 @@ export const Footer = () => {
                     <Link to={PUBLIC_ROUTES.HISTORY.FULL}>{t('OUR_HISTORY')}</Link>
                     <Link to={PUBLIC_ROUTES.TEAM.FULL}>{t('OUR_TEAM')}</Link>
                     <Link to={PUBLIC_ROUTES.PARTNERS.FULL}>{t('PARTNERS')}</Link>
-                    <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>
+                    {!isEventsHidden && <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>}
                 </div>
 
                 <div className="hippotherapy">

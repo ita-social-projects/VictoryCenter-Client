@@ -601,6 +601,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             localizations: [],
         });
 
@@ -610,6 +611,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             localizations: [],
         });
 
@@ -805,6 +807,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Updated content</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             id: 1,
             localizations: outdatedLocalizations,
         });
@@ -929,6 +932,7 @@ describe('EventsPageAdmin', () => {
                 pageDescription: '<p>Loaded description</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
         });
@@ -966,6 +970,7 @@ describe('EventsPageAdmin', () => {
                 eventsBlockTitle: '<p>Loaded title</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             },
         ],
@@ -978,6 +983,7 @@ describe('EventsPageAdmin', () => {
                 eventsBlockTitle: '<p>Updated content</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             },
         ],
@@ -1025,6 +1031,7 @@ describe('EventsPageAdmin', () => {
                 eventsBlockTitle: '<p>Loaded title</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             })
             .mockResolvedValueOnce({
@@ -1033,6 +1040,7 @@ describe('EventsPageAdmin', () => {
                 eventsBlockTitle: '<p>Updated content</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
 
@@ -1050,6 +1058,7 @@ describe('EventsPageAdmin', () => {
                 eventsBlockTitle: '<p>Чернетка заголовка</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
         });
@@ -1069,6 +1078,7 @@ describe('EventsPageAdmin', () => {
                     eventsBlockTitle: '<p>Updated content</p>',
                     isEventsBlockTitleHidden: false,
                     isPageDescriptionHidden: false,
+                    isEventsSectionHidden: false,
                 }),
             );
         });
@@ -1159,6 +1169,7 @@ describe('EventsPageAdmin', () => {
                 pageDescription: '<p>Updated content</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
         });
@@ -1217,6 +1228,7 @@ describe('EventsPageAdmin', () => {
                 pageDescription: '<p>Loaded description</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
             await titlePublishPromise;
@@ -1228,6 +1240,7 @@ describe('EventsPageAdmin', () => {
                 pageDescription: '<p>Updated description</p>',
                 isEventsBlockTitleHidden: false,
                 isPageDescriptionHidden: false,
+                isEventsSectionHidden: false,
                 localizations: [],
             });
             await descriptionPublishPromise;
@@ -1265,6 +1278,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             localizations: [],
         };
         const mockResponse = { ...baseIntroSection, isPageDescriptionHidden: true };
@@ -1292,6 +1306,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             localizations: [],
         };
         const mockResponse = { ...baseIntroSection, isEventsBlockTitleHidden: true };
@@ -1318,6 +1333,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             id: 1,
             localizations: [],
         };
@@ -1370,6 +1386,7 @@ describe('EventsPageAdmin', () => {
             pageDescription: '<p>Loaded description</p>',
             isEventsBlockTitleHidden: true,
             isPageDescriptionHidden: true,
+            isEventsSectionHidden: false,
             localizations: [],
         });
 

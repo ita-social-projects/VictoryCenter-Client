@@ -22,6 +22,10 @@ export const PUBLIC_ROUTES = {
         getPath: (slug: string) => `/events-and-news/${slug}`,
     },
     HIPPOTHERAPY: {
+        PATH: 'programmes',
+        FULL: '/programmes',
+    },
+    LEGACY_HIPPOTHERAPY: {
         PATH: 'hippotherapy',
         FULL: '/hippotherapy',
     },

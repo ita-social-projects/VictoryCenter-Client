@@ -105,8 +105,8 @@ describe('Footer', () => {
     it('renders the hippotherapy section with correct links', () => {
         (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
 
-        render(<Footer />, { wrapper: MemoryRouter });
-        expect(screen.getByText(footerUk['HIPPOTHERAPY'])).toBeInTheDocument();
+        const { container } = render(<Footer />, { wrapper: MemoryRouter });
+        expect(container.querySelector('.hippotherapy .title')).toHaveTextContent(footerUk['HIPPOTHERAPY']);
 
         expect(screen.getByRole('link', { name: footerUk['WHAT_IS_HIPPOTHERAPY'] })).toHaveAttribute(
             'href',

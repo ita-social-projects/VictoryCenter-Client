@@ -16,7 +16,7 @@ import advantageDefaultImage2 from '@/assets/images/collected.webp';
 import advantageDefaultImage3 from '@/assets/images/man-leads-horse.webp';
 
 export const HIPPOTHERAPY_PAGE_TEXT = {
-    FAIL_TO_FETCH: 'Виникла помилка, не вдалось завантажити сторінку "Іпотерапія"',
+    FAIL_TO_FETCH: 'Виникла помилка, не вдалось завантажити сторінку "Програми"',
     EMPTY_STATE_NOTICE:
         'Ця сторінка ще не має контенту. Заповніть поля нижче та натисніть "Опублікувати", щоб створити її.',
     MIN_TITLE_LENGTH: 5,

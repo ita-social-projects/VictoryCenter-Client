@@ -76,7 +76,11 @@ describe('AdminNavigation', () => {
         expect(screen.getByTestId('logo')).toBeInTheDocument();
 
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.TEAM_MEMBERS })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })).toBeInTheDocument();
+        expect(
+            screen
+                .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+                .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL),
+        ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.DONATE })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.FAQ })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.WHO_WE_ARE })).toBeInTheDocument();
@@ -91,7 +95,9 @@ describe('AdminNavigation', () => {
 
         render(<AdminNavigation />);
 
-        const programs = screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS });
+        const programs = screen
+            .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+            .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL)!;
         const team = screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.TEAM_MEMBERS });
 
         expect(programs).toHaveClass('admin-page-link');
@@ -110,10 +116,11 @@ describe('AdminNavigation', () => {
             'href',
             ADMIN_ROUTES.TEAM.FULL,
         );
-        expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })).toHaveAttribute(
-            'href',
-            ADMIN_ROUTES.PROGRAMS.FULL,
-        );
+        expect(
+            screen
+                .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+                .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL),
+        ).toHaveAttribute('href', ADMIN_ROUTES.PROGRAMS.FULL);
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.DONATE })).toHaveAttribute(
             'href',
             ADMIN_ROUTES.DONATE.FULL,
@@ -145,7 +152,9 @@ describe('AdminNavigation', () => {
         it('does not prevent the default click or show a toast when isBlocked is false', () => {
             render(<AdminNavigation />);
 
-            const link = screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS });
+            const link = screen
+                .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+                .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL)!;
             const clickEvent = createEvent.click(link);
             fireEvent(link, clickEvent);
 
@@ -161,7 +170,9 @@ describe('AdminNavigation', () => {
 
             render(<AdminNavigation />);
 
-            const link = screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS });
+            const link = screen
+                .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+                .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL)!;
             const clickEvent = createEvent.click(link);
             fireEvent(link, clickEvent);
 
@@ -175,7 +186,9 @@ describe('AdminNavigation', () => {
 
             render(<AdminNavigation />);
 
-            const link = screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS });
+            const link = screen
+                .getAllByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })
+                .find((el) => el.getAttribute('href') === ADMIN_ROUTES.PROGRAMS.FULL)!;
             fireEvent.click(link);
 
             expect(addToast).toHaveBeenCalledWith(COMMON_TEXT_ADMIN.MESSAGE.NAVIGATION_BLOCKED, ToastType.Error);

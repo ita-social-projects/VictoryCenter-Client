@@ -47,6 +47,10 @@ export const AppRouter = () => {
             <Route path={PUBLIC_ROUTES.PROGRAMS.PATH} element={<ProgramsPage />} />
             <Route path={PUBLIC_ROUTES.PROGRAM_DETAIL.FULL} element={<DetailedProgramPage />} />
             <Route path={PUBLIC_ROUTES.HIPPOTHERAPY.PATH} element={<HippotherapyPage />} />
+            <Route
+                path={PUBLIC_ROUTES.LEGACY_HIPPOTHERAPY.PATH}
+                element={<Navigate to={`../${PUBLIC_ROUTES.HIPPOTHERAPY.PATH}`} replace />}
+            />
             <Route path={PUBLIC_ROUTES.PARTNERS.PATH} element={<PartnersPage />} />
             <Route path={PUBLIC_ROUTES.ABOUT_US.PATH} element={<AboutUsPage />} />
             <Route path={PUBLIC_ROUTES.EVENTS_AND_NEWS.PATH} element={<EventsNewsPage />} />

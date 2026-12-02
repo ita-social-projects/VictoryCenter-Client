@@ -166,7 +166,7 @@ export interface MetricDto extends EntityWithDtoLocalizations<MetricLocalization
     id?: number;
     value?: number;
     name?: string | null;
-    kind?: MetricKind;
+    kind: MetricKind;
     prefix?: MetricPrefix | null;
     isAutoSynced?: boolean;
     isAutoSyncFailed?: boolean;

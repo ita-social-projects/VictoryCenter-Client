@@ -104,22 +104,41 @@
     aspect-ratio: 700 / 600;
 }
 
-.template {
-    padding: 4%;
+.container.template {
+    flex-direction: row;
+    align-items: stretch;
     gap: 16px;
+    padding: 80px 0 80px 166px;
+    max-height: none;
 
     .left-section {
-        padding-left: 0;
-        gap: 16px;
+        flex: 0 0 544px;
+        justify-content: center;
+        gap: 64px;
+        padding: 0;
+    }
+
+    .right-section {
+        flex: 1 1 0;
+    }
+
+    .image-wrapper {
+        height: 576px;
+    }
+
+    .image {
+        display: block;
+        aspect-ratio: auto;
     }
 
     .title {
-        @include type.subtitle-1-bold;
-        text-transform: uppercase;
+        @include type.h3-bold-uppercase;
+        letter-spacing: t.$ls-tight;
     }
 
     .description {
-        @include type.small-text-regular;
+        @include type.body-1-regular;
+        max-width: 432px;
     }
 }
 

@@ -72,54 +72,63 @@ export const TitleDescriptionSection = ({
                 className,
             )}
         >
-            <div className={baseStyles['title-section']}>
-                {mode === SectionMode.Edit ? (
-                    <InputWithCharacterLimitGroup
-                        label={SECTIONS_TEXT.SECTION.FORM.TITLE.TEXT}
-                        isRequired={true}
-                        id={`${idPrefix}-section-title`}
-                        name={`${idPrefix}-section-title`}
-                        value={title}
-                        onChange={handleTitleChange}
-                        onBlur={handleTitleBlur}
-                        maxLength={titleMaxLength}
-                        rows={1}
-                        autoGrow={true}
-                        maxRows={3}
-                        placeholder={SECTIONS_TEXT.SECTION.FORM.TITLE.PLACEHOLDER}
-                        className={styles['title-input']}
-                        error={titleError}
-                        maxLimitWarning={COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(titleMaxLength)}
-                        showCounterBelow={true}
-                    />
-                ) : (
+            {mode === SectionMode.Template ? (
+                <>
                     <h2 className={cn(baseStyles.title, titleClassName)}>{title}</h2>
-                )}
-            </div>
-
-            <div className={baseStyles['description-section']}>
-                {mode === SectionMode.Edit ? (
-                    <TextAreaWithCharacterLimitGroup
-                        label={SECTIONS_TEXT.SECTION.FORM.DESCRIPTION.TEXT}
-                        isRequired={true}
-                        id={`${idPrefix}-section-description`}
-                        name={`${idPrefix}-section-description`}
-                        value={description}
-                        onChange={handleDescriptionChange}
-                        onBlur={handleDescriptionBlur}
-                        placeholder={SECTIONS_TEXT.SECTION.FORM.DESCRIPTION.PLACEHOLDER}
-                        maxLength={descriptionMaxLength}
-                        rows={10}
-                        autoGrow={true}
-                        maxRows={24}
-                        error={descriptionError}
-                        currentLength={getTrimmedInputText(description).length}
-                        maxLimitWarning={COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(descriptionMaxLength)}
-                    />
-                ) : (
                     <p className={cn(baseStyles.description, descriptionClassName)}>{description.trim()}</p>
-                )}
-            </div>
+                </>
+            ) : (
+                <>
+                    <div className={baseStyles['title-section']}>
+                        {mode === SectionMode.Edit ? (
+                            <InputWithCharacterLimitGroup
+                                label={SECTIONS_TEXT.SECTION.FORM.TITLE.TEXT}
+                                isRequired={true}
+                                id={`${idPrefix}-section-title`}
+                                name={`${idPrefix}-section-title`}
+                                value={title}
+                                onChange={handleTitleChange}
+                                onBlur={handleTitleBlur}
+                                maxLength={titleMaxLength}
+                                rows={1}
+                                autoGrow={true}
+                                maxRows={3}
+                                placeholder={SECTIONS_TEXT.SECTION.FORM.TITLE.PLACEHOLDER}
+                                className={styles['title-input']}
+                                error={titleError}
+                                maxLimitWarning={COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(titleMaxLength)}
+                                showCounterBelow={true}
+                            />
+                        ) : (
+                            <h2 className={cn(baseStyles.title, titleClassName)}>{title}</h2>
+                        )}
+                    </div>
+
+                    <div className={baseStyles['description-section']}>
+                        {mode === SectionMode.Edit ? (
+                            <TextAreaWithCharacterLimitGroup
+                                label={SECTIONS_TEXT.SECTION.FORM.DESCRIPTION.TEXT}
+                                isRequired={true}
+                                id={`${idPrefix}-section-description`}
+                                name={`${idPrefix}-section-description`}
+                                value={description}
+                                onChange={handleDescriptionChange}
+                                onBlur={handleDescriptionBlur}
+                                placeholder={SECTIONS_TEXT.SECTION.FORM.DESCRIPTION.PLACEHOLDER}
+                                maxLength={descriptionMaxLength}
+                                rows={10}
+                                autoGrow={true}
+                                maxRows={24}
+                                error={descriptionError}
+                                currentLength={getTrimmedInputText(description).length}
+                                maxLimitWarning={COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(descriptionMaxLength)}
+                            />
+                        ) : (
+                            <p className={cn(baseStyles.description, descriptionClassName)}>{description.trim()}</p>
+                        )}
+                    </div>
+                </>
+            )}
         </div>
     );
 };

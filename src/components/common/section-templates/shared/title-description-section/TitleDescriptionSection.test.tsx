@@ -367,6 +367,21 @@ describe('TitleDescriptionSection', () => {
 
             expect(container.querySelector('.container')).toHaveClass('template');
         });
+
+        it('renders the title and description directly inside the container', () => {
+            const { container } = renderComponent({
+                mode: SectionMode.Template,
+                title: 'T',
+                description: 'D',
+            });
+
+            const root = container.querySelector('.container');
+            expect(root?.children).toHaveLength(2);
+            expect(screen.getByRole('heading', { level: 2 }).parentElement).toBe(root);
+            expect(screen.getByText('D').parentElement).toBe(root);
+            expect(container.querySelector('.title-section')).not.toBeInTheDocument();
+            expect(container.querySelector('.description-section')).not.toBeInTheDocument();
+        });
     });
 
     describe('CSS classes and rendering', () => {

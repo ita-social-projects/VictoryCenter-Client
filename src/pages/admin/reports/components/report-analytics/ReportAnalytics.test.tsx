@@ -281,10 +281,10 @@ describe('ReportAnalytics', () => {
         expect(firstTab).toBeInTheDocument();
     });
 
-    it('should render PdfFilesSection when "PDF Файли" tab is selected', () => {
+    it('should render PdfFilesSection when "Документи" tab is selected', () => {
         render(<ReportAnalytics />);
 
-        const pdfTab = screen.getByText('PDF Файли');
+        const pdfTab = screen.getByText(REPORTS_TEXT.REPORT_AND_ANALYTICS.TAB.PDF_FILES);
         fireEvent.click(pdfTab);
 
         const pdfSection = screen.getByTestId('pdf-files-section');
@@ -294,7 +294,7 @@ describe('ReportAnalytics', () => {
     it('should switch between tabs and update content', () => {
         render(<ReportAnalytics />);
 
-        const pdfTab = screen.getByText('PDF Файли');
+        const pdfTab = screen.getByText(REPORTS_TEXT.REPORT_AND_ANALYTICS.TAB.PDF_FILES);
         fireEvent.click(pdfTab);
         expect(screen.getByTestId('pdf-files-section')).toBeInTheDocument();
 

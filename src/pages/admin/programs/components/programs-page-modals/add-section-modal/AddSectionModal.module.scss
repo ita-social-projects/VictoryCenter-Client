@@ -28,6 +28,17 @@
     justify-content: center;
 }
 
+.container [class~='swiper'] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.container .scaled-template-content {
+    width: calc(100% - 6vw - 96px);
+    height: 100%;
+    margin: 0 auto;
+}
+
 .button-wrapper {
     width: 100%;
     display: flex;
@@ -41,11 +52,18 @@
 }
 
 .modal-container {
+    overflow: hidden;
+
     [class~='modal-header'] {
         margin-bottom: 0;
     }
 
     [class~='modal-body'] {
-        height: 75vh;
+        height: calc(100vh - 2rem - 144px);
+        margin-bottom: 0;
+    }
+
+    [class~='modal-footer'] {
+        padding-top: 16px;
     }
 }

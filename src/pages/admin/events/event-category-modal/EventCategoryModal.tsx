@@ -11,6 +11,7 @@ import { ModalMode } from '@/types/admin/common';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { EVENT_CATEGORY_TEXT, EVENT_CATEGORY_VALIDATION, EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
 import { EVENT_CATEGORY_VALIDATION_FUNCTIONS } from '@/validation/admin/event-category-schema/event-category-schema';
+import { getNormalizedInputText } from '@/utils/functions/formatters/text-formatters';
 import './EventCategoryModal.scss';
 
 interface EventCategoryFormValues {
@@ -119,27 +120,38 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
         setShowCloseConfirmModal(false);
     }, []);
 
-    const isDuplicateName = categories.some((category: EventCategoryDto) => {
-        if (mode === ModalMode.Edit) {
-            return (
-                category.id !== selectedCategory?.id &&
-                category.name.trim().toLowerCase() === formState.name.trim().toLowerCase()
+    const isNameTaken = useCallback(
+        (name: string) => {
+            const normalizedName = getNormalizedInputText(name).toLowerCase();
+
+            return categories.some(
+                (category: EventCategoryDto) =>
+                    (mode !== ModalMode.Edit || category.id !== selectedCategory?.id) &&
+                    getNormalizedInputText(category.name).toLowerCase() === normalizedName,
             );
-        }
-        return category.name.trim().toLowerCase() === formState.name.trim().toLowerCase();
-    });
+        },
+        [categories, mode, selectedCategory],
+    );
+
+    const isDuplicateName = isNameTaken(formState.name);
 
     const handleNameBlur = useCallback(() => {
-        const validationError = EVENT_CATEGORY_VALIDATION_FUNCTIONS.validateName(formState.name);
+        const normalized = getNormalizedInputText(formState.name);
+
+        if (normalized !== formState.name) {
+            setFormState((prev) => ({ ...prev, name: normalized }));
+        }
+
+        const validationError = EVENT_CATEGORY_VALIDATION_FUNCTIONS.validateName(normalized);
 
         const error =
             validationError ??
-            (isDuplicateName
+            (isNameTaken(normalized)
                 ? COMMON_TEXT_ADMIN.CATEGORIES.FORM.MESSAGE.ALREADY_CONTAIN_CATEGORY_WITH_NAME
                 : undefined);
 
         setErrors((prev) => ({ ...prev, name: error }));
-    }, [formState.name, isDuplicateName]);
+    }, [formState.name, isNameTaken]);
 
     const isSubmitDisabled = () => {
         if (isSubmitting) {
@@ -153,7 +165,9 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
         if (mode === ModalMode.Edit) {
             const hasNoSelectedCategory = !selectedCategory;
 
-            const noChanges = !!selectedCategory && formState.name.trim() === selectedCategory.name.trim();
+            const noChanges =
+                !!selectedCategory &&
+                getNormalizedInputText(formState.name) === getNormalizedInputText(selectedCategory.name);
 
             return hasValidationErrors || hasEmptyFields || hasNoSelectedCategory || noChanges;
         }
@@ -176,7 +190,7 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
             try {
                 if (mode === ModalMode.Add) {
                     const categoryData: EventCategoryCreate = {
-                        name: formState.name.trim(),
+                        name: getNormalizedInputText(formState.name),
                     };
 
                     const newCategory = await EventCategoriesApi.create(client, categoryData);
@@ -184,7 +198,7 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
                 } else {
                     const categoryData: EventCategoryUpdate = {
                         id: selectedCategory!.id,
-                        name: formState.name.trim(),
+                        name: getNormalizedInputText(formState.name),
                     };
 
                     const updatedCategory = await EventCategoriesApi.update(client, categoryData);
@@ -282,7 +296,8 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
                             type="text"
                             id="event-category-name"
                             maxLength={EVENT_CATEGORY_VALIDATION.name.max}
-                            placeholder={EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER}
+                            placeholder={mode === ModalMode.Add ? EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER : undefined}
+                            showCounterBelow={mode === ModalMode.Edit}
                             disabled={isSubmitting}
                         />
 

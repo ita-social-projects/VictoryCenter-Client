@@ -50,25 +50,28 @@
     }
 
     &.template {
-        padding: 4%;
-        gap: 12px;
-
-        .title-section {
-            flex: 0 0 50%;
-        }
-
-        .description-section {
-            flex: 0 0 50%;
-        }
+        flex-direction: row;
+        align-items: flex-start;
+        padding: 80px 166px;
+        gap: 16px;
 
         .title {
-            @include type.subtitle-1-bold;
-            text-transform: uppercase;
-            margin-top: 0;
+            flex: 1 1 0;
+            min-width: 0;
         }
 
         .description {
-            @include type.small-text-regular;
+            flex: 0 0 432px;
+        }
+
+        .title {
+            @include type.h3-bold-uppercase;
+            letter-spacing: t.$ls-tight;
+            margin: 0;
+        }
+
+        .description {
+            @include type.body-1-regular;
         }
     }
 

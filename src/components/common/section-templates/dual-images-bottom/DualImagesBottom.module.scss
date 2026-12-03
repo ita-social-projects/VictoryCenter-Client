@@ -7,7 +7,8 @@ $img-number: 2;
 }
 
 .template {
-    aspect-ratio: 1440 / 1235;
+    --preview-image-height: 436px;
+    --preview-image-offset: 131px;
 }
 
 .bottom-section {

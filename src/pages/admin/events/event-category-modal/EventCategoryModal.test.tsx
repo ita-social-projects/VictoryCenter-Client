@@ -6,7 +6,7 @@ import { executeCancelCofirmationFlow, executeConfirmCloseFlow } from '@/utils/t
 import { ModalMode } from '@/types/admin/common';
 import { EventCategoryDto } from '@/types/admin/event-category';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
+import { EVENT_CATEGORY_TEXT, EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
 
 const mockValidateName = jest.fn();
 
@@ -57,8 +57,17 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
 }));
 
 jest.mock('@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup', () => ({
-    InputWithCharacterLimitGroup: ({ value, onChange, onBlur, error, disabled, placeholder, name }: any) => (
-        <div>
+    InputWithCharacterLimitGroup: ({
+        value,
+        onChange,
+        onBlur,
+        error,
+        disabled,
+        placeholder,
+        name,
+        showCounterBelow,
+    }: any) => (
+        <div data-testid="name-input-group" data-counter-below={String(!!showCounterBelow)}>
             <input
                 name={name}
                 value={value}
@@ -129,6 +138,16 @@ describe('EventCategoryModal', () => {
             expect(screen.queryByTestId('category-select')).not.toBeInTheDocument();
         });
 
+        it('renders name placeholder and keeps counter inside the input', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'placeholder',
+                EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER,
+            );
+            expect(screen.getByTestId('name-input-group')).toHaveAttribute('data-counter-below', 'false');
+        });
+
         it('disables save button when name is empty', () => {
             render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
 
@@ -189,6 +208,49 @@ describe('EventCategoryModal', () => {
             expect(screen.getByTestId('name-error')).toHaveTextContent('Invalid name');
 
             expect(mockValidateName).toHaveBeenCalledWith('Invalid name');
+        });
+
+        it('collapses multiple spaces and trims the name on blur', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            const input = screen.getByRole('textbox');
+
+            fireEvent.change(input, { target: { value: '  vvv   vvv  ' } });
+            fireEvent.blur(input);
+
+            expect(input).toHaveValue('vvv vvv');
+            expect(mockValidateName).toHaveBeenCalledWith('vvv vvv');
+        });
+
+        it('shows duplicate error on blur when the normalized name matches an existing category', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            const input = screen.getByRole('textbox');
+
+            fireEvent.change(input, { target: { value: '  category   1 ' } });
+            fireEvent.blur(input);
+
+            expect(screen.getByTestId('name-error')).toHaveTextContent(
+                COMMON_TEXT_ADMIN.CATEGORIES.FORM.MESSAGE.ALREADY_CONTAIN_CATEGORY_WITH_NAME,
+            );
+            expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE })).toBeDisabled();
+        });
+
+        it('submits the normalized name when blur did not run', async () => {
+            (EventCategoriesApi.create as jest.Mock).mockResolvedValue({
+                id: 3,
+                name: 'vvv vvv',
+                relatedEventNewsCount: 0,
+            });
+
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'vvv   vvv' } });
+            fireEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE }));
+
+            await waitFor(() => {
+                expect(EventCategoriesApi.create).toHaveBeenCalledWith(expect.anything(), { name: 'vvv vvv' });
+            });
         });
 
         it('submits form directly on Save click in Add mode', async () => {
@@ -265,6 +327,13 @@ describe('EventCategoryModal', () => {
             expect(screen.getByTestId('category-select')).toBeInTheDocument();
         });
 
+        it('renders name input without placeholder and with counter below', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+
+            expect(screen.getByRole('textbox')).not.toHaveAttribute('placeholder');
+            expect(screen.getByTestId('name-input-group')).toHaveAttribute('data-counter-below', 'true');
+        });
+
         it('disables save button when no category is selected', () => {
             render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
 
@@ -333,6 +402,15 @@ describe('EventCategoryModal', () => {
                     name: COMMON_TEXT_ADMIN.BUTTON.SAVE,
                 }),
             ).toBeDisabled();
+        });
+
+        it('keeps save button disabled when only spaces between words are added', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+
+            fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Category    1' } });
+
+            expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE })).toBeDisabled();
         });
 
         it('shows save confirmation modal and submits on confirm in Edit mode', async () => {

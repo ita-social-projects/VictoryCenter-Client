@@ -296,7 +296,8 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
                             type="text"
                             id="event-category-name"
                             maxLength={EVENT_CATEGORY_VALIDATION.name.max}
-                            placeholder={EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER}
+                            placeholder={mode === ModalMode.Add ? EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER : undefined}
+                            showCounterBelow={mode === ModalMode.Edit}
                             disabled={isSubmitting}
                         />
 

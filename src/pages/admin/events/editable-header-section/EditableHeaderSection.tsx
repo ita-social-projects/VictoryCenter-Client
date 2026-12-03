@@ -183,7 +183,7 @@ export const EditableHeaderSection = ({
                             {onTranslate && (
                                 <button
                                     type="button"
-                                    className={styles['editable-header-section-icon-button']}
+                                    className={`${styles['editable-header-section-icon-button']} ${styles['editable-header-section-icon-button--translate']}`}
                                     aria-label={`${EVENT_ITEMS_TEXT.ACTIONS.TRANSLATE}: ${heading}`}
                                     onClick={onTranslate}
                                     disabled={disabled || isTranslateDisabled}

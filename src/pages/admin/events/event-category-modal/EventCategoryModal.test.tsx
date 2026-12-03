@@ -6,7 +6,7 @@ import { executeCancelCofirmationFlow, executeConfirmCloseFlow } from '@/utils/t
 import { ModalMode } from '@/types/admin/common';
 import { EventCategoryDto } from '@/types/admin/event-category';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
+import { EVENT_CATEGORY_TEXT, EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
 
 const mockValidateName = jest.fn();
 
@@ -57,8 +57,17 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
 }));
 
 jest.mock('@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup', () => ({
-    InputWithCharacterLimitGroup: ({ value, onChange, onBlur, error, disabled, placeholder, name }: any) => (
-        <div>
+    InputWithCharacterLimitGroup: ({
+        value,
+        onChange,
+        onBlur,
+        error,
+        disabled,
+        placeholder,
+        name,
+        showCounterBelow,
+    }: any) => (
+        <div data-testid="name-input-group" data-counter-below={String(!!showCounterBelow)}>
             <input
                 name={name}
                 value={value}
@@ -127,6 +136,16 @@ describe('EventCategoryModal', () => {
             expect(screen.getByRole('textbox', { name: '' })).toBeInTheDocument();
 
             expect(screen.queryByTestId('category-select')).not.toBeInTheDocument();
+        });
+
+        it('renders name placeholder and keeps counter inside the input', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Add} />);
+
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'placeholder',
+                EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER,
+            );
+            expect(screen.getByTestId('name-input-group')).toHaveAttribute('data-counter-below', 'false');
         });
 
         it('disables save button when name is empty', () => {
@@ -306,6 +325,13 @@ describe('EventCategoryModal', () => {
             render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
 
             expect(screen.getByTestId('category-select')).toBeInTheDocument();
+        });
+
+        it('renders name input without placeholder and with counter below', () => {
+            render(<EventCategoryModal {...defaultProps} mode={ModalMode.Edit} />);
+
+            expect(screen.getByRole('textbox')).not.toHaveAttribute('placeholder');
+            expect(screen.getByTestId('name-input-group')).toHaveAttribute('data-counter-below', 'true');
         });
 
         it('disables save button when no category is selected', () => {

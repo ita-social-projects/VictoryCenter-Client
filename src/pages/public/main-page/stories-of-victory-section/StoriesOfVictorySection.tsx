@@ -58,7 +58,7 @@ export const StoriesOfVictorySection: React.FC = () => {
             <div className={styles.actions}>
                 <Button
                     variant="primary-dark"
-                    href={localizePath(PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL, currentLanguage)}
+                    href={localizePath(PUBLIC_ROUTES.PUBLICATIONS.FULL, currentLanguage)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >

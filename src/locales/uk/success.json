@@ -1,4 +1,6 @@
 {
+    "META_TITLE": "Публікації | Victory Center",
+    "META_DESCRIPTION": "Читайте публікації, історії учасників і відгуки Victory Center.",
     "SLOGAN": {
         "FIRST_TEXT": "Від",
         "SECOND_TEXT": "першого",
@@ -11,7 +13,7 @@
         "TITLE": "Що кажуть учасники"
     },
     "ARTICLES": {
-        "READ_STORY": "Прочитати історію"
+        "READ_STORY": "Прочитати публікацію"
     },
     "VIDEO_SECTION": {
         "TITLE": "Відеовідгуки"

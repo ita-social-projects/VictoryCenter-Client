@@ -81,6 +81,7 @@ describe('AdminNavigation', () => {
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.FAQ })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.WHO_WE_ARE })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PARTNERS })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Публікації' })).toHaveAttribute('href', ADMIN_ROUTES.FEEDBACK.FULL);
 
         expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.EXIT })).toBeInTheDocument();
         expect(screen.getByTestId('exit-icon')).toBeInTheDocument();

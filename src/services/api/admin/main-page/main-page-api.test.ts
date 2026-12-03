@@ -2,7 +2,7 @@ import { API_ROUTES } from '@/const/common/api-routes/main-api';
 import {
     MainPageDto,
     MetricPrefix,
-    MetricType,
+    MetricKind,
     ReorderMetricsDto,
     UpdateMainPageDto,
     UpdateMetricVisibilityDto,
@@ -78,7 +78,7 @@ describe('MainPageApi (Admin)', () => {
                     id: 5,
                     name: 'Metric 1',
                     value: 100,
-                    type: MetricType.Partners,
+                    kind: MetricKind.Standard,
                     prefix: MetricPrefix.Plus,
                     isHidden: false,
                     priority: 1,
@@ -125,13 +125,13 @@ describe('MainPageApi (Admin)', () => {
         });
 
         it('preserves all four metrics, hidden state, priority order and localizations from the admin response', async () => {
-            const metrics = [MetricType.Partners, MetricType.Programs, MetricType.Raised, MetricType.TherapyHours].map(
-                (type, index) => ({
+            const metrics = [MetricKind.Standard, MetricKind.Standard, MetricKind.RaisedFunds, MetricKind.Standard].map(
+                (kind, index) => ({
                     ...fullMainPageDto.impactStatistics!.metrics![0],
                     id: index + 10,
-                    type,
+                    kind,
                     priority: index,
-                    isHidden: type === MetricType.Programs,
+                    isHidden: index === 1,
                 }),
             );
             const dto = {

@@ -136,12 +136,21 @@ export const SingleImageRight = ({
             ) : (
                 <>
                     <div data-section-text className={baseStyles['left-section']}>
-                        <div className={baseStyles['title-section']}>
-                            <h2 className={baseStyles.title}>{title}</h2>
-                        </div>
-                        <div className={baseStyles['description-section']}>
-                            <p className={baseStyles.description}>{description.trim()}</p>
-                        </div>
+                        {mode === SectionMode.Template ? (
+                            <>
+                                <h2 className={baseStyles.title}>{title}</h2>
+                                <p className={baseStyles.description}>{description.trim()}</p>
+                            </>
+                        ) : (
+                            <>
+                                <div className={baseStyles['title-section']}>
+                                    <h2 className={baseStyles.title}>{title}</h2>
+                                </div>
+                                <div className={baseStyles['description-section']}>
+                                    <p className={baseStyles.description}>{description.trim()}</p>
+                                </div>
+                            </>
+                        )}
                     </div>
                     <div className={baseStyles['right-section']}>
                         <div className={baseStyles['image-wrapper']}>

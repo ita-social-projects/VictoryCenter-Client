@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { AddSectionModal } from './AddSectionModal';
@@ -205,6 +205,17 @@ describe('AddSectionModal', () => {
     it('renders modal content container', () => {
         renderModal();
         expect(screen.getAllByTestId('add-section-modal-content')[0]).toBeInTheDocument();
+    });
+
+    it('renders only the 7 standard templates through ScaledPreview', () => {
+        renderModal();
+
+        const contentAreas = screen.getAllByTestId('add-section-modal-content');
+        const hasScaledPreview = contentAreas.map(
+            (area) => within(area).queryByTestId('scaled-preview-frame') !== null,
+        );
+
+        expect(hasScaledPreview).toEqual(defaultTemplates.map((_, index) => index < 7));
     });
 
     it('close button calls onClose', () => {

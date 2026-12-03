@@ -91,7 +91,7 @@ export const EVENT_CATEGORY_VALIDATION = {
         max: 20,
         getMinError: () => `Не менше ${EVENT_CATEGORY_VALIDATION.name.min} символів.`,
         getMaxError: () => `Не більше ${EVENT_CATEGORY_VALIDATION.name.max} символів.`,
-        getRequiredError: () => 'Назва обов’язкова',
+        getRequiredError: () => getGenericRequiredError(),
     },
     eventItemsCount: {
         getHasEventNewsCountError: (count: number) => `Категорія використовується, ${count} записи`,

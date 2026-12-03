@@ -3,6 +3,8 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { FEEDBACK_TEXT, MEDIA_COVERAGE_VALIDATION } from '@/const/admin/feedback';
 import { ModalMode, PendingAction, VisibilityStatus } from '@/types/admin/common';
 import { MediaCoverageItemDto } from '@/types/admin/feedback';
+import { IMAGE_VALIDATION } from '@/const/admin/image';
+import { IMAGE_VALIDATION_FUNCTIONS } from '@/validation/admin/image-schema/image-schema';
 import {
     AddMediaCoverageModal,
     AddMediaCoverageModalProps,
@@ -95,6 +97,77 @@ describe('AddMediaCoverageModal', () => {
         fireEvent.blur(urlInput);
 
         expect(await screen.findByText(MEDIA_COVERAGE_VALIDATION.externalUrl.getFormatError())).toBeInTheDocument();
+    });
+
+    const uploadImage = () => {
+        const file = new File(['dummy'], 'logo.png', { type: 'image/png' });
+        fireEvent.change(screen.getByTestId('image-input-hidden'), { target: { files: [file] } });
+    };
+
+    it('uploads an image without cropping and publishes a new item', async () => {
+        const created = { ...publishedItem, id: 5 };
+        onSubmit.mockResolvedValueOnce(created);
+
+        renderModal();
+
+        uploadImage();
+        fireEvent.change(screen.getByRole('textbox', { name: /посилання на публікацію/i }), {
+            target: { value: '  https://news.example.com/article  ' },
+        });
+        fireEvent.change(screen.getByRole('textbox', { name: /опис зображення/i }), {
+            target: { value: 'Логотип' },
+        });
+
+        const publishBtn = screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE_AS_PUBLISHED });
+        await waitFor(() => expect(publishBtn).not.toBeDisabled());
+        expect(screen.queryByTestId('cropper')).not.toBeInTheDocument();
+        expect(IMAGE_VALIDATION_FUNCTIONS.validateImage).toHaveBeenCalledWith(
+            expect.any(File),
+            MEDIA_COVERAGE_VALIDATION.image.minWidth,
+            MEDIA_COVERAGE_VALIDATION.image.minHeight,
+            expect.any(Number),
+        );
+
+        fireEvent.click(publishBtn);
+        fireEvent.click(await screen.findByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledWith(
+                {
+                    image: expect.objectContaining({ mimeType: 'image/png' }),
+                    externalUrl: 'https://news.example.com/article',
+                    altText: 'Логотип',
+                    status: VisibilityStatus.Published,
+                },
+                undefined,
+            );
+            expect(onSuccess).toHaveBeenCalledWith(created, ModalMode.Add);
+        });
+    });
+
+    it('shows the image error when the image is smaller than the minimum', async () => {
+        (IMAGE_VALIDATION_FUNCTIONS.validateImage as jest.Mock).mockResolvedValueOnce(
+            IMAGE_VALIDATION.ImageDimensionsTooSmallError,
+        );
+
+        renderModal();
+        uploadImage();
+
+        expect(await screen.findByText(IMAGE_VALIDATION.ImageDimensionsTooSmallError)).toBeInTheDocument();
+    });
+
+    it('clears a field error when the field is emptied', async () => {
+        renderModal();
+
+        const urlInput = screen.getByRole('textbox', { name: /посилання на публікацію/i });
+        fireEvent.change(urlInput, { target: { value: 'not a url' } });
+        fireEvent.blur(urlInput);
+        const formatError = MEDIA_COVERAGE_VALIDATION.externalUrl.getFormatError();
+        expect(await screen.findByText(formatError)).toBeInTheDocument();
+
+        fireEvent.change(urlInput, { target: { value: '' } });
+
+        await waitFor(() => expect(screen.queryByText(formatError)).not.toBeInTheDocument());
     });
 
     it('moves a published item back to draft with the chosen status', async () => {

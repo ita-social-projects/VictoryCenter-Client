@@ -47,6 +47,8 @@ $story-image-height: 373px;
 
     @media (min-width: 768px) {
         left: -24px;
+    }
+    
     @media (min-width: 1024px) {
         .articleCard:nth-child(n + 2) {
             display: block;

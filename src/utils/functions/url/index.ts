@@ -1,1 +1,1 @@
-export { isExternalLink, isHttpOrHttpsUrl } from './url';
+export { isExternalLink, isHttpOrHttpsUrl, isSafeExternalUrl } from './url';

@@ -2,6 +2,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import {
     FEEDBACK_HISTORY_VALIDATION,
     FEEDBACK_REVIEW_VALIDATION,
+    MEDIA_COVERAGE_VALIDATION,
     VIDEO_REVIEW_VALIDATION,
 } from '@/const/admin/feedback';
 import {
@@ -99,5 +100,26 @@ export const FEEDBACK_VIDEO_TRANSLATION_BLUR_VALIDATION_FUNCTIONS = {
             COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED,
             COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(VIDEO_REVIEW_VALIDATION.title.min),
             COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(VIDEO_REVIEW_VALIDATION.title.max),
+        ),
+};
+
+export const MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS = {
+    validateAltText: (value: string): string | undefined =>
+        validateCharacterLimitRealTime(
+            value,
+            MEDIA_COVERAGE_VALIDATION.altText.max,
+            MEDIA_COVERAGE_VALIDATION.altText.getMaxError(),
+        ),
+};
+
+export const MEDIA_COVERAGE_TRANSLATION_BLUR_VALIDATION_FUNCTIONS = {
+    validateAltText: (value: string): string | undefined =>
+        validateCharacterLimitOnBlur(
+            value,
+            MEDIA_COVERAGE_VALIDATION.altText.min,
+            MEDIA_COVERAGE_VALIDATION.altText.max,
+            MEDIA_COVERAGE_VALIDATION.altText.getRequiredError(),
+            MEDIA_COVERAGE_VALIDATION.altText.getMinError(),
+            MEDIA_COVERAGE_VALIDATION.altText.getMaxError(),
         ),
 };

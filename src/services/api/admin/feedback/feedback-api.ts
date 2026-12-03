@@ -16,6 +16,12 @@ import {
     FeedbackVideoLocalization,
     FeedbackVideoLocalizationDto,
     FeedbackVideoResponseDto,
+    CreateMediaCoverageItemDto,
+    MediaCoverageItemDto,
+    MediaCoverageItemLocalization,
+    MediaCoverageItemLocalizationDto,
+    MediaCoverageItemResponseDto,
+    UpdateMediaCoverageItemDto,
 } from '@/types/admin/feedback';
 import { TranslationStatusFilter } from '@/types/common/language';
 import { API_ROUTES } from '@/const/common/api-routes/main-api';
@@ -70,6 +76,7 @@ const CATEGORY_ROUTES: Record<FeedbackCategory, string> = {
     [FeedbackCategory.HISTORY]: API_ROUTES.FEEDBACK_HISTORIES.BASE,
     [FeedbackCategory.REVIEWS]: API_ROUTES.FEEDBACK_REVIEWS.BASE,
     [FeedbackCategory.VIDEOS]: API_ROUTES.VIDEO_REVIEWS.BASE,
+    [FeedbackCategory.MEDIA_COVERAGE]: API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE,
 };
 
 const buildRequestParams = (params: FeedbackFetchParams | undefined): Record<string, unknown> => {
@@ -92,6 +99,13 @@ const mapReview = (item: FeedbackReviewResponseDto): FeedbackReviewDto =>
 
 const mapVideo = (item: FeedbackVideoResponseDto): FeedbackVideoDto =>
     mapEntityWithLocalizations<FeedbackVideoResponseDto, FeedbackVideoLocalizationDto, FeedbackVideoLocalization>(item);
+
+const mapMediaCoverageItem = (item: MediaCoverageItemResponseDto): MediaCoverageItemDto =>
+    mapEntityWithLocalizations<
+        MediaCoverageItemResponseDto,
+        MediaCoverageItemLocalizationDto,
+        MediaCoverageItemLocalization
+    >(item);
 
 export const FeedbackApi = {
     fetchHistory: async (
@@ -172,6 +186,36 @@ export const FeedbackApi = {
     ): Promise<FeedbackVideoDto> => {
         const response = await client.put<FeedbackVideoDto>(`${API_ROUTES.VIDEO_REVIEWS.BASE}/${id}`, data);
         return response.data;
+    },
+    fetchMediaCoverage: async (
+        client: AxiosInstance,
+        params?: FeedbackFetchParams,
+    ): Promise<PaginationResult<MediaCoverageItemDto>> => {
+        const response = await client.get<MediaCoverageItemResponseDto[]>(API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE, {
+            params: buildRequestParams(params),
+        });
+        return filterAndPaginate(response.data.map(mapMediaCoverageItem), params, (item) => [
+            item.altText,
+            item.externalUrl,
+        ]);
+    },
+    createMediaCoverage: async (
+        client: AxiosInstance,
+        data: CreateMediaCoverageItemDto,
+    ): Promise<MediaCoverageItemDto> => {
+        const response = await client.post<MediaCoverageItemResponseDto>(API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE, data);
+        return mapMediaCoverageItem(response.data);
+    },
+    updateMediaCoverage: async (
+        client: AxiosInstance,
+        id: number,
+        data: UpdateMediaCoverageItemDto,
+    ): Promise<MediaCoverageItemDto> => {
+        const response = await client.put<MediaCoverageItemResponseDto>(
+            `${API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE}/${id}`,
+            data,
+        );
+        return mapMediaCoverageItem(response.data);
     },
     reorderFeedback: async (client: AxiosInstance, category: FeedbackCategory, orderedIds: number[]): Promise<void> => {
         await client.put(`${CATEGORY_ROUTES[category]}/reorder`, { orderedIds });

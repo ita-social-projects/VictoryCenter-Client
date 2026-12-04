@@ -1,8 +1,8 @@
 import {
     enforceSafeAnchors,
+    getLinkAttributes,
     isSafeLinkUrl,
     LINK_ALLOWED_ATTR,
-    LINK_ATTRIBUTES,
     LINK_REL,
     LINK_TARGET,
     normalizeLinkUrl,
@@ -23,7 +23,6 @@ describe('link constants', () => {
         expect(LINK_REL).toBe('noopener noreferrer');
         expect(SAFE_LINK_PROTOCOLS).toEqual(['http:', 'https:', 'mailto:', 'tel:']);
         expect(LINK_ALLOWED_ATTR).toEqual(['href', 'target', 'rel']);
-        expect(LINK_ATTRIBUTES).toEqual({ target: '_blank', rel: 'noopener noreferrer' });
     });
 
     it.each(['https://a.com', 'HTTP://a.com', 'mailto:a@b.com', 'tel:+380'])('URI regexp accepts %s', (url) => {
@@ -85,6 +84,29 @@ describe('normalizeLinkUrl', () => {
     });
 });
 
+describe('getLinkAttributes', () => {
+    it('returns target and rel for https: URLs', () => {
+        expect(getLinkAttributes('https://example.com')).toEqual({ target: LINK_TARGET, rel: LINK_REL });
+    });
+
+    it('returns target and rel for http: URLs', () => {
+        expect(getLinkAttributes('http://example.com')).toEqual({ target: LINK_TARGET, rel: LINK_REL });
+    });
+
+    it('returns an empty object for mailto: URLs', () => {
+        expect(getLinkAttributes('mailto:a@b.com')).toEqual({});
+    });
+
+    it('returns an empty object for tel: URLs', () => {
+        expect(getLinkAttributes('tel:+1234567890')).toEqual({});
+    });
+
+    it('returns an empty object for unsafe URLs (fallback)', () => {
+        // eslint-disable-next-line no-script-url
+        expect(getLinkAttributes('javascript:alert(1)')).toEqual({});
+    });
+});
+
 describe('isSafeLinkUrl', () => {
     it.each([
         'https://example.com',
@@ -92,6 +114,8 @@ describe('isSafeLinkUrl', () => {
         'HTTPS://Example.com',
         'mailto:info@example.com',
         'tel:+380671234567',
+        'https://xn--80aikifvh.xn--j1amh',
+        'tel:12345',
     ])('accepts %s', (url) => {
         expect(isSafeLinkUrl(url)).toBe(true);
     });
@@ -120,6 +144,8 @@ describe('isSafeLinkUrl', () => {
         ['an empty tel:', 'tel:'],
         ['a URL with whitespace', 'https://exa mple.com'],
         ['an empty string', ''],
+        ['URL with backslash', 'https://example.com\\path'],
+        ['long URL', 'https://' + 'a'.repeat(2049)],
     ])('rejects %s', (_, url) => {
         expect(isSafeLinkUrl(url)).toBe(false);
     });
@@ -130,7 +156,6 @@ describe('isSafeLinkUrl', () => {
             'https://192.168.0.1',
             'http://8.8.8.8:8080/path',
             'https://sub.example.com:443/path',
-            'https://user:pass@example.com',
             'https://приклад.укр',
             'https://example.com?q=1.2',
             'https://example.com#a.b',
@@ -144,9 +169,12 @@ describe('isSafeLinkUrl', () => {
             ['a shortened IPv4 address', 'https://1.5'],
             ['a three-part numeric host', 'https://1.2.3'],
             ['a numeric host with a port', 'https://1.5:8080'],
-            ['a numeric host behind credentials', 'https://user@1.5'],
             ['a scheme without slashes', 'https:example.com'],
             ['a scheme with backslashes', 'https:\\\\example.com'],
+            ['user:pass@', 'https://user:pass@example.com'],
+            ['IPv4 with too many parts', 'https://1.2.3.4.5'],
+            ['Empty label', 'https://example..com'],
+            ['Trailing dot', 'https://example.com.'],
         ])('rejects %s', (_, url) => {
             expect(isSafeLinkUrl(url)).toBe(false);
         });
@@ -176,6 +204,10 @@ describe('isSafeLinkUrl', () => {
             ['a backslash before credentials', 'https://evil.com\\@good.com'],
             ['a backslash in the path', 'https://example.com\\path'],
             ['a backslash in mailto:', 'mailto:a\\b@c.com'],
+            ['non-ASCII in TLD', 'https://example.укр'],
+            ['TLD with underscore', 'https://example.co_m'],
+            ['Hostname label starting with hyphen', 'https://-example.com'],
+            ['Hostname label ending with hyphen', 'https://example-.com'],
         ])('rejects %s', (_, url) => {
             expect(isSafeLinkUrl(url)).toBe(false);
         });
@@ -195,14 +227,20 @@ describe('enforceSafeAnchors', () => {
         );
     });
 
-    it('keeps the inner formatting of a safe link', () => {
+    it('keeps the inner formatting of a safe link and does not add target to mailto:', () => {
         const container = createContainer('<a href="mailto:a@b.com"><strong>Mail</strong> us</a>');
 
         enforceSafeAnchors(container);
 
-        expect(container.innerHTML).toBe(
-            '<a href="mailto:a@b.com" target="_blank" rel="noopener noreferrer"><strong>Mail</strong> us</a>',
-        );
+        expect(container.innerHTML).toBe('<a href="mailto:a@b.com"><strong>Mail</strong> us</a>');
+    });
+
+    it('does not add target to tel:', () => {
+        const container = createContainer('<a href="tel:+380671234567">Call</a>');
+
+        enforceSafeAnchors(container);
+
+        expect(container.innerHTML).toBe('<a href="tel:+380671234567">Call</a>');
     });
 
     it.each([

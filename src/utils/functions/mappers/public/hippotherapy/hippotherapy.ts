@@ -9,6 +9,7 @@ import { HippotherapyAbout, HippotherapySwipedCard, Quote } from '@/types/public
 import { getPlainTextFromHtml } from '@/utils/functions/get-plain-text-from-html/get-plain-text-from-html';
 import { getImageSrc } from '@/utils/functions/image-helper/image-helper';
 import { DEFAULT_LOCALE } from '@/const/common/locales';
+import { isSafeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 const toPlain = (value: string): string => getPlainTextFromHtml(value).trim();
 
@@ -200,7 +201,7 @@ export const mapHippotherapyPageToAbout = (
 
                 return {
                     text: resolveText(localizedRef?.name, reference.name),
-                    url: reference.url,
+                    url: isSafeLinkUrl(reference.url) ? reference.url : '',
                 };
             }),
         },

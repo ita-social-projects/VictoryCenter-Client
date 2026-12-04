@@ -1,4 +1,6 @@
 import { endsWithSpace, normalizeSpaces } from '@/utils/functions/normalize-spaces/normalize-spaces';
+import { parseHtmlInert } from '@/utils/functions/parse-html/parse-html';
+import { INLINE_NODE_NAMES, INLINE_SELECTOR } from '@/utils/functions/rich-text-policy/rich-text-policy';
 
 const trimTrailingWhitespace = (container: Node): void => {
     let child = container.lastChild;
@@ -63,8 +65,7 @@ const removeEditorArtifacts = (container: HTMLElement): void => {
 export const normalizeHtml = (html: string): string => {
     if (!html) return '';
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    const tempDiv = parseHtmlInert(html);
 
     const paragraphs = tempDiv.querySelectorAll('p');
 
@@ -78,15 +79,13 @@ export const normalizeHtml = (html: string): string => {
 };
 
 // Links are inline like formatting: spaces collapse across them, as in SpaceNormalizationPlugin.
-const INLINE_FORMATS = new Set(['STRONG', 'EM', 'B', 'I', 'A']);
-
-const isTextRunBoundary = (node: Node) => !INLINE_FORMATS.has(node.nodeName);
+const isTextRunBoundary = (node: Node) => !INLINE_NODE_NAMES.has(node.nodeName);
 
 const isBlank = (node: Node) => !(node.textContent ?? '').trim();
 
 // Mirrors removeEmptyTags in the editor's sanitizer.
 const removeBlankElements = (container: HTMLElement): void => {
-    container.querySelectorAll('strong, em, b, i, a').forEach((el) => {
+    container.querySelectorAll(INLINE_SELECTOR).forEach((el) => {
         if (isBlank(el)) el.replaceWith(document.createTextNode(el.textContent ?? ''));
     });
 
@@ -137,7 +136,7 @@ const removeWhitespaceBetweenBlocks = (container: HTMLElement): void => {
         const { previousSibling, nextSibling, parentNode } = node;
         if (
             isBlank(node) &&
-            !INLINE_FORMATS.has(parentNode?.nodeName ?? '') &&
+            !INLINE_NODE_NAMES.has(parentNode?.nodeName ?? '') &&
             (!previousSibling || isBlockElement(previousSibling)) &&
             (!nextSibling || isBlockElement(nextSibling))
         ) {
@@ -212,8 +211,7 @@ export const normalizeRichTextHtmlForComparison = (
 
     if (!normalizedHtml) return '';
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = normalizedHtml;
+    const tempDiv = parseHtmlInert(normalizedHtml);
     removeEditorArtifacts(tempDiv);
 
     if (tempDiv.children.length === 0) {

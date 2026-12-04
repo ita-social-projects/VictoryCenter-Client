@@ -8,4 +8,4 @@ export { EditablePlugin } from './EditablePlugin';
 export { SpaceNormalizationPlugin } from './SpaceNormalizationPlugin';
 export { PastePlugin } from './PastePlugin';
 export { HTML_EXPORT_CONFIG } from './htmlExportConfig';
-export { LinkEditorPlugin, OPEN_LINK_EDITOR_COMMAND } from './LinkEditorPlugin';
+export { LinkEditorPlugin, OPEN_LINK_EDITOR_COMMAND } from './LexicalEditPlugin/LinkEditorPlugin';

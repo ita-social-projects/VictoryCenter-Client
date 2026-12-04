@@ -4,12 +4,19 @@ import { $generateNodesFromDOM, $generateHtmlFromNodes } from '@lexical/html';
 import { $getRoot, $insertNodes } from 'lexical';
 import { normalizeRichTextHtmlForComparison } from '@/utils/functions/normalize-html/normalize-html';
 import { sanitizeHtml } from './htmlSanitizer';
+import { ALLOW_LINKS_BY_DEFAULT } from '@/utils/functions/rich-text-policy/rich-text-policy';
 
 export interface InitialValuePluginProps {
     value: string;
+    allowLinks?: boolean;
+    lastEmittedValue: React.RefObject<string>;
 }
 
-export const InitialValuePlugin = ({ value }: InitialValuePluginProps) => {
+export const InitialValuePlugin = ({
+    value,
+    allowLinks = ALLOW_LINKS_BY_DEFAULT,
+    lastEmittedValue,
+}: InitialValuePluginProps) => {
     const [editor] = useLexicalComposerContext();
     const isFirstRender = useRef(true);
     const lastValue = useRef(value);
@@ -25,17 +32,22 @@ export const InitialValuePlugin = ({ value }: InitialValuePluginProps) => {
             return;
         }
 
+        if (lastEmittedValue.current === value) {
+            lastValue.current = value;
+            return;
+        }
+
         const currentHtmlRaw = editor.getEditorState().read(() => {
             return $generateHtmlFromNodes(editor);
         });
 
-        const nextHtml = sanitizeHtml(value);
+        const nextHtml = sanitizeHtml(value, { allowLinks });
         // The shared normalizer keeps meaningful spaces between inline elements ("</a> <a>", "</strong> <em>").
         // Trailing whitespace is kept too, so that resetting "abc " to "abc" updates the editor.
         const toComparable = (html: string) =>
             normalizeRichTextHtmlForComparison(html, { keepTrailingWhitespace: true });
 
-        if (toComparable(sanitizeHtml(currentHtmlRaw)) === toComparable(nextHtml)) {
+        if (toComparable(sanitizeHtml(currentHtmlRaw, { allowLinks })) === toComparable(nextHtml)) {
             lastValue.current = value;
             return;
         }
@@ -55,7 +67,7 @@ export const InitialValuePlugin = ({ value }: InitialValuePluginProps) => {
             },
             { tag: 'external-value' },
         );
-    }, [editor, value]);
+    }, [editor, value, allowLinks, lastEmittedValue]);
 
     return null;
 };

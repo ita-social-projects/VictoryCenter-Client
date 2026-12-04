@@ -3,7 +3,6 @@ import DOMPurify from 'dompurify';
 export const LINK_TARGET = '_blank';
 export const LINK_REL = 'noopener noreferrer';
 /** The attributes of every link created in the editor. */
-export const LINK_ATTRIBUTES = { target: LINK_TARGET, rel: LINK_REL };
 export const SAFE_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 export const LINK_ALLOWED_ATTR = ['href', 'target', 'rel'];
 // For DOMPurify's ALLOWED_URI_REGEXP. enforceSafeAnchors re-validates every href afterwards.
@@ -23,12 +22,22 @@ const DOTTED_QUAD = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 // Built with the constructor because the TypeScript target (es5) rejects the "u" flag in literals.
 const TOP_LEVEL_DOMAIN = new RegExp('^(?:\\p{L}{2,}|xn--[a-z\\d-]+)$', 'iu');
 
-/** An explicit dotted-quad IPv4 address, or a domain without empty labels whose top-level domain is letters. */
+// One label of a domain: letters, digits and inner hyphens ("exa_mple", "exa!mple", zero-width characters fail).
+const HOST_LABEL = new RegExp('^[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?$', 'u');
+const TEL_NUMBER = /^\+?\d{5,15}$/;
+const MAX_URL_LENGTH = 8192;
+
+/** An explicit dotted-quad IPv4 address, or a domain whose labels are valid and whose top-level domain is letters. */
 const isValidHostname = (host: string): boolean => {
     if (DOTTED_QUAD.test(host)) return true;
 
     const labels = host.split('.');
-    return labels.length > 1 && labels.every(Boolean) && TOP_LEVEL_DOMAIN.test(labels[labels.length - 1]);
+
+    return (
+        labels.length > 1 &&
+        labels.every((label) => HOST_LABEL.test(label)) &&
+        TOP_LEVEL_DOMAIN.test(labels[labels.length - 1])
+    );
 };
 
 /** The host as the user wrote it, before the URL parser rewrites it. */
@@ -65,13 +74,21 @@ export const normalizeLinkUrl = (raw: string): string => {
     return `https://${value}`;
 };
 
+const isHttpUrl = (href: string) => /^https?:/i.test(href);
+
+/** A new tab only for web links; mailto: and tel: get no target/rel. */
+export const getLinkAttributes = (href: string): { target?: string; rel?: string } =>
+    isHttpUrl(href) ? { target: LINK_TARGET, rel: LINK_REL } : {};
+
 /**
  * Accepts only absolute http(s) URLs whose host is a domain with a letter top-level domain
  * ("example.com", "приклад.укр") or a dotted-quad IPv4 address, and non-empty mailto:/tel: links.
  */
 export const isSafeLinkUrl = (url: string): boolean => {
     // The URL parser reads "\" as "/", so the host it sees can differ from the written one.
-    if (!url || hasWhitespaceOrControlCharacters(url) || url.includes('\\')) return false;
+    if (!url || url.length > MAX_URL_LENGTH || hasWhitespaceOrControlCharacters(url) || url.includes('\\')) {
+        return false;
+    }
 
     let parsed: URL;
     try {
@@ -80,17 +97,25 @@ export const isSafeLinkUrl = (url: string): boolean => {
         return false;
     }
 
-    const { protocol } = parsed;
-    if (!(SAFE_LINK_PROTOCOLS as readonly string[]).includes(protocol)) return false;
+    switch (parsed.protocol) {
+        case 'http:':
+        case 'https:': {
+            // "https://google.com@evil.com" looks like google.com but leads to evil.com.
+            if (parsed.username || parsed.password) return false;
 
-    if (protocol === 'http:' || protocol === 'https:') {
-        // The parser turns hosts such as "1234" or "1.5" into IPv4 addresses, so the written host
-        // is checked too. Both go through the same check, so they cannot disagree.
-        const writtenHost = getWrittenHost(url);
-        return writtenHost !== undefined && isValidHostname(writtenHost) && isValidHostname(parsed.hostname);
+            // The parser turns hosts such as "1234" or "1.5" into IPv4 addresses, so the written host
+            // is checked too. Both go through the same check, so they cannot disagree.
+            const writtenHost = getWrittenHost(url);
+            return writtenHost !== undefined && isValidHostname(writtenHost) && isValidHostname(parsed.hostname);
+        }
+        case 'mailto:':
+            // No "?bcc=...&body=..." : the link may only name one address.
+            return !parsed.search && !parsed.hash && EMAIL.test(parsed.pathname);
+        case 'tel:':
+            return TEL_NUMBER.test(parsed.pathname);
+        default:
+            return false;
     }
-
-    return url.length > protocol.length;
 };
 
 const unwrap = (element: Element) => element.replaceWith(...Array.from(element.childNodes));
@@ -111,8 +136,7 @@ export const enforceSafeAnchors = (container: ParentNode): void => {
         Array.from(anchor.attributes).forEach(({ name }) => {
             if (name !== 'href') anchor.removeAttribute(name);
         });
-        anchor.setAttribute('target', LINK_TARGET);
-        anchor.setAttribute('rel', LINK_REL);
+        Object.entries(getLinkAttributes(href)).forEach(([name, value]) => anchor.setAttribute(name, value));
     });
 };
 

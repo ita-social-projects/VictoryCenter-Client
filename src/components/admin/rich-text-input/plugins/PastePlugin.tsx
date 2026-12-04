@@ -16,12 +16,9 @@ import {
     PASTE_TAG,
     RangeSelection,
 } from 'lexical';
-import {
-    enforceSafeAnchors,
-    isSafeLinkUrl,
-    LINK_ATTRIBUTES,
-    normalizeLinkUrl,
-} from '@/utils/functions/link-url/link-url';
+import { isSafeLinkUrl, getLinkAttributes, normalizeLinkUrl } from '@/utils/functions/link-url/link-url';
+import { sanitizeHtml } from './htmlSanitizer';
+import { ALLOW_LINKS_BY_DEFAULT } from '@/utils/functions/rich-text-policy/rich-text-policy';
 
 const $isBlockNode = (node: LexicalNode | undefined): node is ElementNode => $isElementNode(node) && !node.isInline();
 
@@ -51,11 +48,18 @@ const $linkSelection = (selection: RangeSelection, text: string | undefined): bo
     const href = selection.isCollapsed() ? null : getPastedLinkUrl(text);
     if (!href) return false;
 
-    $toggleLink(href, LINK_ATTRIBUTES);
+    $toggleLink(href, getLinkAttributes(href));
     return true;
 };
 
-export const registerPaste = (editor: LexicalEditor) =>
+export interface PastePluginOptions {
+    allowLinks?: boolean;
+}
+
+export const registerPaste = (
+    editor: LexicalEditor,
+    { allowLinks = ALLOW_LINKS_BY_DEFAULT }: PastePluginOptions = {},
+) =>
     editor.registerCommand(
         PASTE_COMMAND,
         (event) => {
@@ -71,13 +75,12 @@ export const registerPaste = (editor: LexicalEditor) =>
             event.preventDefault();
             $addUpdateTag(PASTE_TAG);
 
-            if ($linkSelection(selection, text)) {
+            if (allowLinks && $linkSelection(selection, text)) {
                 return true;
             }
 
             if (html && html !== text) {
-                const dom = new DOMParser().parseFromString(html, 'text/html');
-                enforceSafeAnchors(dom.body);
+                const dom = new DOMParser().parseFromString(sanitizeHtml(html, { allowLinks }), 'text/html');
                 selection.insertNodes($toInlineNodes($generateNodesFromDOM(editor, dom)));
             } else if (text) {
                 selection.insertRawText(text);
@@ -88,10 +91,10 @@ export const registerPaste = (editor: LexicalEditor) =>
         COMMAND_PRIORITY_HIGH,
     );
 
-export const PastePlugin = () => {
+export const PastePlugin = ({ allowLinks = ALLOW_LINKS_BY_DEFAULT }: PastePluginOptions = {}) => {
     const [editor] = useLexicalComposerContext();
 
-    useEffect(() => registerPaste(editor), [editor]);
+    useEffect(() => registerPaste(editor, { allowLinks }), [editor, allowLinks]);
 
     return null;
 };

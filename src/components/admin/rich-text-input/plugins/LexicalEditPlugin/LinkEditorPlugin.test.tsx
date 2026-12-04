@@ -4,7 +4,6 @@ import '@testing-library/jest-dom';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { $createLinkNode, $isLinkNode, LinkNode } from '@lexical/link';
 import {
     $createNodeSelection,
@@ -26,15 +25,15 @@ import { HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
 import { useValidatedRichTextField } from '@/hooks/admin/use-validated-rich-text-field/useValidatedRichTextField';
 import { HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS } from '@/validation/admin/hippotherapy-page-schema/HippotherapyPageSchema';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { isSafeLinkUrl, LINK_ATTRIBUTES } from '@/utils/functions/link-url/link-url';
+import { getLinkAttributes } from '@/utils/functions/link-url/link-url';
 import {
-    $getSelectedLinkNode,
     LinkEditorPlugin,
     LinkEditorPluginProps,
     OPEN_LINK_EDITOR_COMMAND,
     TOGGLE_LINK_EDITOR_COMMAND,
 } from './LinkEditorPlugin';
-import { IS_FIELD_FOCUS_HELD_COMMAND, RICH_TEXT_FIELD_SELECTOR } from './FocusPlugin';
+import { $getSelectedLinkNode } from './link-commands';
+import { IS_FIELD_FOCUS_HELD_COMMAND, RICH_TEXT_FIELD_SELECTOR } from '../FocusPlugin';
 
 // Jest cannot resolve the package exports that the real RichTextPlugin imports, so it only renders the editable.
 // The tests below do not need rich text key handling: Ctrl+K and focus events come from the Lexical core.
@@ -43,6 +42,10 @@ jest.mock('@lexical/react/LexicalRichTextPlugin', () => ({
 }));
 
 const TEXT = COMMON_TEXT_ADMIN.RICH_TEXT.LINK;
+
+/** What an http(s) link gets; mailto: and tel: links get none of it. */
+const WEB_URL = 'https://old.com';
+const NEW_TAB = getLinkAttributes(WEB_URL);
 
 const throwError = (error: Error) => {
     throw error;
@@ -60,9 +63,20 @@ const Editor = (props: LinkEditorPluginProps) => (
         <CaptureEditor />
         <LinkEditorPlugin {...props} />
         <ContentEditable aria-label="editor" />
-        <LinkPlugin validateUrl={isSafeLinkUrl} attributes={LINK_ATTRIBUTES} />
     </LexicalComposer>
 );
+
+const renderInModal = (onClose = jest.fn()) =>
+    render(
+        <Modal isOpen onClose={onClose}>
+            <Modal.Content>
+                <Editor />
+            </Modal.Content>
+        </Modal>,
+    );
+
+// jsdom warns when a stale editor selection cannot be mapped to a shorter DOM text.
+const silenceWarn = () => jest.spyOn(console, 'warn').mockImplementation(() => {});
 
 const update = (fn: () => void) => editor.update(fn, { discrete: true });
 
@@ -99,6 +113,12 @@ const getLinks = () =>
             })),
     );
 
+const getSelectedText = () =>
+    read(() => {
+        const selection = $getSelection();
+        return $isRangeSelection(selection) ? selection.getTextContent() : null;
+    });
+
 const openPanel = () =>
     act(() => {
         update(() => {
@@ -107,48 +127,86 @@ const openPanel = () =>
     });
 
 const queryPanel = () => screen.queryByRole('dialog', { name: TEXT.PANEL });
+const expectPanel = (isOpen: boolean) =>
+    isOpen ? expect(queryPanel()).toBeInTheDocument() : expect(queryPanel()).not.toBeInTheDocument();
 const getInput = () => screen.getByLabelText(TEXT.URL_LABEL) as HTMLInputElement;
+const getEditable = () => screen.getByRole('textbox', { name: 'editor' });
 
 const typeUrl = (value: string) => fireEvent.change(getInput(), { target: { value } });
 
 const clickButton = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
+/** Types the URL into the open panel and presses Apply. */
+const applyUrl = (value: string) => {
+    typeUrl(value);
+    clickButton(TEXT.APPLY);
+};
+
+/** Dispatches KEY_MODIFIER_COMMAND the way the editor does and reports whether a plugin handled it. */
+const dispatchModifier = (init: KeyboardEventInit, overrideKey = false) => {
+    const event = new KeyboardEvent('keydown', init);
+    // Browser autofill dispatches key events whose `key` is undefined.
+    if (overrideKey) Object.defineProperty(event, 'key', { value: undefined });
+
+    let handled = true;
+    act(() => {
+        update(() => {
+            handled = editor.dispatchCommand(KEY_MODIFIER_COMMAND, event);
+        });
+    });
+    return { handled, event };
+};
+
+const dispatchToggle = () =>
+    act(() => {
+        update(() => {
+            editor.dispatchCommand(TOGGLE_LINK_EDITOR_COMMAND, undefined);
+        });
+    });
+
 /** "hello world" with "world" selected. */
-const setupSelectedWord = () => {
+const setupSelectedWord = ({ open = false } = {}) => {
     setParagraph(() => [$createTextNode('hello world')]);
     selectText(getFirstText(), 6, 11);
+    if (open) openPanel();
 };
 
 /** "see <a>site</a> now" with the caret inside the link text. */
-const setupCaretInLink = (offset = 2) => {
+const setupCaretInLink = ({ open = false, offset = 2 } = {}) => {
     setParagraph(() => [
         $createTextNode('see '),
-        $createLinkNode('https://old.com', LINK_ATTRIBUTES).append($createTextNode('site')),
+        $createLinkNode(WEB_URL, NEW_TAB).append($createTextNode('site')),
         $createTextNode(' now'),
     ]);
     const linkText = read(() => $getRoot().getAllTextNodes()[1]);
     selectText(linkText, offset, offset);
+    if (open) openPanel();
 };
 
-const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' };
+/** A paragraph with `text`, the caret at `caretOffset`, and the panel open. */
+const setupText = (text: string, caretOffset = text.length, { open = true } = {}) => {
+    setParagraph(() => [$createTextNode(text)]);
+    selectText(getFirstText(), caretOffset);
+    if (open) openPanel();
+};
 
 describe('LinkEditorPlugin', () => {
     describe('opening', () => {
         it('renders nothing until it is opened', () => {
             render(<Editor />);
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
         });
 
         it('opens an accessible panel with a focused, empty URL input', () => {
             render(<Editor />);
-            setupSelectedWord();
+            setupSelectedWord({ open: true });
 
-            openPanel();
-
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
             expect(getInput()).toHaveValue('');
-            expect(getInput()).toHaveAttribute('type', 'url');
+            // type="text": native type="url" validation rejects "example.com", mailto: and tel: inside a form.
+            expect(getInput()).toHaveAttribute('type', 'text');
+            expect(getInput()).toHaveAttribute('inputmode', 'url');
             expect(getInput()).toHaveAttribute('placeholder', TEXT.URL_PLACEHOLDER);
             expect(getInput()).toHaveFocus();
             expect(getInput()).toHaveAttribute('aria-invalid', 'false');
@@ -158,20 +216,16 @@ describe('LinkEditorPlugin', () => {
 
         it('renders the panel inside the editor tree, not in a portal', () => {
             const { container } = render(<Editor />);
-            setupSelectedWord();
-
-            openPanel();
+            setupSelectedWord({ open: true });
 
             expect(container).toContainElement(queryPanel());
         });
 
         it('pre-fills the URL and shows Remove when the caret is inside a link', () => {
             render(<Editor />);
-            setupCaretInLink();
+            setupCaretInLink({ open: true });
 
-            openPanel();
-
-            expect(getInput()).toHaveValue('https://old.com');
+            expect(getInput()).toHaveValue(WEB_URL);
             expect(screen.getByRole('button', { name: TEXT.REMOVE })).toBeInTheDocument();
         });
 
@@ -189,7 +243,7 @@ describe('LinkEditorPlugin', () => {
 
             openPanel();
 
-            expect(getInput()).toHaveValue('https://old.com');
+            expect(getInput()).toHaveValue(WEB_URL);
         });
 
         it.each([
@@ -201,9 +255,9 @@ describe('LinkEditorPlugin', () => {
             render(<Editor />);
             setupSelectedWord();
 
-            const notPrevented = fireEvent.keyDown(screen.getByRole('textbox', { name: 'editor' }), init);
+            const notPrevented = fireEvent.keyDown(getEditable(), init);
 
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
             expect(notPrevented).toBe(false);
         });
 
@@ -214,25 +268,37 @@ describe('LinkEditorPlugin', () => {
             render(<Editor />);
             setupSelectedWord();
 
-            const event = new KeyboardEvent('keydown', init);
-            let handled = true;
-            act(() => {
-                update(() => {
-                    handled = editor.dispatchCommand(KEY_MODIFIER_COMMAND, event);
-                });
-            });
+            const { handled, event } = dispatchModifier(init);
 
             expect(handled).toBe(false);
             expect(event.defaultPrevented).toBe(false);
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
+        });
+
+        it('does not throw on a key event whose key is undefined (browser autofill)', () => {
+            render(<Editor />);
+            setupSelectedWord();
+
+            const { handled } = dispatchModifier({ ctrlKey: true, code: 'KeyA' }, true);
+
+            expect(handled).toBe(false);
+            expectPanel(false);
+        });
+
+        it('still opens on Ctrl+K by code when the key is undefined', () => {
+            render(<Editor />);
+            setupSelectedWord();
+
+            const { handled } = dispatchModifier({ ctrlKey: true, code: 'KeyK' }, true);
+
+            expect(handled).toBe(true);
+            expectPanel(true);
         });
 
         it('resets a previous error when it is opened again', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
-            typeUrl('/relative');
-            clickButton(TEXT.APPLY);
+            setupSelectedWord({ open: true });
+            applyUrl('/relative');
             expect(screen.getByRole('alert')).toBeInTheDocument();
 
             openPanel();
@@ -249,27 +315,20 @@ describe('LinkEditorPlugin', () => {
             act(() => editor.setEditable(false));
 
             openPanel();
-            const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true });
-            let handled = true;
-            act(() => {
-                update(() => {
-                    handled = editor.dispatchCommand(KEY_MODIFIER_COMMAND, event);
-                });
-            });
+            const { handled, event } = dispatchModifier({ key: 'k', ctrlKey: true });
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
             expect(handled).toBe(false);
             expect(event.defaultPrevented).toBe(false);
         });
 
         it('closes when the editor becomes disabled', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             act(() => editor.setEditable(false));
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
         });
 
         it('opens again once the editor is editable again', () => {
@@ -280,33 +339,29 @@ describe('LinkEditorPlugin', () => {
 
             openPanel();
 
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
         });
     });
 
     describe('applying', () => {
         it('links the selected text with the normalized URL and the new-tab attributes', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
-            typeUrl('  example.com  ');
-            clickButton(TEXT.APPLY);
+            applyUrl('  example.com  ');
 
             expect(getLinks()).toEqual([{ url: 'https://example.com', ...NEW_TAB, text: 'world' }]);
             expect(getText()).toBe('hello world');
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
         });
 
         it('returns focus to the editor after applying', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
-            typeUrl('https://example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('https://example.com');
 
-            expect(screen.getByRole('textbox', { name: 'editor' })).toHaveFocus();
+            expect(getEditable()).toHaveFocus();
         });
 
         it.each([
@@ -315,28 +370,27 @@ describe('LinkEditorPlugin', () => {
             // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
             ['a javascript: URL', 'javascript:alert(1)'],
             ['a number', '1234'],
+            ['credentials in the URL', 'https://google.com@evil.com'],
+            ['a mailto: link with a query', 'mailto:a@b.com?bcc=c@d.com'],
+            ['a tel: link with letters', 'tel:abc'],
         ])('shows an inline error and changes nothing for %s', (_, value) => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
-            typeUrl(value);
-            clickButton(TEXT.APPLY);
+            applyUrl(value);
 
             const error = screen.getByRole('alert');
             expect(error).toHaveTextContent(TEXT.INVALID_URL);
             expect(getInput()).toHaveAttribute('aria-invalid', 'true');
             expect(getInput()).toHaveAttribute('aria-describedby', error.id);
             expect(getLinks()).toEqual([]);
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
         });
 
         it('clears the error when the URL is edited', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
-            typeUrl('/programs');
-            clickButton(TEXT.APPLY);
+            setupSelectedWord({ open: true });
+            applyUrl('/programs');
 
             typeUrl('/programs2');
 
@@ -345,11 +399,9 @@ describe('LinkEditorPlugin', () => {
 
         it('updates the URL of the link that contains the caret', () => {
             render(<Editor />);
-            setupCaretInLink();
-            openPanel();
+            setupCaretInLink({ open: true });
 
-            typeUrl('new.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('new.com');
 
             expect(getLinks()).toEqual([{ url: 'https://new.com', ...NEW_TAB, text: 'site' }]);
             expect(getText()).toBe('see site now');
@@ -357,27 +409,51 @@ describe('LinkEditorPlugin', () => {
 
         it('fixes the target and rel of an existing link when updating it', () => {
             render(<Editor />);
-            setParagraph(() => [$createLinkNode('https://old.com').append($createTextNode('site'))]);
+            setParagraph(() => [$createLinkNode(WEB_URL).append($createTextNode('site'))]);
             selectText(getFirstText(), 1);
             openPanel();
 
-            typeUrl('https://new.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('https://new.com');
 
             expect(getLinks()).toEqual([{ url: 'https://new.com', ...NEW_TAB, text: 'site' }]);
         });
 
+        it('removes target and rel when an existing link becomes a mailto: link', () => {
+            render(<Editor />);
+            setupCaretInLink({ open: true });
+
+            applyUrl('a@b.com');
+
+            expect(getLinks()).toEqual([{ url: 'mailto:a@b.com', target: null, rel: null, text: 'site' }]);
+        });
+
         it('inserts the trimmed URL as a link at a collapsed caret outside links', () => {
             render(<Editor />);
-            setParagraph(() => [$createTextNode('see ')]);
-            selectText(getFirstText(), 4);
-            openPanel();
+            setupText('see ');
 
-            typeUrl('  example.com ');
-            clickButton(TEXT.APPLY);
+            applyUrl('  example.com ');
 
             expect(getLinks()).toEqual([{ url: 'https://example.com', ...NEW_TAB, text: 'example.com' }]);
             expect(getText()).toBe('see example.com');
+        });
+
+        it('inserts a mailto: link without target and rel at a collapsed caret', () => {
+            render(<Editor />);
+            setupText('write ');
+
+            applyUrl('a@b.com');
+
+            expect(getLinks()).toEqual([{ url: 'mailto:a@b.com', target: null, rel: null, text: 'a@b.com' }]);
+        });
+
+        it('opens a link to the selected text as mailto: without a new tab', () => {
+            render(<Editor />);
+            setupSelectedWord({ open: true });
+
+            applyUrl('a@b.com');
+
+            // The rel is not asserted: $toggleLink may add its own default there, and sanitizers drop it anyway.
+            expect(getLinks()).toEqual([expect.objectContaining({ url: 'mailto:a@b.com', target: null })]);
         });
 
         it('places the caret after an inserted link', () => {
@@ -386,8 +462,7 @@ describe('LinkEditorPlugin', () => {
             selectText(getFirstText(), 4);
             openPanel();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             const caret = read(() => {
                 const selection = $getSelection();
@@ -398,51 +473,40 @@ describe('LinkEditorPlugin', () => {
 
         it('shows an error instead of inserting a link that would exceed maxLength', () => {
             render(<Editor maxLength={10} />);
-            setParagraph(() => [$createTextNode('12345')]);
-            selectText(getFirstText(), 5);
-            openPanel();
+            setupText('12345');
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(screen.getByRole('alert')).toHaveTextContent(TEXT.getMaxLengthError(10));
             expect(getInput()).toHaveFocus();
             expect(getLinks()).toEqual([]);
             expect(getText()).toBe('12345');
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
         });
 
         it('inserts a link that fits maxLength exactly', () => {
             render(<Editor maxLength={11} />);
-            setParagraph(() => [$createTextNode('1')]);
-            selectText(getFirstText(), 1);
-            openPanel();
+            setupText('1');
 
-            typeUrl('abc.com.ua');
-            clickButton(TEXT.APPLY);
+            applyUrl('abc.com.ua');
 
             expect(getText()).toBe('1abc.com.ua');
         });
 
         it('inserts the link when maxLength is not enforced', () => {
             render(<Editor maxLength={10} enforceMaxLength={false} />);
-            setParagraph(() => [$createTextNode('12345')]);
-            selectText(getFirstText(), 5);
-            openPanel();
+            setupText('12345');
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('12345example.com');
         });
 
         it('links the selection even when the link text would not fit maxLength', () => {
             render(<Editor maxLength={11} />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
-            typeUrl('https://a-very-long-domain-name.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('https://a-very-long-domain-name.com');
 
             expect(getLinks()).toHaveLength(1);
         });
@@ -454,8 +518,7 @@ describe('LinkEditorPlugin', () => {
                     <Editor />
                 </form>,
             );
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
             typeUrl('example.com');
 
             const notPrevented = fireEvent.keyDown(getInput(), { key: 'Enter' });
@@ -467,11 +530,10 @@ describe('LinkEditorPlugin', () => {
 
         it('ignores other keys in the input', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             expect(fireEvent.keyDown(getInput(), { key: 'a' })).toBe(true);
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
         });
     });
 
@@ -482,8 +544,7 @@ describe('LinkEditorPlugin', () => {
             update(() => $setSelection(null));
             openPanel();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('see example.com');
         });
@@ -496,8 +557,7 @@ describe('LinkEditorPlugin', () => {
             });
             openPanel();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getLinks()).toEqual([{ url: 'https://example.com', ...NEW_TAB, text: 'example.com' }]);
         });
@@ -514,38 +574,31 @@ describe('LinkEditorPlugin', () => {
 
             expect(screen.queryByRole('button', { name: TEXT.REMOVE })).not.toBeInTheDocument();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('see example.com');
         });
 
         it('inserts at the end of the content when the selected text was removed', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
             setParagraph(() => [$createTextNode('new ')]);
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('new example.com');
         });
 
         it('clamps a caret that is past the end of a text that became shorter', () => {
             render(<Editor />);
-            setParagraph(() => [$createTextNode('see   ')]);
-            selectText(getFirstText(), 6);
-            openPanel();
-            // jsdom warns that the stale editor selection cannot be mapped to the shorter DOM text.
-            const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+            setupText('see   ');
+            const warnSpy = silenceWarn();
             update(() => {
                 ($getRoot().getFirstDescendant() as TextNode).setTextContent('see');
             });
             warnSpy.mockRestore();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('seeexample.com');
         });
@@ -559,8 +612,7 @@ describe('LinkEditorPlugin', () => {
             });
             openPanel();
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getLinks()).toEqual([{ url: 'https://example.com', ...NEW_TAB, text: 'example.com' }]);
         });
@@ -575,8 +627,7 @@ describe('LinkEditorPlugin', () => {
             openPanel();
             setParagraph(() => [$createTextNode('new ')]);
 
-            typeUrl('example.com');
-            clickButton(TEXT.APPLY);
+            applyUrl('example.com');
 
             expect(getText()).toBe('new example.com');
         });
@@ -585,26 +636,28 @@ describe('LinkEditorPlugin', () => {
     describe('removing', () => {
         it('unwraps the whole link that contains the caret', () => {
             render(<Editor />);
-            setupCaretInLink();
-            openPanel();
+            setupCaretInLink({ open: true });
 
             clickButton(TEXT.REMOVE);
 
             expect(getLinks()).toEqual([]);
             expect(getText()).toBe('see site now');
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
         });
 
         it('unlinks only the selected part of a link', () => {
             render(<Editor />);
             setupCaretInLink();
-            const linkText = read(() => $getRoot().getAllTextNodes()[1]);
-            selectText(linkText, 0, 2);
+            selectText(
+                read(() => $getRoot().getAllTextNodes()[1]),
+                0,
+                2,
+            );
             openPanel();
 
             clickButton(TEXT.REMOVE);
 
-            expect(getLinks()).toEqual([{ url: 'https://old.com', ...NEW_TAB, text: 'te' }]);
+            expect(getLinks()).toEqual([{ url: WEB_URL, ...NEW_TAB, text: 'te' }]);
             expect(getText()).toBe('see site now');
         });
     });
@@ -612,100 +665,129 @@ describe('LinkEditorPlugin', () => {
     describe('closing', () => {
         it('closes on Cancel and restores the selection', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
             update(() => $setSelection(null));
 
             clickButton(TEXT.CANCEL);
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
             expect(getLinks()).toEqual([]);
-            expect(
-                read(() => {
-                    const selection = $getSelection();
-                    return $isRangeSelection(selection) ? selection.getTextContent() : null;
-                }),
-            ).toBe('world');
+            expect(getSelectedText()).toBe('world');
         });
 
         it('closes on Escape without letting the event reach document listeners', () => {
             const documentListener = jest.fn();
             document.addEventListener('keydown', documentListener);
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             const notPrevented = fireEvent.keyDown(getInput(), { key: 'Escape' });
 
             expect(notPrevented).toBe(false);
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
             expect(documentListener).not.toHaveBeenCalled();
             document.removeEventListener('keydown', documentListener);
         });
 
         it('closes only the panel, not the parent Modal, on Escape', () => {
             const onClose = jest.fn();
-            render(
-                <Modal isOpen onClose={onClose}>
-                    <Modal.Content>
-                        <Editor />
-                    </Modal.Content>
-                </Modal>,
-            );
-            setupSelectedWord();
-            openPanel();
+            renderInModal(onClose);
+            setupSelectedWord({ open: true });
 
             fireEvent.keyDown(getInput(), { key: 'Escape' });
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
             expect(onClose).not.toHaveBeenCalled();
         });
 
         it('keeps the panel inside the Modal so that its focus trap includes the panel', () => {
-            render(
-                <Modal isOpen onClose={jest.fn()}>
-                    <Modal.Content>
-                        <Editor />
-                    </Modal.Content>
-                </Modal>,
-            );
-            setupSelectedWord();
-            openPanel();
+            renderInModal();
+            setupSelectedWord({ open: true });
 
             expect(document.querySelector('.modal-container')).toContainElement(queryPanel());
         });
 
         it('closes on a mousedown outside the panel', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             fireEvent.mouseDown(document.body);
 
-            expect(queryPanel()).not.toBeInTheDocument();
+            expectPanel(false);
             expect(getLinks()).toEqual([]);
         });
 
         it('stays open on a mousedown inside the panel', () => {
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             fireEvent.mouseDown(getInput());
 
-            expect(queryPanel()).toBeInTheDocument();
+            expectPanel(true);
         });
 
         it('removes the outside-click listener when closed', () => {
             const removeSpy = jest.spyOn(document, 'removeEventListener');
             render(<Editor />);
-            setupSelectedWord();
-            openPanel();
+            setupSelectedWord({ open: true });
 
             clickButton(TEXT.CANCEL);
 
             expect(removeSpy).toHaveBeenCalledWith('mousedown', expect.any(Function), true);
             removeSpy.mockRestore();
+        });
+    });
+
+    describe('focus leaving the field', () => {
+        const renderWithOutside = () =>
+            render(
+                <>
+                    <div data-rich-text-root>
+                        <Editor />
+                        <button type="button">inside</button>
+                    </div>
+                    <button type="button">outside</button>
+                </>,
+            );
+
+        it('closes the panel when the focus moves to an element outside the field', () => {
+            renderWithOutside();
+            setupSelectedWord({ open: true });
+
+            fireEvent.focusOut(getInput(), { relatedTarget: screen.getByRole('button', { name: 'outside' }) });
+
+            expectPanel(false);
+        });
+
+        it('keeps the panel open when the focus moves to another element inside the field', () => {
+            renderWithOutside();
+            setupSelectedWord({ open: true });
+
+            fireEvent.focusOut(getInput(), { relatedTarget: screen.getByRole('button', { name: 'inside' }) });
+
+            expectPanel(true);
+        });
+
+        it('keeps the panel open when the focus goes nowhere (e.g. the window loses focus)', () => {
+            renderWithOutside();
+            setupSelectedWord({ open: true });
+
+            fireEvent.focusOut(getInput(), { relatedTarget: null });
+
+            expectPanel(true);
+        });
+
+        it('stops holding the focus of the field once the panel closed on focus out', () => {
+            renderWithOutside();
+            setupSelectedWord({ open: true });
+
+            fireEvent.focusOut(getInput(), { relatedTarget: screen.getByRole('button', { name: 'outside' }) });
+
+            let held = true;
+            update(() => {
+                held = editor.dispatchCommand(IS_FIELD_FOCUS_HELD_COMMAND, undefined);
+            });
+            expect(held).toBe(false);
         });
     });
 });
@@ -719,13 +801,6 @@ describe('$getSelectedLinkNode', () => {
 });
 
 describe('LinkEditorPlugin toggle, focus hold and IME', () => {
-    const toggle = () =>
-        act(() => {
-            update(() => {
-                editor.dispatchCommand(TOGGLE_LINK_EDITOR_COMMAND, undefined);
-            });
-        });
-
     const isFocusHeld = () => {
         let held = false;
         update(() => {
@@ -738,12 +813,12 @@ describe('LinkEditorPlugin toggle, focus hold and IME', () => {
         render(<Editor />);
         setupSelectedWord();
 
-        toggle();
-        expect(queryPanel()).toBeInTheDocument();
+        dispatchToggle();
+        expectPanel(true);
 
-        toggle();
-        expect(queryPanel()).not.toBeInTheDocument();
-        expect(screen.getByRole('textbox', { name: 'editor' })).toHaveFocus();
+        dispatchToggle();
+        expectPanel(false);
+        expect(getEditable()).toHaveFocus();
         expect(getLinks()).toEqual([]);
     });
 
@@ -752,9 +827,9 @@ describe('LinkEditorPlugin toggle, focus hold and IME', () => {
         setupSelectedWord();
         act(() => editor.setEditable(false));
 
-        toggle();
+        dispatchToggle();
 
-        expect(queryPanel()).not.toBeInTheDocument();
+        expectPanel(false);
     });
 
     it('holds the focus of the field only while the panel is open', () => {
@@ -771,25 +846,23 @@ describe('LinkEditorPlugin toggle, focus hold and IME', () => {
 
     it('does not apply on Enter during IME composition', () => {
         render(<Editor />);
-        setupSelectedWord();
-        openPanel();
+        setupSelectedWord({ open: true });
         typeUrl('example.com');
 
         const notPrevented = fireEvent.keyDown(getInput(), { key: 'Enter', isComposing: true });
 
         expect(notPrevented).toBe(true);
         expect(getLinks()).toEqual([]);
-        expect(queryPanel()).toBeInTheDocument();
+        expectPanel(true);
     });
 
     it('does not close on Escape during IME composition', () => {
         render(<Editor />);
-        setupSelectedWord();
-        openPanel();
+        setupSelectedWord({ open: true });
 
         fireEvent.keyDown(getInput(), { key: 'Escape', isComposing: true });
 
-        expect(queryPanel()).toBeInTheDocument();
+        expectPanel(true);
     });
 });
 
@@ -808,8 +881,9 @@ describe('LinkEditorPlugin inside RichTextInput', () => {
     const getEditorElements = () => screen.getAllByRole('textbox', { name: COMMON_TEXT_ADMIN.RICH_TEXT.EDITOR });
     const getFieldEditor = (index = 0) => (getEditorElements()[index] as EditorElement).__lexicalEditor;
     const getLinkButtons = () => screen.getAllByRole('button', { name: TEXT.BUTTON });
+    const queryLinkButtons = () => screen.queryAllByRole('button', { name: TEXT.BUTTON });
 
-    /** Focuses the field editor and types "Visit " into it with the caret at the end. */
+    /** Focuses the field editor and types the text into it with the caret at the end. */
     const typeIntoField = (text: string) => {
         act(() => getEditorElements()[0].focus());
         act(() => {
@@ -846,6 +920,13 @@ describe('LinkEditorPlugin inside RichTextInput', () => {
             </>,
         );
 
+    /** Renders the field, types "Visit " and opens the panel with the given trigger. */
+    const renderFieldWithOpenPanel = (open: () => void, props: Partial<RichTextInputProps> = {}, text = 'Visit ') => {
+        renderField(props);
+        typeIntoField(text);
+        open();
+    };
+
     const getOutside = () => screen.getByRole('textbox', { name: 'outside' });
 
     // Lexical commits non-discrete updates (editor.focus(), the trim on blur) in a microtask: run them inside act.
@@ -860,14 +941,10 @@ describe('LinkEditorPlugin inside RichTextInput', () => {
     ])('keeps the space typed before a link opened with %s', async (_, open) => {
         const onChange = jest.fn();
         const onBlur = jest.fn();
-        renderField({ onChange, onBlur, trimOnBlur: true });
-        typeIntoField('Visit ');
-
-        open();
+        renderFieldWithOpenPanel(open, { onChange, onBlur, trimOnBlur: true });
         expect(getInput()).toHaveFocus();
 
-        typeUrl('example.com');
-        clickButton(TEXT.APPLY);
+        applyUrl('example.com');
         await flush();
 
         expect(getFieldText()).toBe('Visit example.com');
@@ -899,57 +976,65 @@ describe('LinkEditorPlugin inside RichTextInput', () => {
     });
 
     it('trims and calls onBlur once when the focus moves from the panel to outside the field', async () => {
-        // jsdom warns that the caret after the trimmed space cannot be mapped to the shorter DOM text.
-        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warnSpy = silenceWarn();
         const onBlur = jest.fn();
-        renderField({ onBlur, trimOnBlur: true });
-        typeIntoField('Visit ');
-        openWithCtrlK();
+        renderFieldWithOpenPanel(openWithCtrlK, { onBlur, trimOnBlur: true });
 
         act(() => getOutside().focus());
         fireEvent.mouseDown(document.body);
         await flush();
 
+        expectPanel(false);
         expect(onBlur).toHaveBeenCalledTimes(1);
         expect(getFieldText()).toBe('Visit');
         warnSpy.mockRestore();
     });
 
     it('trims and calls onBlur once when an outside click closes the panel', async () => {
-        // jsdom warns that the caret after the trimmed space cannot be mapped to the shorter DOM text.
-        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warnSpy = silenceWarn();
         const onBlur = jest.fn();
-        renderField({ onBlur, trimOnBlur: true });
-        typeIntoField('Visit ');
-        openWithButton();
+        renderFieldWithOpenPanel(openWithButton, { onBlur, trimOnBlur: true });
 
         fireEvent.mouseDown(document.body);
         fireEvent.mouseDown(document.body);
         act(() => getOutside().focus());
         await flush();
 
-        expect(queryPanel()).not.toBeInTheDocument();
+        expectPanel(false);
         expect(onBlur).toHaveBeenCalledTimes(1);
         expect(getFieldText()).toBe('Visit');
         warnSpy.mockRestore();
     });
 
+    it('calls onBlur once when Tab moves the focus out of the open panel', async () => {
+        const warnSpy = silenceWarn();
+        const onBlur = jest.fn();
+        renderFieldWithOpenPanel(openWithCtrlK, { onBlur, trimOnBlur: true });
+
+        // The panel closes on focusout, so it no longer holds back the blur of the form.
+        fireEvent.focusOut(getInput(), { relatedTarget: getOutside() });
+        act(() => getOutside().focus());
+        await flush();
+
+        expectPanel(false);
+        expect(onBlur).toHaveBeenCalledTimes(1);
+        warnSpy.mockRestore();
+    });
+
     it('closes the open panel with the toolbar button instead of reopening it', async () => {
-        renderField();
-        typeIntoField('Visit ');
-        openWithButton();
-        expect(queryPanel()).toBeInTheDocument();
+        renderFieldWithOpenPanel(openWithButton);
+        expectPanel(true);
 
         fireEvent.mouseDown(getLinkButtons()[0]);
-        expect(queryPanel()).toBeInTheDocument();
+        expectPanel(true);
 
         fireEvent.click(getLinkButtons()[0]);
         await flush();
-        expect(queryPanel()).not.toBeInTheDocument();
+        expectPanel(false);
         expect(getEditorElements()[0]).toHaveFocus();
 
         openWithButton();
-        expect(queryPanel()).toBeInTheDocument();
+        expectPanel(true);
         await flush();
     });
 
@@ -966,13 +1051,34 @@ describe('LinkEditorPlugin inside RichTextInput', () => {
         fireEvent.mouseDown(getLinkButtons()[1]);
         await flush();
 
-        expect(queryPanel()).not.toBeInTheDocument();
+        expectPanel(false);
     });
 
     it('marks the field root that FocusPlugin and the toggle look for', () => {
         renderField();
 
         expect(getEditorElements()[0].closest(RICH_TEXT_FIELD_SELECTOR)).toContainElement(getLinkButtons()[0]);
+    });
+
+    describe('allowLinks', () => {
+        it('shows the link button and opens on Ctrl+K by default', () => {
+            renderField();
+            typeIntoField('Visit ');
+
+            expect(queryLinkButtons()).toHaveLength(1);
+            openWithCtrlK();
+            expectPanel(true);
+        });
+
+        it('has no link button and ignores Ctrl+K when allowLinks is false', () => {
+            renderField({ allowLinks: false });
+            typeIntoField('Visit ');
+
+            openWithCtrlK();
+
+            expect(queryLinkButtons()).toHaveLength(0);
+            expectPanel(false);
+        });
     });
 
     it('shows no validation error when the panel opens on an empty field, only once the focus leaves', async () => {

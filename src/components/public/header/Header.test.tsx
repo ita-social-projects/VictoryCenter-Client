@@ -223,12 +223,15 @@ describe('Header', () => {
         const programsDropdown = dropdowns.find((d) => d.textContent?.includes(headerUk['HIPPOTHERAPY']));
         expect(programsDropdown).toBeInTheDocument();
 
-        const programsLink = within(programsDropdown as HTMLElement).getByText(headerUk['PROGRAMS']);
+        const programsLinks = within(programsDropdown as HTMLElement).getAllByRole('link');
+        const programsLink = programsLinks.find((el) => el.getAttribute('href') === PUBLIC_ROUTES.PROGRAMS.FULL)!;
+        expect(programsLink).toHaveTextContent(headerUk['PROGRAMS']);
         expect(programsLink).toHaveAttribute('data-disabled', 'false');
 
-        const hippotherapyLink = within(programsDropdown as HTMLElement).getByRole('link', {
-            name: headerUk['HIPPOTHERAPY'],
-        });
+        const hippotherapyLink = programsLinks.find(
+            (el) => el.getAttribute('href') === PUBLIC_ROUTES.HIPPOTHERAPY.FULL,
+        )!;
+        expect(hippotherapyLink).toHaveTextContent(headerUk['HIPPOTHERAPY']);
         expect(hippotherapyLink).toHaveAttribute('data-disabled', 'false');
     });
 
@@ -254,7 +257,7 @@ describe('Header', () => {
         expect(mobileMenu).toBeInTheDocument();
 
         expect(within(mobileMenu as HTMLElement).getByText(headerUk['ABOUT_US'])).toBeInTheDocument();
-        expect(within(mobileMenu as HTMLElement).getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(2);
+        expect(within(mobileMenu as HTMLElement).getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(3);
         const storiesLink = within(mobileMenu as HTMLElement).getByText(headerUk['STORIES_OF_VICTORIES']);
         expect(storiesLink).toHaveAttribute('href', PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL);
 
@@ -274,7 +277,7 @@ describe('Header', () => {
         render(<Header />, { wrapper: MemoryRouter });
 
         expect(screen.getByText(headerUk['ABOUT_US'])).toBeInTheDocument();
-        expect(screen.getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(2);
+        expect(screen.getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(3);
     });
 
     it('passes correct aboutUs links to first DropdownMenu', () => {

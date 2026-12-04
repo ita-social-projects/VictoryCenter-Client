@@ -35,7 +35,7 @@ export const REPORTS_TEXT = {
         TAB: {
             INCOME_EXPENSES: 'Доходи та витрати',
             PROGRAM_EXPENSES: 'Програмні витрати',
-            PDF_FILES: 'PDF Файли',
+            PDF_FILES: 'Документи',
         },
     },
     DELETE_IMAGE: {

@@ -4,7 +4,6 @@ type ContactUsPageMockData = ContactUsPageContent & {
     contactsTitle: string;
     socialLinksTitle: string;
     copyEmailAria: string;
-    copyPhoneAria: string;
     formLabel: string;
     namePlaceholder: string;
     emailPlaceholder: string;
@@ -22,7 +21,6 @@ export const CONTACT_US_PAGE_DATA: ContactUsPageMockData = {
     socialLinksTitle: 'Соцмережі:',
     contacts: {
         email: 'victorycenter@gmail.com',
-        phone: '+380 50 334 4448',
         address: 'вул. Шулявська, буд. 20/22, кв. 41.',
         motto: 'Україна, 04116. (юридична адреса)',
     },
@@ -32,7 +30,6 @@ export const CONTACT_US_PAGE_DATA: ContactUsPageMockData = {
         { label: 'Instagram', url: 'https://www.instagram.com/victorycenterua' },
     ],
     copyEmailAria: 'Скопіювати email',
-    copyPhoneAria: 'Скопіювати номер телефону',
     formLabel: "Форма зворотного зв'язку",
     namePlaceholder: "Ваше ім'я",
     emailPlaceholder: 'E-mail',

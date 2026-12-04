@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Button } from '@/components/public/ui/button';
 import { ReactComponent as MailIcon } from '@/assets/icons/mail.svg';
-import { ReactComponent as PhoneIcon } from '@/assets/icons/phone.svg';
 import { ReactComponent as MapPinIcon } from '@/assets/icons/map-pin.svg';
 import { ReactComponent as CopyIcon } from '@/assets/icons/copy.svg';
 import { ContactUsSocialLink } from '@/types/public/company-profile';
@@ -14,13 +13,10 @@ interface ContactDetailsSectionProps {
     contactsTitle: string;
     socialLinksTitle: string;
     email: string;
-    phone: string;
     address: string;
     socialLinks: ContactUsSocialLink[];
     copyEmailLabel: string;
-    copyPhoneLabel: string;
     onCopyEmail: () => void;
-    onCopyPhone: () => void;
 }
 
 export const ContactDetailsSection: React.FC<ContactDetailsSectionProps> = ({
@@ -29,20 +25,17 @@ export const ContactDetailsSection: React.FC<ContactDetailsSectionProps> = ({
     contactsTitle,
     socialLinksTitle,
     email,
-    phone,
     address,
     socialLinks,
     copyEmailLabel,
-    copyPhoneLabel,
     onCopyEmail,
-    onCopyPhone,
 }) => {
     const { t } = useTranslation('global');
 
-    const [copiedItem, setCopiedItem] = useState<'email' | 'phone' | null>(null);
+    const [copiedItem, setCopiedItem] = useState<'email' | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const handleCopy = (type: 'email' | 'phone', callback: () => void) => {
+    const handleCopy = (type: 'email', callback: () => void) => {
         callback();
         if (timerRef.current) clearTimeout(timerRef.current);
         setCopiedItem(type);
@@ -71,25 +64,6 @@ export const ContactDetailsSection: React.FC<ContactDetailsSectionProps> = ({
                                 icon={CopyIcon}
                             />
                             {copiedItem === 'email' && (
-                                <span className={styles['copy-snackbar']} role="status" aria-live="polite">
-                                    {t('COPIED_GLOBAL_MESSAGE')}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className={styles['contact-details-item']}>
-                        <PhoneIcon className={styles['contact-details-icon']} aria-hidden="true" />
-                        <p className={styles['contact-details-text']}>{phone}</p>
-                        <div className={styles['copy-wrapper']}>
-                            <Button
-                                variant="tertiary"
-                                className={styles['contact-details-copy']}
-                                onClick={() => handleCopy('phone', onCopyPhone)}
-                                ariaLabel={copyPhoneLabel}
-                                icon={CopyIcon}
-                            />
-                            {copiedItem === 'phone' && (
                                 <span className={styles['copy-snackbar']} role="status" aria-live="polite">
                                     {t('COPIED_GLOBAL_MESSAGE')}
                                 </span>

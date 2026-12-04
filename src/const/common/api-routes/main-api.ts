@@ -17,6 +17,7 @@ export const API_ROUTES = {
     },
     COMPANY_PROFILE: {
         BASE: 'CompanyProfile',
+        ADMIN: 'CompanyProfile/admin',
         PUBLIC: 'CompanyProfile',
     },
     TEAM: {

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ReactComponent as VictoryCenterLogo } from '@/assets/icons/logo-with-text.svg';
-import { ReactComponent as PhoneIcon } from '@/assets/icons/phone.svg';
 import { ReactComponent as MailIcon } from '@/assets/icons/mail.svg';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { PLATFORM_LABEL } from '@/const/public/platform-labels';
@@ -34,7 +33,6 @@ export const Footer = () => {
     }, []);
 
     const email = profile?.contacts?.email || t('EMAIL');
-    const phone = profile?.contacts?.phone || t('PHONE');
 
     const motto = useMemo(() => {
         const locale = i18n.language?.startsWith('en') ? 'en' : 'uk';
@@ -112,9 +110,6 @@ export const Footer = () => {
                 <div className="main-contacts">
                     <button className="contact-item" onClick={() => copyToClipboard(email)}>
                         <MailIcon /> {email}
-                    </button>
-                    <button className="contact-item" onClick={() => copyToClipboard(phone)}>
-                        <PhoneIcon /> {phone}
                     </button>
                 </div>
 

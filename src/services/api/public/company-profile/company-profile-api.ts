@@ -4,7 +4,6 @@ import { API_ROUTES } from '@/const/common/api-routes/main-api';
 export type PublicCompanyProfileDto = {
     contacts: {
         email?: string;
-        phone?: string;
         address?: string;
         motto?: string;
         localizations?: Array<{

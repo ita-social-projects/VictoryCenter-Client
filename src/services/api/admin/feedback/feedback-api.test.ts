@@ -440,4 +440,93 @@ describe('FeedbackApi', () => {
             expect(result).toEqual(newVideo);
         });
     });
+
+    describe('media coverage', () => {
+        const mockMediaCoverageList = Array.from({ length: 9 }).map((_, i) => ({
+            id: i + 1,
+            image: { id: 100 + i, url: `https://cdn.example.com/${i + 1}.png`, mimeType: 'image/png' },
+            externalUrl: `https://news${i + 1}.example.com/article`,
+            altText: `Видання ${i + 1}`,
+            status: VisibilityStatus.Published,
+            priority: i + 1,
+            localizations: [
+                {
+                    entityId: i + 1,
+                    language: { id: 2, code: 'en' },
+                    altText: `Outlet ${i + 1}`,
+                    translationStatus: TranslationStatus.Relevant,
+                },
+            ],
+        }));
+
+        beforeEach(() => {
+            mockClient.get.mockResolvedValue({ data: mockMediaCoverageList });
+        });
+
+        it('should fetch media coverage items and paginate them on the client', async () => {
+            const result = await FeedbackApi.fetchMediaCoverage(mockClient);
+
+            expect(mockClient.get).toHaveBeenCalledWith('MediaCoverageItems', { params: {} });
+            expect(result.items).toHaveLength(7);
+            expect(result.totalItemsCount).toBe(9);
+            expect(result.items[0].localizations[0].language).toEqual({ id: 2, code: 'en' });
+        });
+
+        it('should send translationStatusFilter as a query param when set', async () => {
+            await FeedbackApi.fetchMediaCoverage(mockClient, {
+                translationStatusFilter: TranslationStatusFilter.Missing,
+            });
+
+            expect(mockClient.get).toHaveBeenCalledWith('MediaCoverageItems', {
+                params: { translationStatusFilter: TranslationStatusFilter.Missing },
+            });
+        });
+
+        it('should search by alt text and by external url', async () => {
+            const byAltText = await FeedbackApi.fetchMediaCoverage(mockClient, { searchTerm: 'Видання 3' });
+            const byUrl = await FeedbackApi.fetchMediaCoverage(mockClient, { searchTerm: 'https://news4' });
+
+            expect(byAltText.items.map((item) => item.id)).toEqual([3]);
+            expect(byUrl.items.map((item) => item.id)).toEqual([4]);
+        });
+
+        it('should post a new media coverage item and map the response', async () => {
+            const request = {
+                imageId: 101,
+                externalUrl: 'https://news.example.com/a',
+                altText: 'Alt',
+                status: VisibilityStatus.Draft,
+            };
+            mockClient.post.mockResolvedValue({ data: mockMediaCoverageList[0] });
+
+            const result = await FeedbackApi.createMediaCoverage(mockClient, request);
+
+            expect(mockClient.post).toHaveBeenCalledWith('MediaCoverageItems', request);
+            expect(result.id).toBe(1);
+            expect(result.localizations[0].language).toEqual({ id: 2, code: 'en' });
+        });
+
+        it('should put an updated media coverage item and map the response', async () => {
+            const request = {
+                imageId: 101,
+                externalUrl: 'https://news.example.com/b',
+                altText: 'Alt',
+                status: VisibilityStatus.Published,
+            };
+            mockClient.put.mockResolvedValue({ data: mockMediaCoverageList[1] });
+
+            const result = await FeedbackApi.updateMediaCoverage(mockClient, 2, request);
+
+            expect(mockClient.put).toHaveBeenCalledWith('MediaCoverageItems/2', request);
+            expect(result.id).toBe(2);
+        });
+
+        it('should delete and reorder through the media coverage route', async () => {
+            await FeedbackApi.deleteFeedback(mockClient, FeedbackCategory.MEDIA_COVERAGE, 5);
+            await FeedbackApi.reorderFeedback(mockClient, FeedbackCategory.MEDIA_COVERAGE, [3, 1, 2]);
+
+            expect(mockClient.delete).toHaveBeenCalledWith('MediaCoverageItems/5');
+            expect(mockClient.put).toHaveBeenCalledWith('MediaCoverageItems/reorder', { orderedIds: [3, 1, 2] });
+        });
+    });
 });

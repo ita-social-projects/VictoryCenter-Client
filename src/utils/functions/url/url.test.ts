@@ -1,4 +1,4 @@
-import { isExternalLink, isHttpOrHttpsUrl } from './url';
+import { isExternalLink, isHttpOrHttpsUrl, isSafeExternalUrl } from './url';
 
 describe('isHttpOrHttpsUrl', () => {
     test.each(['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'http://example.com/video'])(
@@ -58,5 +58,30 @@ describe('isExternalLink', () => {
 
     test('should return false for empty strings', () => {
         expect(isExternalLink('')).toBe(false);
+    });
+});
+
+describe('isSafeExternalUrl', () => {
+    test.each(['https://www.pravda.com.ua/news/2026/12/01/article', 'http://example.com/path?q=1#top'])(
+        'should accept %s',
+        (value) => {
+            expect(isSafeExternalUrl(value)).toBe(true);
+        },
+    );
+
+    test.each([
+        // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
+        'javascript:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        'ftp://example.com/file',
+        'https://user:pass@example.com',
+        'https://user@example.com',
+        '/relative/path',
+        'not a url',
+        '',
+        null,
+        undefined,
+    ])('should reject %p', (value) => {
+        expect(isSafeExternalUrl(value)).toBe(false);
     });
 });

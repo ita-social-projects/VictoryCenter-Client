@@ -3,7 +3,7 @@ import { ReactComponent as PlusIcon } from '@/assets/icons/plus.svg';
 import { COMMON_TEXT_ADMIN, UI_CONFIG } from '@/const/admin/common';
 import { AdminPanelToolbar } from '@/components/admin/admin-panel-toolbar/AdminPageToolbar';
 import { useAdminClient } from '@/hooks/admin/use-admin-client/useAdminClient';
-import { ModalMode, PaginationResult } from '@/types/admin/common';
+import { ModalMode, PaginationResult, VisibilityStatus } from '@/types/admin/common';
 import { PaginationRequestParams } from '@/hooks/admin/fetch/use-data-pagination-fetch/useDataPaginationFetch';
 import { useLocalizationToolkit } from '@/hooks/admin/use-localization-toolkit/useLocalizationToolkit';
 import { useModalsState } from '@/hooks/admin/use-modals-state/useModalsState';
@@ -14,6 +14,7 @@ import {
     FeedbackListItem,
     FeedbackReviewDto,
     FeedbackVideoDto,
+    MediaCoverageItemDto,
 } from '@/types/admin/feedback';
 import { TranslationStatusFilter } from '@/types/common/language';
 import { FeedbackApi } from '@/services/api/admin/feedback/feedback-api';
@@ -41,6 +42,11 @@ import { AddVideoReviewModal, VideoReviewPayload } from './components/add-video-
 import { TranslateFeedbackHistoryModal } from './components/translate-feedback-history-modal/TranslateFeedbackHistoryModal';
 import { TranslateFeedbackReviewModal } from './components/translate-feedback-review-modal/TranslateFeedbackReviewModal';
 import { TranslateFeedbackVideoModal } from './components/translate-feedback-video-modal/TranslateFeedbackVideoModal';
+import {
+    AddMediaCoverageModal,
+    MediaCoveragePayload,
+} from './components/add-media-coverage-modal/AddMediaCoverageModal';
+import { TranslateMediaCoverageModal } from './components/translate-media-coverage-modal/TranslateMediaCoverageModal';
 import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
 import { ToastType } from '@/types/admin/toast';
 import { ToastContainer } from '@/components/admin/toast/toast-container/ToastContainer';
@@ -51,6 +57,7 @@ const SEARCH_PLACEHOLDERS: Record<FeedbackCategory, string> = {
     [FeedbackCategory.HISTORY]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_HISTORY,
     [FeedbackCategory.REVIEWS]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_REVIEWS,
     [FeedbackCategory.VIDEOS]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_VIDEOS,
+    [FeedbackCategory.MEDIA_COVERAGE]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_MEDIA_COVERAGE,
 };
 
 export const isFeedbackHistory = (item: FeedbackListItem): item is FeedbackHistoryDto =>
@@ -61,6 +68,26 @@ export const isFeedbackReview = (item: FeedbackListItem): item is FeedbackReview
 
 export const isFeedbackVideo = (item: FeedbackListItem): item is FeedbackVideoDto =>
     typeof item === 'object' && item !== null && 'link' in item;
+
+export const isMediaCoverageItem = (item: FeedbackListItem): item is MediaCoverageItemDto =>
+    typeof item === 'object' && item !== null && 'externalUrl' in item;
+
+const fetchCategoryPage = (
+    client: Parameters<typeof FeedbackApi.fetchHistory>[0],
+    category: FeedbackCategory,
+    params: Parameters<typeof FeedbackApi.fetchHistory>[1],
+): Promise<PaginationResult<FeedbackListItem>> => {
+    switch (category) {
+        case FeedbackCategory.HISTORY:
+            return FeedbackApi.fetchHistory(client, params);
+        case FeedbackCategory.REVIEWS:
+            return FeedbackApi.fetchReviews(client, params);
+        case FeedbackCategory.MEDIA_COVERAGE:
+            return FeedbackApi.fetchMediaCoverage(client, params);
+        default:
+            return FeedbackApi.fetchVideos(client, params);
+    }
+};
 
 export const FeedbackPageAdmin = () => {
     const [error, setError] = useState<{
@@ -115,6 +142,8 @@ export const FeedbackPageAdmin = () => {
     const [isAddReviewModalOpen, setIsAddReviewModalOpen] = useState(false);
     const [reviewToEdit, setReviewToEdit] = useState<FeedbackReviewDto | null>(null);
     const [videoToEdit, setVideoToEdit] = useState<FeedbackVideoDto | null>(null);
+    const [isAddMediaCoverageModalOpen, setIsAddMediaCoverageModalOpen] = useState(false);
+    const [mediaCoverageToEdit, setMediaCoverageToEdit] = useState<MediaCoverageItemDto | null>(null);
 
     const handleAddItemClick = useCallback(() => {
         if (activeCategory === FeedbackCategory.HISTORY) {
@@ -125,6 +154,9 @@ export const FeedbackPageAdmin = () => {
             setIsAddVideoReviewModalOpen(true);
         } else if (activeCategory === FeedbackCategory.REVIEWS) {
             setIsAddReviewModalOpen(true);
+        } else if (activeCategory === FeedbackCategory.MEDIA_COVERAGE) {
+            setMediaCoverageToEdit(null);
+            setIsAddMediaCoverageModalOpen(true);
         } else {
             handleNotImplemented();
         }
@@ -141,6 +173,9 @@ export const FeedbackPageAdmin = () => {
             } else if (activeCategory === FeedbackCategory.VIDEOS && isFeedbackVideo(item)) {
                 setVideoToEdit(item);
                 setIsAddVideoReviewModalOpen(true);
+            } else if (activeCategory === FeedbackCategory.MEDIA_COVERAGE && isMediaCoverageItem(item)) {
+                setMediaCoverageToEdit(item);
+                setIsAddMediaCoverageModalOpen(true);
             }
         },
         [activeCategory],
@@ -202,14 +237,7 @@ export const FeedbackPageAdmin = () => {
                     take: FEEDBACK_PAGINATION_LIMIT,
                 };
 
-                let result: PaginationResult<FeedbackListItem>;
-                if (category === FeedbackCategory.HISTORY) {
-                    result = await FeedbackApi.fetchHistory(client, params);
-                } else if (category === FeedbackCategory.REVIEWS) {
-                    result = await FeedbackApi.fetchReviews(client, params);
-                } else {
-                    result = await FeedbackApi.fetchVideos(client, params);
-                }
+                const result = await fetchCategoryPage(client, category, params);
 
                 if (requestId !== latestRequestId.current) return;
 
@@ -246,10 +274,13 @@ export const FeedbackPageAdmin = () => {
                 fetchCategoryItems(activeCategory, 0);
             }
 
-            addToast(
-                mode === ModalMode.Edit ? FEEDBACK_TEXT.MESSAGE.SUCCESS_UPDATE : FEEDBACK_TEXT.MESSAGE.SUCCESS_PUBLISH,
-                ToastType.Success,
-            );
+            let message = FEEDBACK_TEXT.MESSAGE.SUCCESS_PUBLISH;
+            if (savedItem.status === VisibilityStatus.Draft) {
+                message = FEEDBACK_TEXT.MESSAGE.SUCCESS_SAVE_DRAFT;
+            } else if (mode === ModalMode.Edit) {
+                message = FEEDBACK_TEXT.MESSAGE.SUCCESS_UPDATE;
+            }
+            addToast(message, ToastType.Success);
         },
         [selectedSearchItem, fetchCategoryItems, activeCategory, addToast],
     );
@@ -314,6 +345,30 @@ export const FeedbackPageAdmin = () => {
         setVideoToEdit(null);
     }, []);
 
+    const handleSubmitMediaCoverage = useCallback(
+        async (payload: MediaCoveragePayload, itemToEdit?: MediaCoverageItemDto) => {
+            const initialImageId = itemToEdit?.image && 'id' in itemToEdit.image ? itemToEdit.image.id : null;
+            const { finalImageId } = await ImageApi.getUpdateImageId(client, payload.image, initialImageId);
+
+            const request = {
+                imageId: finalImageId,
+                externalUrl: payload.externalUrl,
+                altText: payload.altText,
+                status: payload.status,
+            };
+
+            return itemToEdit
+                ? FeedbackApi.updateMediaCoverage(client, itemToEdit.id, request)
+                : FeedbackApi.createMediaCoverage(client, request);
+        },
+        [client],
+    );
+
+    const handleCloseMediaCoverageModal = useCallback(() => {
+        setIsAddMediaCoverageModalOpen(false);
+        setMediaCoverageToEdit(null);
+    }, []);
+
     const applyUpdatedItem = useCallback(
         (updatedItem: FeedbackListItem) => {
             setSelectedSearchItem((prev) => (prev && prev.id === updatedItem.id ? updatedItem : prev));
@@ -352,9 +407,7 @@ export const FeedbackPageAdmin = () => {
                 skip,
                 take,
             };
-            if (activeCategory === FeedbackCategory.HISTORY) return FeedbackApi.fetchHistory(client, params);
-            if (activeCategory === FeedbackCategory.REVIEWS) return FeedbackApi.fetchReviews(client, params);
-            return FeedbackApi.fetchVideos(client, params);
+            return fetchCategoryPage(client, activeCategory, params);
         },
         [client, activeCategory, translationStatusFilter],
     );
@@ -425,6 +478,7 @@ export const FeedbackPageAdmin = () => {
     const historyToTranslate = itemToTranslate && isFeedbackHistory(itemToTranslate) ? itemToTranslate : null;
     const reviewToTranslate = itemToTranslate && isFeedbackReview(itemToTranslate) ? itemToTranslate : null;
     const videoToTranslate = itemToTranslate && isFeedbackVideo(itemToTranslate) ? itemToTranslate : null;
+    const mediaCoverageToTranslate = itemToTranslate && isMediaCoverageItem(itemToTranslate) ? itemToTranslate : null;
 
     const itemsToRender = useMemo(() => {
         if (selectedSearchItem) {
@@ -449,7 +503,10 @@ export const FeedbackPageAdmin = () => {
                     <FeedbackComponent
                         key={i.id}
                         item={i}
-                        showPhoto={activeCategory === FeedbackCategory.HISTORY}
+                        showPhoto={
+                            activeCategory === FeedbackCategory.HISTORY ||
+                            activeCategory === FeedbackCategory.MEDIA_COVERAGE
+                        }
                         language={selectedLanguage}
                         translationLanguages={translationLanguages}
                         onEdit={handleEditClick}
@@ -481,7 +538,7 @@ export const FeedbackPageAdmin = () => {
             <div className="feedback-page-toolbar-container">
                 <AdminPanelToolbar<any>
                     getSearchItemKey={(item) => item.id}
-                    getSearchItemLabel={(item) => item.title || item.authorName || ''}
+                    getSearchItemLabel={(item) => item.title || item.altText || item.authorName || ''}
                     fetchSearchItems={getFeedbackSearchItems}
                     placeholder={searchPlaceholder}
                     onSearchClear={handleSearchClearSelection}
@@ -570,6 +627,15 @@ export const FeedbackPageAdmin = () => {
                 onSuccess={handleSaveSuccess}
                 onError={handleSaveError}
             />
+            <AddMediaCoverageModal
+                mode={mediaCoverageToEdit ? ModalMode.Edit : ModalMode.Add}
+                isOpen={isAddMediaCoverageModalOpen}
+                onClose={handleCloseMediaCoverageModal}
+                itemToEdit={mediaCoverageToEdit ?? undefined}
+                onSubmit={handleSubmitMediaCoverage}
+                onSuccess={handleSaveSuccess}
+                onError={handleSaveError}
+            />
             <TranslateFeedbackHistoryModal
                 isOpen={!!historyToTranslate}
                 onClose={handleCloseTranslateModal}
@@ -589,6 +655,13 @@ export const FeedbackPageAdmin = () => {
                 onClose={handleCloseTranslateModal}
                 videoToTranslate={videoToTranslate}
                 onTranslateVideo={handleTranslateSuccess}
+                translatedLanguages={translationLanguages}
+            />
+            <TranslateMediaCoverageModal
+                isOpen={!!mediaCoverageToTranslate}
+                onClose={handleCloseTranslateModal}
+                itemToTranslate={mediaCoverageToTranslate}
+                onTranslateItem={handleTranslateSuccess}
                 translatedLanguages={translationLanguages}
             />
             <ToastContainer />

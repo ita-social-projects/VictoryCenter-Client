@@ -120,6 +120,13 @@ export const API_ROUTES = {
     VIDEO_REVIEW_LOCALIZATIONS: {
         BASE: 'VideoReviewLocalizations',
     },
+    MEDIA_COVERAGE_ITEMS: {
+        BASE: 'MediaCoverageItems',
+        PUBLISHED: 'MediaCoverageItems/published',
+    },
+    MEDIA_COVERAGE_ITEM_LOCALIZATIONS: {
+        BASE: 'MediaCoverageItemLocalizations',
+    },
     LOCALIZATION_LANGUAGE: {
         BASE: 'LocalizationLanguage',
     },

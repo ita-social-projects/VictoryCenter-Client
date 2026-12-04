@@ -1,6 +1,12 @@
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { FeedbackPageAdmin, isFeedbackHistory, isFeedbackReview, isFeedbackVideo } from './FeedbackPageAdmin';
+import {
+    FeedbackPageAdmin,
+    isFeedbackHistory,
+    isFeedbackReview,
+    isFeedbackVideo,
+    isMediaCoverageItem,
+} from './FeedbackPageAdmin';
 import { FEEDBACK_TEXT } from '@/const/admin/feedback';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { FeedbackApi } from '@/services/api/admin/feedback/feedback-api';
@@ -198,6 +204,26 @@ jest.mock('@/pages/admin/feedback-page/components/add-video-review-modal/AddVide
     };
 });
 
+jest.mock('@/pages/admin/feedback-page/components/add-media-coverage-modal/AddMediaCoverageModal', () => {
+    const { createMockFeedbackModal } = require('@/utils/test-mocks/feedback-modal-mocks');
+    const { FEEDBACK_TEXT: TEXT } = require('@/const/admin/feedback');
+    const { VisibilityStatus: Status } = require('@/types/admin/common');
+    return {
+        AddMediaCoverageModal: createMockFeedbackModal({
+            testIdPrefix: 'add-media-coverage',
+            entityProp: 'itemToEdit',
+            addTitle: TEXT.ADD_MEDIA_COVERAGE_MODAL.TITLE,
+            editTitle: TEXT.EDIT_MEDIA_COVERAGE_MODAL.TITLE,
+            payload: {
+                image: { base64: 'abc', mimeType: 'image/png', size: 1 },
+                externalUrl: 'https://news.example.com/article',
+                altText: 'News logo',
+                status: Status.Draft,
+            },
+        }),
+    };
+});
+
 jest.mock('@/services/api/admin/image/image-api', () => ({
     ImageApi: {
         getUpdateImageId: jest.fn(),
@@ -217,6 +243,9 @@ jest.mock('@/services/api/admin/feedback/feedback-api', () => ({
         updateReview: jest.fn(),
         createVideoReview: jest.fn(),
         updateVideo: jest.fn(),
+        fetchMediaCoverage: jest.fn(),
+        createMediaCoverage: jest.fn(),
+        updateMediaCoverage: jest.fn(),
     },
 }));
 
@@ -275,6 +304,27 @@ const mockVideosData = {
     totalItemsCount: 1,
 };
 
+const mockMediaCoverageData = {
+    items: [
+        {
+            id: 30,
+            image: {
+                id: 7,
+                blobName: 'logo',
+                base64: '',
+                mimeType: 'image/png',
+                url: 'https://cdn.example.com/logo.png',
+            },
+            externalUrl: 'https://news.example.com/about-us',
+            altText: 'Логотип видання',
+            status: VisibilityStatus.Draft,
+            priority: 1,
+            localizations: [],
+        },
+    ],
+    totalItemsCount: 1,
+};
+
 describe('FeedbackPageAdmin', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -284,6 +334,9 @@ describe('FeedbackPageAdmin', () => {
         mockFeedbackApi.reorderFeedback.mockResolvedValue();
         mockFeedbackApi.deleteFeedback.mockResolvedValue();
         mockFeedbackApi.createVideoReview.mockResolvedValue(mockVideosData.items[0]);
+        mockFeedbackApi.fetchMediaCoverage.mockResolvedValue(mockMediaCoverageData as any);
+        mockFeedbackApi.createMediaCoverage.mockResolvedValue(mockMediaCoverageData.items[0] as any);
+        mockFeedbackApi.updateMediaCoverage.mockResolvedValue(mockMediaCoverageData.items[0] as any);
         mockImageApi.getUpdateImageId.mockResolvedValue({ finalImageId: 15, imageIdToDelete: null } as any);
     });
 
@@ -335,6 +388,80 @@ describe('FeedbackPageAdmin', () => {
         expect(videoLink).toHaveAttribute('href', mockVideosData.items[0].link);
         expect(videoLink).toHaveAttribute('target', '_blank');
         expect(videoLink).toHaveAttribute('rel', 'noreferrer');
+    });
+
+    const openMediaCoverageTab = async () => {
+        render(<FeedbackPageAdmin />);
+
+        await waitFor(() => {
+            expect(screen.getByText('Історія 1')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByText(FEEDBACK_TEXT.TABS.MEDIA_COVERAGE));
+        await waitFor(() => {
+            expect(screen.getByText('Логотип видання')).toBeInTheDocument();
+        });
+    };
+
+    it('should fetch and render media coverage items on the media coverage tab', async () => {
+        await openMediaCoverageTab();
+
+        expect(mockFeedbackApi.fetchMediaCoverage).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('toolbar-placeholder')).toHaveTextContent(
+            FEEDBACK_TEXT.PLACEHOLDER.SEARCH_MEDIA_COVERAGE,
+        );
+
+        const link = screen.getByRole('link', { name: mockMediaCoverageData.items[0].externalUrl });
+        expect(link).toHaveAttribute('href', mockMediaCoverageData.items[0].externalUrl);
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(screen.getByRole('img', { name: 'Логотип видання' })).toHaveAttribute(
+            'src',
+            'https://cdn.example.com/logo.png',
+        );
+        expect(screen.getByText(COMMON_TEXT_ADMIN.STATUS.DRAFT)).toBeInTheDocument();
+    });
+
+    it('creates a media coverage item as a draft after uploading its image', async () => {
+        await openMediaCoverageTab();
+
+        fireEvent.click(screen.getByTestId('toolbar-add-button'));
+        expect(screen.getByText(FEEDBACK_TEXT.ADD_MEDIA_COVERAGE_MODAL.TITLE)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTestId('add-media-coverage-submit'));
+
+        await waitFor(() => {
+            expect(mockFeedbackApi.createMediaCoverage).toHaveBeenCalledWith(mockAdminClient, {
+                imageId: 15,
+                externalUrl: 'https://news.example.com/article',
+                altText: 'News logo',
+                status: VisibilityStatus.Draft,
+            });
+        });
+        expect(mockImageApi.getUpdateImageId).toHaveBeenCalledWith(
+            mockAdminClient,
+            expect.objectContaining({ base64: 'abc' }),
+            null,
+        );
+        expect(mockAddToast).toHaveBeenCalledWith(FEEDBACK_TEXT.MESSAGE.SUCCESS_SAVE_DRAFT, ToastType.Success);
+    });
+
+    it('updates a media coverage item and keeps its current image id', async () => {
+        await openMediaCoverageTab();
+
+        fireEvent.click(screen.getByRole('button', { name: FEEDBACK_TEXT.ACTIONS.EDIT }));
+        expect(screen.getByText(FEEDBACK_TEXT.EDIT_MEDIA_COVERAGE_MODAL.TITLE)).toBeInTheDocument();
+
+        mockImageApi.getUpdateImageId.mockResolvedValueOnce({ finalImageId: 7, imageIdToDelete: null } as any);
+        fireEvent.click(screen.getByTestId('add-media-coverage-submit'));
+
+        await waitFor(() => {
+            expect(mockFeedbackApi.updateMediaCoverage).toHaveBeenCalledWith(
+                mockAdminClient,
+                30,
+                expect.objectContaining({ imageId: 7, altText: 'News logo' }),
+            );
+        });
+        expect(mockImageApi.getUpdateImageId).toHaveBeenCalledWith(mockAdminClient, expect.anything(), 7);
     });
 
     it('should open AddFeedbackHistoryModal when Add button in toolbar is clicked in History tab', async () => {
@@ -845,6 +972,12 @@ describe('FeedbackPageAdmin', () => {
             }),
         ).toBe(false);
         expect(isFeedbackReview(null as any)).toBe(false);
+    });
+
+    it('isMediaCoverageItem correctly identifies valid and invalid items', () => {
+        expect(isMediaCoverageItem(mockMediaCoverageData.items[0] as any)).toBe(true);
+        expect(isMediaCoverageItem(mockVideosData.items[0])).toBe(false);
+        expect(isMediaCoverageItem(null as any)).toBe(false);
     });
 
     it('isFeedbackVideo correctly identifies valid and invalid items', () => {

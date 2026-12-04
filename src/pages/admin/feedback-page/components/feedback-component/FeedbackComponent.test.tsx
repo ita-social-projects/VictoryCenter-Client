@@ -6,7 +6,8 @@ import {
 } from '@/pages/admin/feedback-page/components/feedback-component/FeedbackComponent';
 import { FEEDBACK_REVIEW_VALIDATION, FEEDBACK_TEXT } from '@/const/admin/feedback';
 import { VisibilityStatus } from '@/types/admin/common';
-import { FeedbackHistoryDto, FeedbackReviewDto, FeedbackVideoDto } from '@/types/admin/feedback';
+import { FeedbackHistoryDto, FeedbackReviewDto, FeedbackVideoDto, MediaCoverageItemDto } from '@/types/admin/feedback';
+import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { TranslationStatus } from '@/types/common/language';
 import badgeStyles from '@/components/admin/localization-statuses/LocalizationStatuses.module.scss';
 
@@ -43,6 +44,22 @@ const mockVideoItem: FeedbackVideoDto = {
     status: VisibilityStatus.Published,
     priority: 2,
     localizations: [],
+};
+
+const mockMediaCoverageItem: MediaCoverageItemDto = {
+    id: 4,
+    image: { id: 11, url: 'https://example.com/logo.png', mimeType: 'image/png' },
+    externalUrl: 'https://news.example.com/article',
+    altText: 'Логотип видання',
+    status: VisibilityStatus.Draft,
+    priority: 3,
+    localizations: [
+        {
+            altText: 'Outlet logo',
+            language: { id: 2, code: 'en' },
+            translationStatus: TranslationStatus.Relevant,
+        },
+    ],
 };
 
 describe('FeedbackComponent', () => {
@@ -92,6 +109,34 @@ describe('FeedbackComponent', () => {
         expect(name.parentElement).toHaveClass('feedback-truncate');
         expect(screen.getByTitle(text)).toHaveTextContent(text);
         expect(screen.getByTitle(text).parentElement).not.toHaveClass('feedback-truncate');
+    });
+
+    it('renders a media coverage item with its image, alt text, external link and status', () => {
+        renderComponent({ item: mockMediaCoverageItem, showPhoto: true });
+
+        expect(screen.getByText('Логотип видання')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Логотип видання' })).toHaveAttribute(
+            'src',
+            'https://example.com/logo.png',
+        );
+
+        const link = screen.getByRole('link', { name: mockMediaCoverageItem.externalUrl });
+        expect(link).toHaveAttribute('href', mockMediaCoverageItem.externalUrl);
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noreferrer');
+        expect(screen.getByText(COMMON_TEXT_ADMIN.STATUS.DRAFT)).toBeInTheDocument();
+    });
+
+    it('shows the translated alt text for a media coverage item when English is selected', () => {
+        renderComponent({ item: mockMediaCoverageItem, language: english });
+
+        expect(screen.getByText('Outlet logo')).toBeInTheDocument();
+    });
+
+    it('does not show a publication status for non media coverage items', () => {
+        renderComponent({ item: mockVideoItem });
+
+        expect(screen.queryByText(COMMON_TEXT_ADMIN.STATUS.PUBLISHED)).not.toBeInTheDocument();
     });
 
     it('renders video item title and a clickable link that opens in a new tab', () => {

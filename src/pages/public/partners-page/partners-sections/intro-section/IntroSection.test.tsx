@@ -68,6 +68,29 @@ describe('IntroSection', () => {
             expect(image).toHaveAttribute('src', 'fallback-background-image.png');
         });
 
+        it('should render safe links in the title and strip unsafe ones', () => {
+            render(
+                <IntroSection
+                    banner={{
+                        ...mockBanner,
+                        title:
+                            // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
+                            '<strong>Our</strong> <a href="https://example.com" class="x">partners</a> <a href="javascript:alert(1)">here</a>',
+                    }}
+                />,
+            );
+
+            const title = screen.getByRole('heading', { level: 1 });
+            expect(title).toHaveTextContent('Our partners here');
+
+            const link = screen.getByRole('link', { name: 'partners' });
+            expect(link).toHaveAttribute('href', 'https://example.com');
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+            expect(link).not.toHaveAttribute('class');
+            expect(screen.getAllByRole('link')).toHaveLength(1);
+        });
+
         it('should render nothing when banner is null', () => {
             const { container } = render(<IntroSection banner={null} />);
 

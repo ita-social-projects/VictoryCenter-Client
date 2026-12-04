@@ -1,4 +1,5 @@
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
+import { LinkNode } from '@lexical/link';
 import { $getRoot, $insertNodes, createEditor } from 'lexical';
 import { registerSpaceNormalization } from '@/components/admin/rich-text-input/plugins/SpaceNormalizationPlugin';
 import { sanitizeHtml } from '@/components/admin/rich-text-input/plugins/htmlSanitizer';
@@ -7,6 +8,7 @@ import { normalizeHtml, normalizeRichTextHtmlForComparison } from './normalize-h
 // Loads stored HTML the way RichTextInput does and returns what OnChangePlugin would emit.
 const getEditorHtml = (html: string): string => {
     const editor = createEditor({
+        nodes: [LinkNode],
         onError: (error) => {
             throw error;
         },
@@ -135,6 +137,13 @@ describe('normalizeHtml', () => {
         ['a leading empty paragraph', '<p></p><p>&nbsp;B</p>'],
         ['indented HTML source', '<p>\n  <strong>A</strong>\n</p>\n<p>\n  B <em>C</em>\n</p>'],
         ['a source newline between formatted words', '<p><strong>A</strong>\n<em>B</em></p>'],
+        ['a space between adjacent links', '<p><a href="https://a.com">x</a> <a href="https://b.com">y</a></p>'],
+        ['a double space from text into a link', '<p>word <a href="https://a.com">&nbsp;link</a></p>'],
+        ['a double space from a link into text', '<p><a href="https://a.com">link </a>&nbsp;word</p>'],
+        ['a double space between links', '<p><a href="https://a.com">a </a><a href="https://b.com">&nbsp;b</a></p>'],
+        ['a link at the start of the field', '<p><a href="https://a.com">&nbsp;link</a> text</p>'],
+        ['a link that only wraps a space', '<p>A<a href="https://a.com">&nbsp;</a>B</p>'],
+        ['a leading space in a link after a line break', '<p>A<br><a href="https://a.com">&nbsp;B</a></p>'],
     ])('matches what the editor makes of %s when collapsing spaces', (_, stored) => {
         expect(normalizeRichTextHtmlForComparison(stored, { collapseSpaces: true })).toBe(
             normalizeRichTextHtmlForComparison(getEditorHtml(stored), { collapseSpaces: true }),
@@ -181,8 +190,47 @@ describe('normalizeHtml', () => {
         );
     });
 
+    it.each([false, true])('keeps the space between adjacent links (collapseSpaces: %s)', (collapseSpaces) => {
+        const withSpace = '<p><a href="https://a.com">x</a> <a href="https://b.com">y</a></p>';
+
+        expect(normalizeRichTextHtmlForComparison(withSpace, { collapseSpaces })).toBe(withSpace);
+    });
+
+    it('collapses a double space across a link boundary', () => {
+        expect(
+            normalizeRichTextHtmlForComparison('<p>word <a href="https://a.com">&nbsp;link</a></p>', {
+                collapseSpaces: true,
+            }),
+        ).toBe('<p>word <a href="https://a.com">link</a></p>');
+    });
+
+    it('keeps the whitespace around a link in formatted HTML source', () => {
+        expect(normalizeRichTextHtmlForComparison('<p>\n  Go <a href="https://a.com">here</a>\n  now\n</p>')).toBe(
+            '<p>Go <a href="https://a.com">here</a> now</p>',
+        );
+    });
+
+    it('ignores the target and rel that the editor always sets on links', () => {
+        expect(
+            normalizeRichTextHtmlForComparison(
+                '<p><a href="https://a.com" target="_blank" rel="noopener noreferrer">x</a></p>',
+            ),
+        ).toBe(normalizeRichTextHtmlForComparison('<p><a href="https://a.com">x</a></p>'));
+    });
+
+    it('keeps different link addresses distinct', () => {
+        expect(normalizeRichTextHtmlForComparison('<p><a href="https://a.com">x</a></p>')).not.toBe(
+            normalizeRichTextHtmlForComparison('<p><a href="https://b.com">x</a></p>'),
+        );
+    });
+
+    it('replaces a blank link with its text', () => {
+        expect(normalizeRichTextHtmlForComparison('<p>A<a href="https://a.com"> </a>B</p>')).toBe('<p>A B</p>');
+    });
+
     it('ignores whitespace between paragraphs for rich text comparison', () => {
         expect(normalizeRichTextHtmlForComparison('<p>A</p>\n  <p>B</p>')).toBe('<p>A</p><p>B</p>');
+        expect(normalizeRichTextHtmlForComparison('<p>A</p> <p>B</p>')).toBe('<p>A</p><p>B</p>');
     });
 
     it('collapses whitespace from formatted HTML source for rich text comparison', () => {
@@ -202,5 +250,29 @@ describe('normalizeHtml', () => {
         expect(normalizeRichTextHtmlForComparison('<p><strong>Text</strong></p>')).not.toBe(
             normalizeRichTextHtmlForComparison('<p><em>Text</em></p>'),
         );
+    });
+
+    it('ignores trailing whitespace in paragraphs by default', () => {
+        expect(normalizeRichTextHtmlForComparison('<p>abc </p>')).toBe(
+            normalizeRichTextHtmlForComparison('<p>abc</p>'),
+        );
+        expect(normalizeRichTextHtmlForComparison('<p><strong>abc </strong></p>')).toBe('<p><strong>abc</strong></p>');
+    });
+
+    describe('with keepTrailingWhitespace', () => {
+        const normalize = (html: string) => normalizeRichTextHtmlForComparison(html, { keepTrailingWhitespace: true });
+
+        it('keeps trailing whitespace in paragraphs and formatting', () => {
+            expect(normalize('<p>abc </p>')).toBe('<p>abc </p>');
+            expect(normalize('<p>abc </p>')).not.toBe(normalize('<p>abc</p>'));
+            expect(normalize('<p><strong>abc </strong></p>')).toBe('<p><strong>abc </strong></p>');
+            expect(normalize('abc ')).toBe('<p>abc </p>');
+        });
+
+        it('still applies the other comparison rules', () => {
+            expect(normalize('<p class="x">A</p>\n  <p>B</p>')).toBe('<p>A</p><p>B</p>');
+            expect(normalize('<p><br></p>')).toBe('');
+            expect(normalize('')).toBe('');
+        });
     });
 });

@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { InitialValuePlugin } from './InitialValuePlugin';
+import { ALLOW_LINKS_BY_DEFAULT } from '@/utils/functions/rich-text-policy/rich-text-policy';
+import { InitialValuePlugin, InitialValuePluginProps } from './InitialValuePlugin';
 
 const mockUpdate = jest.fn();
 const mockGetEditorState = jest.fn();
@@ -31,15 +32,62 @@ jest.mock('@lexical/html', () => ({
 }));
 
 jest.mock('./htmlSanitizer', () => ({
-    sanitizeHtml: (html: string) => mockSanitizeHtml(html),
+    sanitizeHtml: (html: string, options?: { allowLinks?: boolean }) => mockSanitizeHtml(html, options),
 }));
+
+type PluginProps = Partial<Omit<InitialValuePluginProps, 'value'>>;
+
+const EXTERNAL_VALUE_TAG = { tag: 'external-value' };
+
+/**
+ * Renders the plugin the way RichTextInput does: `lastEmittedValue` starts as the initial value.
+ * `rerenderWith(value, editorHtml)` sets what the editor currently shows, then passes the new value.
+ */
+const renderPlugin = (initialValue: string, props: PluginProps = {}) => {
+    const lastEmittedValue = props.lastEmittedValue ?? { current: initialValue };
+    const element = (value: string) => (
+        <InitialValuePlugin value={value} {...props} lastEmittedValue={lastEmittedValue} />
+    );
+    const { container, rerender } = render(element(initialValue));
+
+    const rerenderWith = (value: string, editorHtml?: string) => {
+        if (editorHtml !== undefined) mockGenerateHtmlFromNodes.mockReturnValue(editorHtml);
+        rerender(element(value));
+    };
+
+    return { container, lastEmittedValue, rerenderWith };
+};
+
+/** An external change: the editor shows `editorHtml` (the initial value by default) and the value becomes `next`. */
+const changeValue = (initial: string, next: string, editorHtml = initial, props: PluginProps = {}) => {
+    const view = renderPlugin(initial, props);
+    view.rerenderWith(next, editorHtml);
+    return view;
+};
+
+const runUpdateCallback = (call = 0) => mockUpdate.mock.calls[call][0]();
+
+const expectExternalUpdates = (times: number) => {
+    expect(mockUpdate).toHaveBeenCalledTimes(times);
+    for (let call = 1; call <= times; call++) {
+        expect(mockUpdate).toHaveBeenNthCalledWith(call, expect.any(Function), EXTERNAL_VALUE_TAG);
+    }
+};
+
+const expectNoUpdate = () => expect(mockUpdate).not.toHaveBeenCalled();
+
+/** The editor is reloaded, and the new HTML is what gets parsed. */
+const expectReloadedWith = (html: string) => {
+    expectExternalUpdates(1);
+    runUpdateCallback();
+    expect(mockParseFromString).toHaveBeenCalledWith(html, 'text/html');
+};
 
 describe('InitialValuePlugin', () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        const mockRoot = { clear: jest.fn() };
-        mockGetRoot.mockReturnValue(mockRoot);
+        mockGetRoot.mockReturnValue({ clear: jest.fn() });
         mockGenerateNodesFromDOM.mockReturnValue([{ type: 'paragraph' }]);
         mockGenerateHtmlFromNodes.mockReturnValue('<p></p>');
         mockSanitizeHtml.mockImplementation((html: string) => html);
@@ -47,9 +95,9 @@ describe('InitialValuePlugin', () => {
             read: (callback: () => any) => callback(),
         });
 
-        mockParseFromString.mockImplementation((_value: string) => {
+        mockParseFromString.mockImplementation((value: string) => {
             const parsedDocument = window.document.implementation.createHTMLDocument('');
-            parsedDocument.body.innerHTML = _value;
+            parsedDocument.body.innerHTML = value;
             return parsedDocument;
         });
 
@@ -58,123 +106,177 @@ describe('InitialValuePlugin', () => {
         })) as any;
     });
 
-    it('renders without crashing', () => {
-        const { container } = render(<InitialValuePlugin value="" />);
-        expect(container).toBeEmptyDOMElement();
+    describe('initial render', () => {
+        it('renders without crashing', () => {
+            const { container } = renderPlugin('');
+
+            expect(container).toBeEmptyDOMElement();
+        });
+
+        it.each([
+            ['content', '<p>Initial content</p>'],
+            ['an empty value', ''],
+        ])('does not call editor.update on initial render with %s', (_, value) => {
+            renderPlugin(value);
+
+            expectNoUpdate();
+        });
     });
 
-    it('does not call editor.update on initial render', () => {
-        render(<InitialValuePlugin value="<p>Initial content</p>" />);
-        expect(mockUpdate).not.toHaveBeenCalled();
+    describe('external value changes', () => {
+        it('updates the editor with the external-value tag when the value changes to different content', () => {
+            changeValue('<p>First</p>', '<p>Second</p>');
+
+            expectExternalUpdates(1);
+        });
+
+        it('updates the editor for consecutive external value changes', () => {
+            const { rerenderWith } = renderPlugin('<p>First</p>');
+
+            rerenderWith('<p>Second</p>', '<p>First</p>');
+            rerenderWith('<p>Third</p>', '<p>Second</p>');
+
+            expectExternalUpdates(2);
+        });
+
+        it('resets the editor to the new value', () => {
+            changeValue('<p>Original</p>', '<p>Updated externally</p>');
+            expectExternalUpdates(1);
+
+            runUpdateCallback();
+
+            expect(mockGetRoot).toHaveBeenCalled();
+            expect(mockInsertNodes).toHaveBeenCalled();
+        });
+
+        it('parses a fallback paragraph when the sanitized next HTML is empty', () => {
+            mockSanitizeHtml.mockImplementation((html: string) => (html.includes('<script>') ? '' : html));
+
+            changeValue('<p>Original</p>', '<script>alert(1)</script>');
+
+            expectReloadedWith('<p></p>');
+        });
     });
 
-    it('updates editor with external-value tag when value prop changes to different content', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>First</p>" />);
+    describe('no reload when nothing changed', () => {
+        it('does not update when the value remains the same', () => {
+            const { rerenderWith } = renderPlugin('<p>Same content</p>');
 
-        expect(mockUpdate).not.toHaveBeenCalled();
+            rerenderWith('<p>Same content</p>');
 
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>First</p>');
+            expectNoUpdate();
+        });
 
-        rerender(<InitialValuePlugin value="<p>Second</p>" />);
+        it('does not update when the sanitized current and next HTML are the same', () => {
+            mockSanitizeHtml.mockImplementation((html: string) =>
+                html.replace(' class="current"', '').replace(' data-editor="true"', ''),
+            );
 
-        expect(mockUpdate).toHaveBeenCalledTimes(1);
-        // Verify the tag is passed correctly
-        expect(mockUpdate).toHaveBeenCalledWith(expect.any(Function), { tag: 'external-value' });
+            changeValue('<p>Content</p>', '<p data-editor="true">Content</p>', '<p class="current">Content</p>');
+
+            expectNoUpdate();
+        });
+
+        it.each([
+            ['whitespace between blocks', '<p>First</p> <p>Second</p>', '<p>First</p><p>Second</p>'],
+            ['formatting newlines between blocks', '<p>First</p><p>Second</p>', '<p>First</p>\n    <p>Second</p>\n'],
+        ])('ignores %s when comparing', (_, editorHtml, nextValue) => {
+            changeValue('<p>First</p><p>Second</p>', nextValue, editorHtml);
+
+            expectNoUpdate();
+        });
+
+        it('does not reload the editor when the value is the trailing space the editor already shows', () => {
+            changeValue('<p>abc</p>', '<p>abc </p>', '<p>abc </p>');
+
+            expectNoUpdate();
+        });
+
+        it.each([
+            ['links', '<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>'],
+            ['bold and italic text', '<p><strong>A</strong> <em>B</em></p>'],
+        ])('does not reload the editor when the space between adjacent %s is unchanged', (_, html) => {
+            changeValue('<p>Other</p>', html, html);
+
+            expectNoUpdate();
+        });
     });
 
-    it('updates editor for consecutive external value changes with correct tag', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>First</p>" />);
+    describe('whitespace is meaningful', () => {
+        it.each([
+            [
+                'links',
+                '<p><a href="https://a.com">A</a><a href="https://b.com">B</a></p>',
+                '<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>',
+            ],
+            ['bold and italic text', '<p><strong>A</strong><em>B</em></p>', '<p><strong>A</strong> <em>B</em></p>'],
+        ])('keeps the space between adjacent %s when comparing and loading', (_, currentHtml, nextHtml) => {
+            changeValue(currentHtml, nextHtml);
 
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>First</p>');
-        rerender(<InitialValuePlugin value="<p>Second</p>" />);
+            expectReloadedWith(nextHtml);
+        });
 
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>Second</p>');
-        rerender(<InitialValuePlugin value="<p>Third</p>" />);
+        it.each([
+            ['a paragraph', '<p>abc </p>', '<p>abc</p>'],
+            ['formatted text', '<p><strong>abc </strong></p>', '<p><strong>abc</strong></p>'],
+            ['the field', '<p>abc</p><p>def </p>', '<p>abc</p><p>def</p>'],
+        ])('reloads the editor when only the trailing space of %s differs', (_, currentHtml, nextHtml) => {
+            changeValue(currentHtml, nextHtml);
 
-        expect(mockUpdate).toHaveBeenCalledTimes(2);
-        expect(mockUpdate).toHaveBeenNthCalledWith(1, expect.any(Function), { tag: 'external-value' });
-        expect(mockUpdate).toHaveBeenNthCalledWith(2, expect.any(Function), { tag: 'external-value' });
+            expectReloadedWith(nextHtml);
+        });
     });
 
-    it('does not update when value remains the same', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>Same content</p>" />);
+    describe('allowLinks', () => {
+        const getSanitizeOptions = () => mockSanitizeHtml.mock.calls.map(([, options]) => options);
 
-        rerender(<InitialValuePlugin value="<p>Same content</p>" />);
+        it('sanitizes the current and the next HTML with the default policy', () => {
+            changeValue('<p>First</p>', '<p>Second</p>');
 
-        expect(mockUpdate).not.toHaveBeenCalled();
+            expect(getSanitizeOptions().length).toBeGreaterThan(0);
+            getSanitizeOptions().forEach((options) => expect(options).toEqual({ allowLinks: ALLOW_LINKS_BY_DEFAULT }));
+        });
+
+        it.each([true, false])('passes allowLinks=%s to every sanitizing call', (allowLinks) => {
+            changeValue('<p>First</p>', '<p>Second</p>', '<p>First</p>', { allowLinks });
+
+            expect(getSanitizeOptions().length).toBeGreaterThan(0);
+            getSanitizeOptions().forEach((options) => expect(options).toEqual({ allowLinks }));
+        });
     });
 
-    it('does not call editor.update on empty initial value', () => {
-        render(<InitialValuePlugin value="" />);
-        expect(mockUpdate).not.toHaveBeenCalled();
-    });
+    describe('lastEmittedValue', () => {
+        it('skips generating, sanitizing and updating when the value is what the editor itself emitted', () => {
+            const { lastEmittedValue, rerenderWith } = renderPlugin('<p>a</p>');
 
-    it('resets to new value after external change with correct tag', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>Original</p>" />);
+            lastEmittedValue.current = '<p>ab</p>';
+            rerenderWith('<p>ab</p>');
 
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>Original</p>');
+            expect(mockGenerateHtmlFromNodes).not.toHaveBeenCalled();
+            expect(mockSanitizeHtml).not.toHaveBeenCalled();
+            expectNoUpdate();
+        });
 
-        rerender(<InitialValuePlugin value="<p>Updated externally</p>" />);
+        it('still reloads the editor when the value differs from what the editor emitted', () => {
+            const { lastEmittedValue, rerenderWith } = renderPlugin('<p>a</p>');
 
-        expect(mockUpdate).toHaveBeenCalledTimes(1);
-        expect(mockUpdate).toHaveBeenCalledWith(expect.any(Function), { tag: 'external-value' });
+            lastEmittedValue.current = '<p>ab</p>';
+            rerenderWith('<p>reset</p>', '<p>ab</p>');
 
-        const updateCallback = mockUpdate.mock.calls[0][0];
-        updateCallback();
+            expectReloadedWith('<p>reset</p>');
+        });
 
-        expect(mockGetRoot).toHaveBeenCalled();
-        expect(mockInsertNodes).toHaveBeenCalled();
-    });
+        it('reloads on a later external reset to the value from before the typing', () => {
+            const { lastEmittedValue, rerenderWith } = renderPlugin('<p>a</p>');
 
-    it('does not update editor when value changes but HTML content is the same', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>Content</p>" />);
+            lastEmittedValue.current = '<p>ab</p>';
+            rerenderWith('<p>ab</p>');
+            expectNoUpdate();
 
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>Content</p>');
+            // A form reset puts the old value back while the editor shows the typed one.
+            rerenderWith('<p>a</p>', '<p>ab</p>');
 
-        rerender(<InitialValuePlugin value="<p>Content</p>" />);
-
-        expect(mockUpdate).not.toHaveBeenCalled();
-    });
-
-    it('does not update editor when sanitized current and next HTML are the same', () => {
-        mockSanitizeHtml.mockImplementation((html: string) =>
-            html.replace(' class="current"', '').replace(' data-editor="true"', ''),
-        );
-
-        const { rerender } = render(<InitialValuePlugin value="<p>Content</p>" />);
-
-        mockGenerateHtmlFromNodes.mockReturnValue('<p class="current">Content</p>');
-
-        rerender(<InitialValuePlugin value='<p data-editor="true">Content</p>' />);
-
-        expect(mockUpdate).not.toHaveBeenCalled();
-    });
-
-    it('parses a fallback paragraph when sanitized next HTML is empty with correct tag', () => {
-        mockSanitizeHtml.mockImplementation((html: string) => (html.includes('<script>') ? '' : html));
-
-        const { rerender } = render(<InitialValuePlugin value="<p>Original</p>" />);
-
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>Original</p>');
-
-        rerender(<InitialValuePlugin value="<script>alert(1)</script>" />);
-
-        expect(mockUpdate).toHaveBeenCalledTimes(1);
-        expect(mockUpdate).toHaveBeenCalledWith(expect.any(Function), { tag: 'external-value' });
-
-        const updateCallback = mockUpdate.mock.calls[0][0];
-        updateCallback();
-
-        expect(mockParseFromString).toHaveBeenCalledWith('<p></p>', 'text/html');
-    });
-
-    it('handles whitespace differences in HTML comparison', () => {
-        const { rerender } = render(<InitialValuePlugin value="<p>First</p><p>Second</p>" />);
-
-        mockGenerateHtmlFromNodes.mockReturnValue('<p>First</p> <p>Second</p>');
-
-        rerender(<InitialValuePlugin value="<p>First</p><p>Second</p>" />);
-
-        expect(mockUpdate).not.toHaveBeenCalled();
+            expectReloadedWith('<p>a</p>');
+        });
     });
 });

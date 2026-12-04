@@ -1,4 +1,6 @@
 import { endsWithSpace, normalizeSpaces } from '@/utils/functions/normalize-spaces/normalize-spaces';
+import { parseHtmlInert } from '@/utils/functions/parse-html/parse-html';
+import { INLINE_NODE_NAMES, INLINE_SELECTOR } from '@/utils/functions/rich-text-policy/rich-text-policy';
 
 const trimTrailingWhitespace = (container: Node): void => {
     let child = container.lastChild;
@@ -31,6 +33,12 @@ const removeEditorArtifacts = (container: HTMLElement): void => {
         el.removeAttribute('style');
     });
 
+    // The editor's sanitizer always sets these on links, so they never distinguish two values.
+    container.querySelectorAll('a').forEach((anchor) => {
+        anchor.removeAttribute('target');
+        anchor.removeAttribute('rel');
+    });
+
     container.querySelectorAll('b > strong').forEach((strong) => {
         const bTag = strong.parentElement;
         if (bTag?.tagName === 'B') {
@@ -57,8 +65,7 @@ const removeEditorArtifacts = (container: HTMLElement): void => {
 export const normalizeHtml = (html: string): string => {
     if (!html) return '';
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    const tempDiv = parseHtmlInert(html);
 
     const paragraphs = tempDiv.querySelectorAll('p');
 
@@ -71,15 +78,14 @@ export const normalizeHtml = (html: string): string => {
     return tempDiv.innerHTML;
 };
 
-const INLINE_FORMATS = new Set(['STRONG', 'EM', 'B', 'I']);
-
-const isTextRunBoundary = (node: Node) => !INLINE_FORMATS.has(node.nodeName);
+// Links are inline like formatting: spaces collapse across them, as in SpaceNormalizationPlugin.
+const isTextRunBoundary = (node: Node) => !INLINE_NODE_NAMES.has(node.nodeName);
 
 const isBlank = (node: Node) => !(node.textContent ?? '').trim();
 
 // Mirrors removeEmptyTags in the editor's sanitizer.
 const removeBlankElements = (container: HTMLElement): void => {
-    container.querySelectorAll('strong, em, b, i').forEach((el) => {
+    container.querySelectorAll(INLINE_SELECTOR).forEach((el) => {
         if (isBlank(el)) el.replaceWith(document.createTextNode(el.textContent ?? ''));
     });
 
@@ -130,7 +136,7 @@ const removeWhitespaceBetweenBlocks = (container: HTMLElement): void => {
         const { previousSibling, nextSibling, parentNode } = node;
         if (
             isBlank(node) &&
-            !INLINE_FORMATS.has(parentNode?.nodeName ?? '') &&
+            !INLINE_NODE_NAMES.has(parentNode?.nodeName ?? '') &&
             (!previousSibling || isBlockElement(previousSibling)) &&
             (!nextSibling || isBlockElement(nextSibling))
         ) {
@@ -190,18 +196,22 @@ const applyEditorSpaceRules = (container: HTMLElement): void => {
 
 export interface RichTextComparisonOptions {
     collapseSpaces?: boolean;
+    /**
+     * Keeps the whitespace at the end of paragraphs, so that "abc " and "abc" differ.
+     * For syncing the editor with its value; dirty checks ignore that whitespace.
+     */
+    keepTrailingWhitespace?: boolean;
 }
 
 export const normalizeRichTextHtmlForComparison = (
     html: string,
-    { collapseSpaces = false }: RichTextComparisonOptions = {},
+    { collapseSpaces = false, keepTrailingWhitespace = false }: RichTextComparisonOptions = {},
 ): string => {
-    const normalizedHtml = normalizeHtml(html);
+    const normalizedHtml = keepTrailingWhitespace ? html : normalizeHtml(html);
 
     if (!normalizedHtml) return '';
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = normalizedHtml;
+    const tempDiv = parseHtmlInert(normalizedHtml);
     removeEditorArtifacts(tempDiv);
 
     if (tempDiv.children.length === 0) {

@@ -31,8 +31,11 @@ jest.mock('lexical', () => ({
     COMMAND_PRIORITY_CRITICAL: 1,
 }));
 
-jest.mock('./LinkEditorPlugin', () => ({
+jest.mock('./LexicalEditPlugin/LinkEditorPlugin', () => ({
     TOGGLE_LINK_EDITOR_COMMAND: 'TOGGLE_LINK_EDITOR_COMMAND',
+}));
+
+jest.mock('./LexicalEditPlugin/link-commands', () => ({
     $getSelectedLinkNode: (selection: unknown) => mockGetSelectedLinkNode(selection),
 }));
 

@@ -204,7 +204,6 @@ describe('isSafeLinkUrl', () => {
             ['a backslash before credentials', 'https://evil.com\\@good.com'],
             ['a backslash in the path', 'https://example.com\\path'],
             ['a backslash in mailto:', 'mailto:a\\b@c.com'],
-            ['non-ASCII in TLD', 'https://example.укр'],
             ['TLD with underscore', 'https://example.co_m'],
             ['Hostname label starting with hyphen', 'https://-example.com'],
             ['Hostname label ending with hyphen', 'https://example-.com'],

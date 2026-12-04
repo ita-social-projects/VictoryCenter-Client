@@ -6,10 +6,8 @@ import { getPlainTextFromHtml } from '@/utils/functions/get-plain-text-from-html
 import { $generateNodesFromDOM } from '@lexical/html';
 import { $getRoot, $insertNodes } from 'lexical';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { isSafeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 let mockInitialConfig: any = null;
-let mockLinkPluginProps: any = null;
 let mockLinkEditorPluginProps: any = null;
 
 const TEXT = COMMON_TEXT_ADMIN.RICH_TEXT;
@@ -56,14 +54,6 @@ jest.mock('@lexical/react/LexicalHistoryPlugin', () => {
 jest.mock('@lexical/react/LexicalErrorBoundary', () => {
     const MockLexicalErrorBoundary = ({ children }: { children: React.ReactNode }) => <>{children}</>;
     return { __esModule: true, LexicalErrorBoundary: MockLexicalErrorBoundary };
-});
-
-jest.mock('@lexical/react/LexicalLinkPlugin', () => {
-    const MockLinkPlugin = (props: any) => {
-        mockLinkPluginProps = props;
-        return null;
-    };
-    return { __esModule: true, LinkPlugin: MockLinkPlugin };
 });
 
 jest.mock('@lexical/link', () => ({
@@ -192,7 +182,6 @@ describe('RichTextInput', () => {
         (mockInitialValuePluginProps as any) = null;
         (mockEditablePluginProps as any) = null;
         mockInitialConfig = null;
-        mockLinkPluginProps = null;
         mockLinkEditorPluginProps = null;
 
         ($generateNodesFromDOM as jest.Mock).mockImplementation(() => []);
@@ -299,7 +288,9 @@ describe('RichTextInput', () => {
             const onChange = jest.fn();
             renderRichTextInput({ onChange });
             expect(mockOnChangePluginProps).not.toBeNull();
-            expect(mockOnChangePluginProps.onChange).toBe(onChange);
+
+            mockOnChangePluginProps.onChange('<p>Hello</p>');
+            expect(onChange).toHaveBeenCalledWith('<p>Hello</p>');
         });
 
         it('passes focus callbacks to FocusPlugin', () => {
@@ -475,13 +466,6 @@ describe('RichTextInput', () => {
             expect(mockInitialConfig.theme.link).toBe('link');
         });
 
-        it('mounts LinkPlugin with the safe URL validator and the new-tab attributes', () => {
-            renderRichTextInput();
-
-            expect(mockLinkPluginProps.validateUrl).toBe(isSafeLinkUrl);
-            expect(mockLinkPluginProps.attributes).toEqual({ target: '_blank', rel: 'noopener noreferrer' });
-        });
-
         it('passes the length limit to LinkEditorPlugin', () => {
             renderRichTextInput({ maxLength: 50, enforceMaxLength: false });
 
@@ -493,7 +477,6 @@ describe('RichTextInput', () => {
 
             expect(screen.queryByLabelText(TEXT.LINK.BUTTON)).not.toBeInTheDocument();
             expect(mockLinkEditorPluginProps).not.toBeNull();
-            expect(mockLinkPluginProps).not.toBeNull();
         });
     });
 

@@ -35,7 +35,7 @@ describe('sanitizeHtml', () => {
             );
         });
 
-        it('unwraps spans, including styled ones once their style is stripped', () => {
+        it('removes spans, including styled ones', () => {
             expect(sanitizeHtml('<p><span style="white-space: pre-wrap;">A</span> <span>B</span></p>')).toBe(
                 '<p>A B</p>',
             );
@@ -69,16 +69,15 @@ describe('sanitizeHtml', () => {
             );
         });
 
-        it.each(['mailto:info@example.com', 'tel:+380671234567'])('keeps a %s link', (href) => {
-            expect(sanitizeHtml(`<p><a href="${href}">Contact</a></p>`)).toBe(
-                `<p><a href="${href}" ${SAFE_LINK_ATTRS}>Contact</a></p>`,
-            );
+        it.each(['mailto:info@example.com', 'tel:+380671234567'])('keeps a %s link without target/rel', (href) => {
+            expect(sanitizeHtml(`<p><a href="${href}">Contact</a></p>`)).toBe(`<p><a href="${href}">Contact</a></p>`);
         });
 
-        it('replaces existing target and rel and strips other attributes', () => {
+        it('replaces existing target and rel and strips other attributes for http links', () => {
             expect(
                 sanitizeHtml(
                     '<p><a href="https://example.com" target="_self" rel="opener" title="T" onclick="alert(1)" id="x">A</a></p>',
+                    { allowLinks: true },
                 ),
             ).toBe(`<p><a href="https://example.com" ${SAFE_LINK_ATTRS}>A</a></p>`);
         });
@@ -91,17 +90,20 @@ describe('sanitizeHtml', () => {
             ['hash', '#section'],
             ['localhost', 'http://localhost'],
         ])('strips a %s link and keeps its text', (_, href) => {
-            expect(sanitizeHtml(`<p>Go <a href="${href}">here</a></p>`)).toBe('<p>Go here</p>');
+            expect(sanitizeHtml(`<p>Go <a href="${href}">here</a></p>`, { allowLinks: true })).toBe('<p>Go here</p>');
         });
 
         it('replaces a blank link with its text', () => {
-            expect(sanitizeHtml('<p>A<a href="https://example.com"> </a>B</p>')).toBe('<p>A B</p>');
+            expect(sanitizeHtml('<p>A<a href="https://example.com"> </a>B</p>', { allowLinks: true })).toBe(
+                '<p>A B</p>',
+            );
         });
 
         it('keeps formatting inside a link and a link inside formatting', () => {
             expect(
                 sanitizeHtml(
                     '<p><a href="https://a.com"><strong>A</strong></a> <em><a href="https://b.com">B</a></em></p>',
+                    { allowLinks: true },
                 ),
             ).toBe(
                 `<p><a href="https://a.com" ${SAFE_LINK_ATTRS}><strong>A</strong></a> <em><a href="https://b.com" ${SAFE_LINK_ATTRS}>B</a></em></p>`,
@@ -109,7 +111,11 @@ describe('sanitizeHtml', () => {
         });
 
         it('keeps the space between adjacent links', () => {
-            expect(sanitizeHtml('<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>')).toBe(
+            expect(
+                sanitizeHtml('<p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p>', {
+                    allowLinks: true,
+                }),
+            ).toBe(
                 `<p><a href="https://a.com" ${SAFE_LINK_ATTRS}>A</a> <a href="https://b.com" ${SAFE_LINK_ATTRS}>B</a></p>`,
             );
         });
@@ -138,7 +144,9 @@ describe('sanitizeHtml', () => {
             const exported = editor.getEditorState().read(() => $generateHtmlFromNodes(editor));
 
             expect(exported).toContain('<span style="white-space: pre-wrap;">text</span></a>');
-            expect(sanitizeHtml(exported)).toBe(`<p>Go <a href="https://example.com" ${SAFE_LINK_ATTRS}>text</a></p>`);
+            expect(sanitizeHtml(exported, { allowLinks: true })).toBe(
+                `<p>Go <a href="https://example.com" ${SAFE_LINK_ATTRS}>text</a></p>`,
+            );
         });
     });
 });

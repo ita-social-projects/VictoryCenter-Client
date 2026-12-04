@@ -97,12 +97,12 @@ describe('registerPaste', () => {
         ).toBe(true);
     });
 
-    it('keeps an empty pasted paragraph as an empty line', () => {
+    it('drops an empty pasted paragraph during sanitization', () => {
         const editor = createTestEditor('');
 
         paste(editor, createPasteEvent({ 'text/html': '<p>a</p><p></p><p>b</p>', 'text/plain': 'a\n\nb' }));
 
-        expect(read(editor, $getRichTextContent)).toBe('a\n\nb');
+        expect(read(editor, $getRichTextContent)).toBe('a\nb');
     });
 
     it('pastes the plain text when the HTML is the same text', () => {
@@ -161,8 +161,6 @@ describe('registerPaste with links', () => {
         ['an upper-case scheme', 'HTTPS://Example.com', 'HTTPS://Example.com'],
         ['a www. host', 'www.example.com/page', 'https://www.example.com/page'],
         ['a URL with surrounding whitespace', '  https://example.com \n', 'https://example.com'],
-        ['a mailto: link', 'mailto:info@example.com', 'mailto:info@example.com'],
-        ['a tel: link', 'tel:+380671234567', 'tel:+380671234567'],
     ])('links the selected text when %s is pasted onto it', (_, pasted, url) => {
         const editor = createTestEditor('read more here', 5, 9);
         const event = createPasteEvent({ 'text/plain': pasted });
@@ -172,6 +170,20 @@ describe('registerPaste with links', () => {
         expect(event.preventDefault).toHaveBeenCalled();
         expect(read(editor, $getRichTextContent)).toBe('read more here');
         expect(getLinks(editor)).toEqual([{ url, target: '_blank', rel: 'noopener noreferrer', text: 'more' }]);
+    });
+
+    it.each([
+        ['a mailto: link', 'mailto:info@example.com'],
+        ['a tel: link', 'tel:+380671234567'],
+    ])('links the selected text without target="_blank" when %s is pasted onto it', (_, url) => {
+        const editor = createTestEditor('read more here', 5, 9);
+        const event = createPasteEvent({ 'text/plain': url });
+
+        expect(paste(editor, event)).toBe(true);
+
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(read(editor, $getRichTextContent)).toBe('read more here');
+        expect(getLinks(editor)).toEqual([expect.objectContaining({ url, target: null, text: 'more' })]);
     });
 
     it('links the selected text when the clipboard also has the URL as HTML', () => {

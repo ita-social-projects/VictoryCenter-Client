@@ -200,7 +200,12 @@ export const LinkEditorPlugin = ({ maxLength = Infinity, enforceMaxLength = true
         // Tab (or a programmatic focus) out of the field must not leave an orphan panel that keeps
         // IS_FIELD_FOCUS_HELD_COMMAND true and so holds back the blur of the form.
         const handleFocusOut = (event: FocusEvent) => {
-            if (event.relatedTarget instanceof Node && !field?.contains(event.relatedTarget)) close(false);
+            if (
+                event.relatedTarget instanceof Node &&
+                !field?.contains(event.relatedTarget) &&
+                !panelRef.current?.contains(event.relatedTarget)
+            )
+                close(false);
         };
 
         // Capture phase, so that parents that stop propagation do not keep the panel open.

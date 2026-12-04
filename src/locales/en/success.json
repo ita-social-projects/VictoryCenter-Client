@@ -1,4 +1,6 @@
 {
+    "META_TITLE": "Publications | Victory Center",
+    "META_DESCRIPTION": "Read publications, participant stories, and reviews from Victory Center.",
     "SLOGAN": {
         "FIRST_TEXT": "From",
         "SECOND_TEXT": "first",
@@ -11,7 +13,7 @@
         "TITLE": "What the participants say"
     },
     "ARTICLES": {
-        "READ_STORY": "Read the story"
+        "READ_STORY": "Read publication"
     },
     "VIDEO_SECTION": {
         "TITLE": "Video reviews"

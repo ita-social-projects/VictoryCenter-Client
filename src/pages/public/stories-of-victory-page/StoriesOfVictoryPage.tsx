@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SloganSection } from './components/slogan/SloganSection';
 import { LoadableContent } from '@/components/common/loadable-content/LoadableContent';
 import { ReviewsSection } from './components/reviews/ReviewsSection';
@@ -14,6 +15,24 @@ import {
 } from '@/types/public/stories-of-victory';
 
 export const StoriesOfVictoryPage: React.FC = () => {
+    const { t, i18n } = useTranslation('successPage');
+
+    useEffect(() => {
+        const previousTitle = document.title;
+        const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+        const previousDescription = description?.content;
+
+        document.title = t('META_TITLE');
+        if (description) description.content = t('META_DESCRIPTION');
+
+        return () => {
+            document.title = previousTitle;
+            if (description && previousDescription !== undefined) {
+                description.content = previousDescription;
+            }
+        };
+    }, [i18n.language, t]);
+
     const histories = useDataFetch<StoriesOfVictoryReviewArticle[]>({
         initialData: [],
         fetchHandler: PublicFeedbackApi.fetchHistories,

@@ -12,7 +12,7 @@ export const COMMON_TEXT_ADMIN = {
         EVENTS: 'Новини і події',
         PARTNERS: 'Партнери',
         HIPPOTHERAPY: 'Іпотерапія',
-        FEEDBACK: 'Історії успіху',
+        FEEDBACK: 'Публікації',
     },
 
     ALT: {

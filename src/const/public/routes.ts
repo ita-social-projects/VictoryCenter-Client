@@ -42,6 +42,10 @@ export const PUBLIC_ROUTES = {
         PATH: 'reports',
         FULL: '/reports',
     },
+    PUBLICATIONS: {
+        PATH: 'publications',
+        FULL: '/publications',
+    },
     STORIES_OF_VICTORIES: {
         PATH: 'stories',
         FULL: '/stories',

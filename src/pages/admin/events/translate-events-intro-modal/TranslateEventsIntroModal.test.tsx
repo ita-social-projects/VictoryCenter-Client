@@ -28,6 +28,7 @@ const introSection = {
     pageDescription: 'Events description',
     isEventsBlockTitleHidden: false,
     isPageDescriptionHidden: false,
+    isEventsSectionHidden: false,
     localizations: [],
 };
 const onSaveSuccess = jest.fn().mockResolvedValue(true);

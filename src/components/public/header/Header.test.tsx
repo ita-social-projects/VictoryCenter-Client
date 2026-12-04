@@ -7,6 +7,12 @@ import headerUk from '@/locales/uk/header.json';
 
 jest.mock('./Header.scss', () => ({}));
 
+let mockIsEventsVisible = true;
+
+jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
+    useSectionVisible: () => mockIsEventsVisible,
+}));
+
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
     ReactComponent: () => <svg data-testid="logo" />,
 }));
@@ -300,5 +306,34 @@ describe('Header', () => {
     it('renders header spacer element', () => {
         const { container } = render(<Header />, { wrapper: MemoryRouter });
         expect(container.querySelector('.header-spacer')).toBeInTheDocument();
+    });
+
+    describe('events section visibility', () => {
+        afterEach(() => {
+            mockIsEventsVisible = true;
+        });
+
+        it('shows the Events & News link in the About us dropdown when the section is visible', () => {
+            render(<Header />, { wrapper: MemoryRouter });
+
+            const aboutUsDropdown = screen
+                .getAllByTestId('dropdown-mock')
+                .find((d) => d.textContent?.includes(headerUk['ABOUT_US'])) as HTMLElement;
+
+            expect(within(aboutUsDropdown).getByRole('link', { name: headerUk['EVENTS_AND_NEWS'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL,
+            );
+        });
+
+        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
+            mockIsEventsVisible = false;
+
+            render(<Header />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByText(headerUk['EVENTS_AND_NEWS'])).not.toBeInTheDocument();
+            expect(screen.getAllByText(headerUk['TEAM']).length).toBeGreaterThan(0);
+            expect(screen.getAllByText(headerUk['PARTNERS']).length).toBeGreaterThan(0);
+        });
     });
 });

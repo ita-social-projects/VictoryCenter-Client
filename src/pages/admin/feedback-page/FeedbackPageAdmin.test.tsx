@@ -114,6 +114,14 @@ jest.mock('@/components/admin/admin-panel-toolbar/AdminPageToolbar', () => ({
     },
 }));
 
+jest.mock('@/components/admin/block-title-editor/BlockTitleEditor', () => ({
+    BlockTitleEditor: ({ blockKey, selectedLanguage, translationLanguages }: any) => (
+        <div data-testid="block-title-editor">
+            {[blockKey, selectedLanguage?.code, ...translationLanguages.map((l: any) => l.code)].join(' ')}
+        </div>
+    ),
+}));
+
 jest.mock('@/components/admin/draggable-list-item/DraggableListItem', () => ({
     DraggableListItem: ({ entity, renderEntityComponent, entities, onEntitiesReordered, idSelector }: any) => {
         idSelector?.(entity);
@@ -302,6 +310,20 @@ describe('FeedbackPageAdmin', () => {
         });
 
         expect(mockFeedbackApi.fetchHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the block title editor only on the reviews and videos tabs', async () => {
+        render(<FeedbackPageAdmin />);
+        await screen.findByText('Історія 1');
+        expect(screen.queryByTestId('block-title-editor')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText(FEEDBACK_TEXT.TABS.REVIEWS));
+        await screen.findByText('Учасник 10');
+        expect(screen.getByTestId('block-title-editor')).toHaveTextContent('publications-reviews uk en');
+
+        fireEvent.click(screen.getByText(FEEDBACK_TEXT.TABS.VIDEOS));
+        await screen.findByText('Відео 20');
+        expect(screen.getByTestId('block-title-editor')).toHaveTextContent('publications-video-reviews uk en');
     });
 
     it('should switch categories and fetch corresponding items', async () => {

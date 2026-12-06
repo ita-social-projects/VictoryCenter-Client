@@ -17,6 +17,7 @@
 .icon-btn {
     display: inline-grid;
     place-items: center;
+    border: none;
     background: transparent;
     color: var(--icon-btn-color, c.$blue-500);
     cursor: pointer;

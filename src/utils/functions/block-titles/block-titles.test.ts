@@ -38,6 +38,11 @@ describe('getBlockTitle', () => {
         expect(getBlockTitle([withoutEnglish], PUBLICATIONS_REVIEWS, 'en')).toBe(successEn.REVIEWS.TITLE);
     });
 
+    it('returns the Ukrainian title for a language without a translation or a default', () => {
+        expect(getBlockTitle([savedTitle], PUBLICATIONS_REVIEWS, 'pl')).toBe('Відгуки');
+        expect(getBlockTitle([], PUBLICATIONS_REVIEWS, 'pl')).toBe(successUk.REVIEWS.TITLE);
+    });
+
     it('does not use the saved title of another block', () => {
         expect(getBlockTitle([savedTitle], PUBLICATIONS_VIDEO_REVIEWS, 'uk')).toBe(successUk.VIDEO_SECTION.TITLE);
     });

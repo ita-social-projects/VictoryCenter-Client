@@ -16,15 +16,13 @@ $side-margin: 56px;
     overflow: visible;
     margin-left: $side-margin-mobile;
     margin-right: $side-margin-mobile;
+    padding-bottom: 120px;
 
     @media (min-width: 560px) {
         margin-left: $side-margin;
         margin-right: $side-margin;
     }
 
-    @media (min-width: 1440px) {
-        padding-bottom: 30px;
-    }
 }
 
 $review-lines-mobile: 9;

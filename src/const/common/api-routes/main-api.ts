@@ -99,6 +99,10 @@ export const API_ROUTES = {
         BASE: 'FeedbackPage',
         PUBLIC: 'FeedbackPage',
     },
+    BLOCK_TITLES: {
+        BASE: 'BlockTitles',
+        PUBLIC: 'BlockTitles/public',
+    },
     FEEDBACK_HISTORIES: {
         BASE: 'FeedbackHistories',
         PUBLISHED: 'FeedbackHistories/published',

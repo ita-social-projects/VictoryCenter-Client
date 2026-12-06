@@ -9,10 +9,6 @@ jest.mock('@/hooks/common/use-locale/useLocale', () => ({
     useLocale: () => ({ currentLanguage: mockCurrentLanguage }),
 }));
 
-jest.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
-}));
-
 jest.mock('@/assets/icons/play-video.svg', () => ({
     ReactComponent: (props: any) => <svg data-testid="play-icon" {...props} />,
 }));
@@ -37,20 +33,20 @@ describe('VideoReviewsSection', () => {
         mockCurrentLanguage = 'uk';
     });
 
-    it('renders the localized section title', () => {
-        render(<VideoReviewsSection content={[youTubeVideo]} />);
+    it('renders the title as plain text', () => {
+        render(<VideoReviewsSection title="<b>Відео</b>" content={[youTubeVideo]} />);
 
-        expect(screen.getByRole('heading', { name: 'VIDEO_SECTION.TITLE' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('<b>Відео</b>');
     });
 
     it.each([[null], [[]]])('hides the whole section, including its title, when content is %p', (content) => {
-        const { container } = render(<VideoReviewsSection content={content} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={content} />);
 
         expect(container).toBeEmptyDOMElement();
     });
 
     it('renders a card with a thumbnail, a play button and a caption for each video', () => {
-        render(<VideoReviewsSection content={[youTubeVideo, facebookVideo]} />);
+        render(<VideoReviewsSection title="Відео" content={[youTubeVideo, facebookVideo]} />);
 
         expect(screen.getAllByTestId('play-icon')).toHaveLength(2);
         expect(screen.getByText('Коні лікують 2025')).toBeInTheDocument();
@@ -58,7 +54,7 @@ describe('VideoReviewsSection', () => {
     });
 
     it('opens the video on its original platform in a new tab', () => {
-        render(<VideoReviewsSection content={[youTubeVideo]} />);
+        render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
 
         const link = screen.getByRole('link', { name: 'Коні лікують 2025' });
         expect(link).toHaveAttribute('href', youTubeVideo.link);
@@ -68,21 +64,21 @@ describe('VideoReviewsSection', () => {
     });
 
     it('uses the YouTube thumbnail for YouTube links', () => {
-        const { container } = render(<VideoReviewsSection content={[youTubeVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
 
         expect(getThumbnail(container)).toHaveAttribute('src', 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
         expect(getThumbnail(container)).toHaveClass('youTubeThumbnail');
     });
 
     it('uses the fallback thumbnail without the YouTube crop for non-YouTube links', () => {
-        const { container } = render(<VideoReviewsSection content={[facebookVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[facebookVideo]} />);
 
         expect(getThumbnail(container)).toHaveAttribute('src', 'fallback-thumbnail.webp');
         expect(getThumbnail(container)).not.toHaveClass('youTubeThumbnail');
     });
 
     it('switches to the uncropped fallback thumbnail when the YouTube thumbnail fails to load', () => {
-        const { container } = render(<VideoReviewsSection content={[youTubeVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
 
         fireEvent.error(getThumbnail(container));
 
@@ -91,7 +87,7 @@ describe('VideoReviewsSection', () => {
     });
 
     it("switches to the fallback thumbnail when YouTube returns its small 'no thumbnail' placeholder", () => {
-        const { container } = render(<VideoReviewsSection content={[youTubeVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
         const img = getThumbnail(container);
         Object.defineProperty(img, 'naturalWidth', { value: 120 });
 
@@ -102,7 +98,7 @@ describe('VideoReviewsSection', () => {
     });
 
     it('keeps a real YouTube thumbnail after it loads', () => {
-        const { container } = render(<VideoReviewsSection content={[youTubeVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
         const img = getThumbnail(container);
         Object.defineProperty(img, 'naturalWidth', { value: 480 });
 
@@ -112,7 +108,7 @@ describe('VideoReviewsSection', () => {
     });
 
     it('does not replace the fallback photo when it loads', () => {
-        const { container } = render(<VideoReviewsSection content={[facebookVideo]} />);
+        const { container } = render(<VideoReviewsSection title="Відео" content={[facebookVideo]} />);
         const img = getThumbnail(container);
         Object.defineProperty(img, 'naturalWidth', { value: 100 });
 
@@ -125,7 +121,9 @@ describe('VideoReviewsSection', () => {
     it.each(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'not a url'])(
         'renders the card without a link when the stored link is not http(s): %s',
         (unsafeLink) => {
-            const { container } = render(<VideoReviewsSection content={[{ ...youTubeVideo, link: unsafeLink }]} />);
+            const { container } = render(
+                <VideoReviewsSection title="Відео" content={[{ ...youTubeVideo, link: unsafeLink }]} />,
+            );
 
             expect(screen.queryByRole('link')).not.toBeInTheDocument();
             expect(screen.getByText('Коні лікують 2025')).toBeInTheDocument();
@@ -134,7 +132,7 @@ describe('VideoReviewsSection', () => {
     );
 
     it('renders the card without a link when the video has no link', () => {
-        render(<VideoReviewsSection content={[{ ...youTubeVideo, link: null }]} />);
+        render(<VideoReviewsSection title="Відео" content={[{ ...youTubeVideo, link: null }]} />);
 
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
         expect(screen.getByText('Коні лікують 2025')).toBeInTheDocument();
@@ -145,6 +143,7 @@ describe('VideoReviewsSection', () => {
             mockCurrentLanguage = 'en';
             render(
                 <VideoReviewsSection
+                    title="Відео"
                     content={[
                         {
                             ...youTubeVideo,
@@ -166,7 +165,7 @@ describe('VideoReviewsSection', () => {
 
         it('falls back to the Ukrainian caption on the English site when there is no translation', () => {
             mockCurrentLanguage = 'en';
-            render(<VideoReviewsSection content={[youTubeVideo]} />);
+            render(<VideoReviewsSection title="Відео" content={[youTubeVideo]} />);
 
             expect(screen.getByText('Коні лікують 2025')).toBeInTheDocument();
         });

@@ -6,12 +6,17 @@ import { ReviewArticlesSection } from './components/review-articles/ReviewArticl
 import { FeedbackQuote } from './components/quote/FeedbackQuote';
 import { VideoReviewsSection } from './components/video-reviews/VideoReviewsSection';
 import { useDataFetch } from '@/hooks/common/use-data-fetch/useDataFetch';
+import { useLocale } from '@/hooks/common/use-locale/useLocale';
+import { PublicBlockTitlesApi } from '@/services/api/public/block-titles/block-titles-api';
 import { PublicFeedbackApi } from '@/services/api/public/feedback/feedback-api';
+import { BLOCK_TITLE_KEYS } from '@/const/common/block-titles';
+import { PublicBlockTitle } from '@/types/common/block-titles';
 import {
     StoriesOfVictoryReview,
     StoriesOfVictoryReviewArticle,
     StoriesOfVictoryReviewVideo,
 } from '@/types/public/stories-of-victory';
+import { getBlockTitle } from '@/utils/functions/block-titles/block-titles';
 
 export const StoriesOfVictoryPage: React.FC = () => {
     const histories = useDataFetch<StoriesOfVictoryReviewArticle[]>({
@@ -26,8 +31,13 @@ export const StoriesOfVictoryPage: React.FC = () => {
         initialData: [],
         fetchHandler: PublicFeedbackApi.fetchReviews,
     });
+    const blockTitles = useDataFetch<PublicBlockTitle[]>({
+        initialData: [],
+        fetchHandler: PublicBlockTitlesApi.getAll,
+    });
+    const { currentLanguage } = useLocale();
 
-    const isLoading = histories.isLoading || videos.isLoading || reviews.isLoading;
+    const isLoading = histories.isLoading || videos.isLoading || reviews.isLoading || blockTitles.isLoading;
     const allFailed = Boolean(histories.error && videos.error && reviews.error);
 
     return (
@@ -37,10 +47,20 @@ export const StoriesOfVictoryPage: React.FC = () => {
                 <ReviewArticlesSection content={histories.data} />
             </LoadableContent>
             <LoadableContent isLoading={false} error={Boolean(videos.error)}>
-                <VideoReviewsSection content={videos.data} />
+                <VideoReviewsSection
+                    title={getBlockTitle(
+                        blockTitles.data,
+                        BLOCK_TITLE_KEYS.PUBLICATIONS_VIDEO_REVIEWS,
+                        currentLanguage,
+                    )}
+                    content={videos.data}
+                />
             </LoadableContent>
             <LoadableContent isLoading={false} error={Boolean(reviews.error)}>
-                <ReviewsSection content={reviews.data} />
+                <ReviewsSection
+                    title={getBlockTitle(blockTitles.data, BLOCK_TITLE_KEYS.PUBLICATIONS_REVIEWS, currentLanguage)}
+                    content={reviews.data}
+                />
             </LoadableContent>
             <FeedbackQuote />
         </LoadableContent>

@@ -29,37 +29,6 @@ jest.mock('@/services/api/admin/section-visibility/section-visibility-api', () =
     SectionVisibilityAdminApi: { update: jest.fn() },
 }));
 
-jest.mock('@/components/admin/confirmation-modal/ConfirmationModal', () => ({
-    ConfirmationModal: ({
-        isOpen,
-        title,
-        onConfirm,
-        onCancel,
-        isButtonsDisabled,
-        confirmText,
-        cancelText,
-    }: {
-        isOpen: boolean;
-        title: string;
-        onConfirm: () => void;
-        onCancel: () => void;
-        isButtonsDisabled?: boolean;
-        confirmText: string;
-        cancelText: string;
-    }) =>
-        isOpen ? (
-            <div role="dialog">
-                <span>{title}</span>
-                <button type="button" onClick={onCancel} disabled={isButtonsDisabled}>
-                    {cancelText}
-                </button>
-                <button type="button" onClick={onConfirm} disabled={isButtonsDisabled}>
-                    {confirmText}
-                </button>
-            </div>
-        ) : null,
-}));
-
 const mockedGetAll = SectionVisibilityApi.getAll as jest.Mock;
 const mockedUpdate = SectionVisibilityAdminApi.update as jest.Mock;
 
@@ -121,7 +90,7 @@ describe('SectionVisibilityToggle', () => {
             SECTION_VISIBILITY_TEXT.MESSAGE.HIDDEN_SUCCESS('History'),
             ToastType.Success,
         );
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
     });
 
     it('shows a hidden section after confirmation', async () => {
@@ -166,7 +135,7 @@ describe('SectionVisibilityToggle', () => {
         await userEvent.click(await findToggle(SECTION_VISIBILITY_TEXT.LABEL.VISIBLE));
         await userEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.NO }));
 
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('modal-overlay')).not.toBeInTheDocument();
         expect(mockedUpdate).not.toHaveBeenCalled();
     });
 

@@ -244,8 +244,8 @@ jest.mock('@/services/api/admin/feedback/feedback-api', () => ({
         createVideoReview: jest.fn(),
         updateVideo: jest.fn(),
         fetchMediaCoverage: jest.fn(),
-        createMediaCoverage: jest.fn(),
-        updateMediaCoverage: jest.fn(),
+        saveMediaCoverage: jest.fn(),
+        deleteMediaCoverage: jest.fn(),
     },
 }));
 
@@ -335,8 +335,8 @@ describe('FeedbackPageAdmin', () => {
         mockFeedbackApi.deleteFeedback.mockResolvedValue();
         mockFeedbackApi.createVideoReview.mockResolvedValue(mockVideosData.items[0]);
         mockFeedbackApi.fetchMediaCoverage.mockResolvedValue(mockMediaCoverageData as any);
-        mockFeedbackApi.createMediaCoverage.mockResolvedValue(mockMediaCoverageData.items[0] as any);
-        mockFeedbackApi.updateMediaCoverage.mockResolvedValue(mockMediaCoverageData.items[0] as any);
+        mockFeedbackApi.saveMediaCoverage.mockResolvedValue(mockMediaCoverageData.items[0] as any);
+        mockFeedbackApi.deleteMediaCoverage.mockResolvedValue();
         mockImageApi.getUpdateImageId.mockResolvedValue({ finalImageId: 15, imageIdToDelete: null } as any);
     });
 
@@ -421,7 +421,7 @@ describe('FeedbackPageAdmin', () => {
         expect(screen.getByText(COMMON_TEXT_ADMIN.STATUS.DRAFT)).toBeInTheDocument();
     });
 
-    it('creates a media coverage item as a draft after uploading its image', async () => {
+    it('creates a media coverage item as a draft', async () => {
         await openMediaCoverageTab();
 
         fireEvent.click(screen.getByTestId('toolbar-add-button'));
@@ -430,38 +430,50 @@ describe('FeedbackPageAdmin', () => {
         fireEvent.click(screen.getByTestId('add-media-coverage-submit'));
 
         await waitFor(() => {
-            expect(mockFeedbackApi.createMediaCoverage).toHaveBeenCalledWith(mockAdminClient, {
-                imageId: 15,
-                externalUrl: 'https://news.example.com/article',
-                altText: 'News logo',
-                status: VisibilityStatus.Draft,
-            });
+            expect(mockFeedbackApi.saveMediaCoverage).toHaveBeenCalledWith(
+                mockAdminClient,
+                {
+                    image: expect.objectContaining({ base64: 'abc' }),
+                    externalUrl: 'https://news.example.com/article',
+                    altText: 'News logo',
+                    status: VisibilityStatus.Draft,
+                },
+                undefined,
+            );
         });
-        expect(mockImageApi.getUpdateImageId).toHaveBeenCalledWith(
-            mockAdminClient,
-            expect.objectContaining({ base64: 'abc' }),
-            null,
-        );
         expect(mockAddToast).toHaveBeenCalledWith(FEEDBACK_TEXT.MESSAGE.SUCCESS_SAVE_DRAFT, ToastType.Success);
     });
 
-    it('updates a media coverage item and keeps its current image id', async () => {
+    it('updates a media coverage item by passing the edited item to the save API', async () => {
         await openMediaCoverageTab();
 
         fireEvent.click(screen.getByRole('button', { name: FEEDBACK_TEXT.ACTIONS.EDIT }));
         expect(screen.getByText(FEEDBACK_TEXT.EDIT_MEDIA_COVERAGE_MODAL.TITLE)).toBeInTheDocument();
 
-        mockImageApi.getUpdateImageId.mockResolvedValueOnce({ finalImageId: 7, imageIdToDelete: null } as any);
         fireEvent.click(screen.getByTestId('add-media-coverage-submit'));
 
         await waitFor(() => {
-            expect(mockFeedbackApi.updateMediaCoverage).toHaveBeenCalledWith(
+            expect(mockFeedbackApi.saveMediaCoverage).toHaveBeenCalledWith(
                 mockAdminClient,
-                30,
-                expect.objectContaining({ imageId: 7, altText: 'News logo' }),
+                expect.objectContaining({ altText: 'News logo' }),
+                expect.objectContaining({ id: 30 }),
             );
         });
-        expect(mockImageApi.getUpdateImageId).toHaveBeenCalledWith(mockAdminClient, expect.anything(), 7);
+    });
+
+    it('deletes a media coverage item through the media coverage delete API', async () => {
+        await openMediaCoverageTab();
+
+        fireEvent.click(screen.getByRole('button', { name: FEEDBACK_TEXT.ACTIONS.DELETE }));
+        fireEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+        await waitFor(() => {
+            expect(mockFeedbackApi.deleteMediaCoverage).toHaveBeenCalledWith(
+                mockAdminClient,
+                expect.objectContaining({ id: 30 }),
+            );
+        });
+        expect(mockFeedbackApi.deleteFeedback).not.toHaveBeenCalled();
     });
 
     it('should open AddFeedbackHistoryModal when Add button in toolbar is clicked in History tab', async () => {

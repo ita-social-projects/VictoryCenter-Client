@@ -22,9 +22,12 @@ import {
     MediaCoverageItemLocalizationDto,
     MediaCoverageItemResponseDto,
     UpdateMediaCoverageItemDto,
+    MediaCoverageItemSaveData,
 } from '@/types/admin/feedback';
+import { Image, ImageValues } from '@/types/common/image';
 import { TranslationStatusFilter } from '@/types/common/language';
 import { API_ROUTES } from '@/const/common/api-routes/main-api';
+import { ImageApi } from '@/services/api/admin/image/image-api';
 import { mapEntityWithLocalizations } from '@/utils/functions/mappers/common/localization/localization-mappers';
 
 export interface FeedbackFetchParams {
@@ -106,6 +109,29 @@ const mapMediaCoverageItem = (item: MediaCoverageItemResponseDto): MediaCoverage
         MediaCoverageItemLocalizationDto,
         MediaCoverageItemLocalization
     >(item);
+
+const getStoredImageId = (image: Image | ImageValues | null | undefined): number | null =>
+    image && 'id' in image ? image.id : null;
+
+const createMediaCoverageItem = async (
+    client: AxiosInstance,
+    data: CreateMediaCoverageItemDto,
+): Promise<MediaCoverageItemDto> => {
+    const response = await client.post<MediaCoverageItemResponseDto>(API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE, data);
+    return mapMediaCoverageItem(response.data);
+};
+
+const updateMediaCoverageItem = async (
+    client: AxiosInstance,
+    id: number,
+    data: UpdateMediaCoverageItemDto,
+): Promise<MediaCoverageItemDto> => {
+    const response = await client.put<MediaCoverageItemResponseDto>(
+        `${API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE}/${id}`,
+        data,
+    );
+    return mapMediaCoverageItem(response.data);
+};
 
 export const FeedbackApi = {
     fetchHistory: async (
@@ -199,23 +225,53 @@ export const FeedbackApi = {
             item.externalUrl,
         ]);
     },
-    createMediaCoverage: async (
+    createMediaCoverage: createMediaCoverageItem,
+    updateMediaCoverage: updateMediaCoverageItem,
+    // Upload as a new image instead of overwriting the current one, so a failed save leaves the item unchanged.
+    saveMediaCoverage: async (
         client: AxiosInstance,
-        data: CreateMediaCoverageItemDto,
+        data: MediaCoverageItemSaveData,
+        itemToEdit?: MediaCoverageItemDto,
     ): Promise<MediaCoverageItemDto> => {
-        const response = await client.post<MediaCoverageItemResponseDto>(API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE, data);
-        return mapMediaCoverageItem(response.data);
+        const existingImageId = getStoredImageId(itemToEdit?.image);
+        let createdImageId: number | null = null;
+
+        try {
+            if (data.image && 'base64' in data.image) {
+                createdImageId = (await ImageApi.post(client, data.image)).id;
+            }
+
+            const request: CreateMediaCoverageItemDto = {
+                imageId: createdImageId ?? (data.image ? existingImageId : null),
+                externalUrl: data.externalUrl,
+                altText: data.altText,
+                status: data.status,
+            };
+
+            const savedItem = itemToEdit
+                ? await updateMediaCoverageItem(client, itemToEdit.id, request)
+                : await createMediaCoverageItem(client, request);
+
+            if (createdImageId && existingImageId) {
+                await Promise.allSettled([ImageApi.delete(client, existingImageId)]);
+            }
+
+            return savedItem;
+        } catch (error) {
+            if (createdImageId) {
+                await Promise.allSettled([ImageApi.delete(client, createdImageId)]);
+            }
+            throw error;
+        }
     },
-    updateMediaCoverage: async (
-        client: AxiosInstance,
-        id: number,
-        data: UpdateMediaCoverageItemDto,
-    ): Promise<MediaCoverageItemDto> => {
-        const response = await client.put<MediaCoverageItemResponseDto>(
-            `${API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE}/${id}`,
-            data,
-        );
-        return mapMediaCoverageItem(response.data);
+    // The backend keeps the image record when an item is deleted and expects the client to remove it.
+    deleteMediaCoverage: async (client: AxiosInstance, item: MediaCoverageItemDto): Promise<void> => {
+        await client.delete(`${API_ROUTES.MEDIA_COVERAGE_ITEMS.BASE}/${item.id}`);
+
+        const imageId = getStoredImageId(item.image);
+        if (imageId) {
+            await Promise.allSettled([ImageApi.delete(client, imageId)]);
+        }
     },
     reorderFeedback: async (client: AxiosInstance, category: FeedbackCategory, orderedIds: number[]): Promise<void> => {
         await client.put(`${CATEGORY_ROUTES[category]}/reorder`, { orderedIds });

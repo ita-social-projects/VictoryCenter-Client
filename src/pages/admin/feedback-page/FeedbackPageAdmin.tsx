@@ -346,21 +346,8 @@ export const FeedbackPageAdmin = () => {
     }, []);
 
     const handleSubmitMediaCoverage = useCallback(
-        async (payload: MediaCoveragePayload, itemToEdit?: MediaCoverageItemDto) => {
-            const initialImageId = itemToEdit?.image && 'id' in itemToEdit.image ? itemToEdit.image.id : null;
-            const { finalImageId } = await ImageApi.getUpdateImageId(client, payload.image, initialImageId);
-
-            const request = {
-                imageId: finalImageId,
-                externalUrl: payload.externalUrl,
-                altText: payload.altText,
-                status: payload.status,
-            };
-
-            return itemToEdit
-                ? FeedbackApi.updateMediaCoverage(client, itemToEdit.id, request)
-                : FeedbackApi.createMediaCoverage(client, request);
-        },
+        (payload: MediaCoveragePayload, itemToEdit?: MediaCoverageItemDto) =>
+            FeedbackApi.saveMediaCoverage(client, payload, itemToEdit),
         [client],
     );
 

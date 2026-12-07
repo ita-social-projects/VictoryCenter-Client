@@ -174,6 +174,13 @@ export interface CreateMediaCoverageItemDto {
 
 export type UpdateMediaCoverageItemDto = CreateMediaCoverageItemDto;
 
+export interface MediaCoverageItemSaveData {
+    image: Image | ImageValues | null;
+    externalUrl: string;
+    altText: string;
+    status: VisibilityStatus;
+}
+
 export type CreateMediaCoverageItemLocalizationDto = {
     entityId: number;
     languageId: number;

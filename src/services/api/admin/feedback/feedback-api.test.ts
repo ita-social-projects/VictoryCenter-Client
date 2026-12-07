@@ -1,4 +1,5 @@
 import { FeedbackApi } from './feedback-api';
+import { ImageApi } from '@/services/api/admin/image/image-api';
 import { VisibilityStatus } from '@/types/admin/common';
 import { FeedbackCategory } from '@/types/admin/feedback';
 import { TranslationStatus, TranslationStatusFilter } from '@/types/common/language';
@@ -527,6 +528,156 @@ describe('FeedbackApi', () => {
 
             expect(mockClient.delete).toHaveBeenCalledWith('MediaCoverageItems/5');
             expect(mockClient.put).toHaveBeenCalledWith('MediaCoverageItems/reorder', { orderedIds: [3, 1, 2] });
+        });
+
+        describe('saveMediaCoverage', () => {
+            const newImage = { base64: 'abc', mimeType: 'image/png' };
+            const existingItem = mockMediaCoverageList[0] as any;
+            const existingImageId = existingItem.image.id;
+            const saveData = (image: any = newImage) => ({
+                image,
+                externalUrl: 'https://news.example.com/a',
+                altText: 'Alt',
+                status: VisibilityStatus.Published,
+            });
+
+            let postImageSpy: jest.SpyInstance;
+            let deleteImageSpy: jest.SpyInstance;
+
+            beforeEach(() => {
+                postImageSpy = jest.spyOn(ImageApi, 'post').mockResolvedValue({ id: 500 } as any);
+                deleteImageSpy = jest.spyOn(ImageApi, 'delete').mockResolvedValue(undefined);
+                mockClient.post.mockResolvedValue({ data: mockMediaCoverageList[0] });
+                mockClient.put.mockResolvedValue({ data: mockMediaCoverageList[0] });
+            });
+
+            afterEach(() => {
+                postImageSpy.mockRestore();
+                deleteImageSpy.mockRestore();
+            });
+
+            it('uploads the image and creates the item with the new image id', async () => {
+                const result = await FeedbackApi.saveMediaCoverage(mockClient, saveData());
+
+                expect(postImageSpy).toHaveBeenCalledWith(mockClient, newImage);
+                expect(mockClient.post).toHaveBeenCalledWith('MediaCoverageItems', {
+                    imageId: 500,
+                    externalUrl: 'https://news.example.com/a',
+                    altText: 'Alt',
+                    status: VisibilityStatus.Published,
+                });
+                expect(deleteImageSpy).not.toHaveBeenCalled();
+                expect(result.id).toBe(1);
+            });
+
+            it('deletes the uploaded image when creating the item fails', async () => {
+                const error = new Error('create failed');
+                mockClient.post.mockRejectedValue(error);
+
+                await expect(FeedbackApi.saveMediaCoverage(mockClient, saveData())).rejects.toBe(error);
+
+                expect(deleteImageSpy).toHaveBeenCalledTimes(1);
+                expect(deleteImageSpy).toHaveBeenCalledWith(mockClient, 500);
+            });
+
+            it('uploads a replacement as a new image and deletes the old one after the update succeeds', async () => {
+                await FeedbackApi.saveMediaCoverage(mockClient, saveData(), existingItem);
+
+                expect(mockClient.put).toHaveBeenCalledWith(
+                    'MediaCoverageItems/1',
+                    expect.objectContaining({ imageId: 500 }),
+                );
+                expect(deleteImageSpy).toHaveBeenCalledTimes(1);
+                expect(deleteImageSpy).toHaveBeenCalledWith(mockClient, existingImageId);
+                expect(postImageSpy.mock.invocationCallOrder[0]).toBeLessThan(
+                    mockClient.put.mock.invocationCallOrder[0],
+                );
+                expect(mockClient.put.mock.invocationCallOrder[0]).toBeLessThan(
+                    deleteImageSpy.mock.invocationCallOrder[0],
+                );
+            });
+
+            it('keeps the old image and deletes the new one when the update fails', async () => {
+                const error = new Error('update failed');
+                mockClient.put.mockRejectedValue(error);
+
+                await expect(FeedbackApi.saveMediaCoverage(mockClient, saveData(), existingItem)).rejects.toBe(error);
+
+                expect(deleteImageSpy).toHaveBeenCalledTimes(1);
+                expect(deleteImageSpy).toHaveBeenCalledWith(mockClient, 500);
+            });
+
+            it('keeps the current image id without uploading when the image is unchanged', async () => {
+                await FeedbackApi.saveMediaCoverage(mockClient, saveData(existingItem.image), existingItem);
+
+                expect(postImageSpy).not.toHaveBeenCalled();
+                expect(mockClient.put).toHaveBeenCalledWith(
+                    'MediaCoverageItems/1',
+                    expect.objectContaining({ imageId: existingImageId }),
+                );
+                expect(deleteImageSpy).not.toHaveBeenCalled();
+            });
+
+            it('does not save the item or delete anything when the image upload fails', async () => {
+                const error = new Error('upload failed');
+                postImageSpy.mockRejectedValue(error);
+
+                await expect(FeedbackApi.saveMediaCoverage(mockClient, saveData(), existingItem)).rejects.toBe(error);
+
+                expect(mockClient.put).not.toHaveBeenCalled();
+                expect(deleteImageSpy).not.toHaveBeenCalled();
+            });
+
+            it('still resolves with the saved item when deleting the old image fails', async () => {
+                deleteImageSpy.mockRejectedValue(new Error('delete failed'));
+
+                const result = await FeedbackApi.saveMediaCoverage(mockClient, saveData(), existingItem);
+
+                expect(result.id).toBe(1);
+            });
+        });
+
+        describe('deleteMediaCoverage', () => {
+            const item = mockMediaCoverageList[2] as any;
+            let deleteImageSpy: jest.SpyInstance;
+
+            beforeEach(() => {
+                deleteImageSpy = jest.spyOn(ImageApi, 'delete').mockResolvedValue(undefined);
+            });
+
+            afterEach(() => {
+                deleteImageSpy.mockRestore();
+            });
+
+            it('deletes the item and then its image', async () => {
+                await FeedbackApi.deleteMediaCoverage(mockClient, item);
+
+                expect(mockClient.delete).toHaveBeenCalledWith('MediaCoverageItems/3');
+                expect(deleteImageSpy).toHaveBeenCalledWith(mockClient, item.image.id);
+                expect(mockClient.delete.mock.invocationCallOrder[0]).toBeLessThan(
+                    deleteImageSpy.mock.invocationCallOrder[0],
+                );
+            });
+
+            it('keeps the image when deleting the item fails', async () => {
+                const error = new Error('delete item failed');
+                mockClient.delete.mockRejectedValue(error);
+
+                await expect(FeedbackApi.deleteMediaCoverage(mockClient, item)).rejects.toBe(error);
+                expect(deleteImageSpy).not.toHaveBeenCalled();
+            });
+
+            it('resolves when the item is deleted but deleting its image fails', async () => {
+                deleteImageSpy.mockRejectedValue(new Error('delete image failed'));
+
+                await expect(FeedbackApi.deleteMediaCoverage(mockClient, item)).resolves.toBeUndefined();
+            });
+
+            it('skips image deletion when the item has no stored image', async () => {
+                await FeedbackApi.deleteMediaCoverage(mockClient, { ...item, image: null });
+
+                expect(deleteImageSpy).not.toHaveBeenCalled();
+            });
         });
     });
 });

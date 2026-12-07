@@ -2,19 +2,14 @@ import { useMemo } from 'react';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { FEEDBACK_TEXT } from '@/const/admin/feedback';
 import { ModalMode, PendingAction, VisibilityStatus } from '@/types/admin/common';
-import { MediaCoverageItemDto } from '@/types/admin/feedback';
+import { MediaCoverageItemDto, MediaCoverageItemSaveData } from '@/types/admin/feedback';
 import { MediaCoverageFormValues } from '@/validation/admin/media-coverage-schema/media-coverage-schema';
 import { getNormalizedInputText } from '@/utils/functions/formatters/text-formatters';
 import { MediaCoverageForm } from '../media-coverage-form/MediaCoverageForm';
 import { FeedbackFormModal, FeedbackModalProps } from '../feedback-form-modal/FeedbackFormModal';
 import styles from './AddMediaCoverageModal.module.scss';
 
-export interface MediaCoveragePayload {
-    image: MediaCoverageFormValues['image'];
-    externalUrl: string;
-    altText: string;
-    status: VisibilityStatus;
-}
+export type MediaCoveragePayload = MediaCoverageItemSaveData;
 
 export interface AddMediaCoverageModalProps extends FeedbackModalProps<MediaCoverageItemDto, MediaCoveragePayload> {
     itemToEdit?: MediaCoverageItemDto;

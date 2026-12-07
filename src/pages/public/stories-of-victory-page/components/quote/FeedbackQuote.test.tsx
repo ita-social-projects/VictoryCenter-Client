@@ -29,7 +29,7 @@ jest.mock('@/components/public/cta', () => ({
             <h2>{title}</h2>
             <p>{description}</p>
             {buttons?.map((button) => (
-                <a key={button.label} href={button.href}>
+                <a key={button.label} href={button.href} target={button.target} rel={button.rel}>
                     {button.label}
                 </a>
             ))}
@@ -85,5 +85,13 @@ describe('FeedbackQuote', () => {
             'href',
             PUBLIC_ROUTES.SUPPORT_US.FULL,
         );
+    });
+
+    it.each(['CLOSING_BTN_DONATE', 'CLOSING_BTN_PARTNER'])('should open the %s link in a new tab', (name) => {
+        render(<FeedbackQuote />);
+
+        const link = screen.getByRole('link', { name });
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
 });

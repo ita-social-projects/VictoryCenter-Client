@@ -15,8 +15,6 @@ import {
 const JAVASCRIPT_URL = 'javascript:alert(1)';
 const NEW_TAB = `target="${LINK_TARGET}" rel="${LINK_REL}"`;
 
-type NamedUrl = [name: string, url: string];
-
 const createContainer = (html: string) => {
     const container = document.createElement('div');
     container.innerHTML = html;
@@ -31,10 +29,61 @@ const enforce = (html: string) => {
 
 const itAccepts = (urls: string[]) => it.each(urls)('accepts %s', (url) => expect(isSafeLinkUrl(url)).toBe(true));
 
-const itRejects = (cases: NamedUrl[]) =>
-    it.each(cases)('rejects %s', (_, url) => expect(isSafeLinkUrl(url)).toBe(false));
+const itRejects = (cases: Record<string, string>) =>
+    it.each(Object.entries(cases))('rejects %s', (_, url) => expect(isSafeLinkUrl(url)).toBe(false));
 
 const unchanged = (inputs: string[]) => inputs.map((input) => [input, input]);
+
+const REJECTED_LINK_GROUPS: Record<string, Record<string, string>> = {
+    'http(s) host': {
+        localhost: 'http://localhost',
+        'localhost with a port': 'http://localhost:3000',
+        'a number that the URL parser reads as IPv4': 'https://1234',
+        'a normalized number': normalizeLinkUrl('1234'),
+        'a shortened IPv4 address': 'https://1.5',
+        'a three-part numeric host': 'https://1.2.3',
+        'a numeric host with a port': 'https://1.5:8080',
+        'IPv4 with too many parts': 'https://1.2.3.4.5',
+        'a scheme without slashes': 'https:example.com',
+        'a scheme with backslashes': 'https:\\\\example.com',
+        'an empty first label': 'https://.com',
+        'an empty middle label': 'https://a..b',
+        'a trailing dot': 'https://a.b.',
+        'an abbreviation': 'https://e.g.',
+        'a one-letter top-level domain': 'https://example.c',
+        'a top-level domain with a digit': 'https://example.c0m',
+        'a numeric top-level domain': 'https://example.123',
+        'a backslash before credentials': 'https://evil.com\\@good.com',
+    },
+    'hostname labels': {
+        'a label with an underscore': 'https://exa_mple.com',
+        'a top-level domain with an underscore': 'https://example.co_m',
+        'a label with a special character': 'https://exa!mple.com',
+        'a label with a zero-width character': 'https://exa\u200Bmple.com',
+        'a label starting with a hyphen': 'https://-example.com',
+        'a label ending with a hyphen': 'https://example-.com',
+    },
+    credentials: {
+        'user:pass@': 'https://user:pass@example.com',
+        'a user that looks like another host': 'https://google.com@evil.com',
+        'a user without a password': 'http://user@example.com',
+    },
+    'mailto:': {
+        'an empty mailto:': 'mailto:',
+        'a mailto: without a domain': 'mailto:abc',
+        'a mailto: with a query': 'mailto:a@b.com?bcc=c@d.com',
+        'a mailto: with only a query': 'mailto:?bcc=c@d.com&body=x',
+        'a mailto: with a hash': 'mailto:a@b.com#x',
+        'a backslash in mailto:': 'mailto:a\\b@c.com',
+    },
+    'tel:': {
+        'an empty tel:': 'tel:',
+        'a tel: with letters': 'tel:abc',
+        'a tel: that is too short': 'tel:1234',
+        'a tel: that is too long': 'tel:+1234567890123456',
+        'a tel: with a plus in the middle': 'tel:12+345678',
+    },
+};
 
 describe('link constants', () => {
     it('exposes the link defaults', () => {
@@ -113,92 +162,33 @@ describe('isSafeLinkUrl', () => {
 
     /* eslint-disable no-script-url -- verifies script URLs are rejected */
     describe('rejected schemes and shapes', () => {
-        itRejects([
-            ['javascript:', JAVASCRIPT_URL],
-            ['mixed-case javascript:', 'JaVaScRiPt:alert(1)'],
-            ['javascript: with leading whitespace', ' javascript:alert(1)'],
-            ['javascript: with a leading control character', '\u0001javascript:alert(1)'],
-            ['javascript: with an embedded tab', 'java\tscript:alert(1)'],
-            ['javascript: with an embedded DEL character', 'java\u007Fscript:alert(1)'],
-            ['data:', 'data:text/html,<script>alert(1)</script>'],
-            ['vbscript:', 'vbscript:msgbox(1)'],
-            ['file:', 'file:///etc/passwd'],
-            ['ftp:', 'ftp://example.com'],
-            ['a relative path', '/programs'],
-            ['a dot-relative path', './page'],
-            ['a hash', '#x'],
-            ['a query', '?x=1'],
-            ['a protocol-relative URL', '//evil.com'],
-            ['a scheme-less host', 'example.com'],
-            ['a URL with whitespace', 'https://exa mple.com'],
-            ['an empty string', ''],
-            ['a URL with a backslash', 'https://example.com\\path'],
-            ['a URL over the length limit', 'https://' + 'a'.repeat(2049)],
-        ]);
+        itRejects({
+            'javascript:': JAVASCRIPT_URL,
+            'mixed-case javascript:': 'JaVaScRiPt:alert(1)',
+            'javascript: with leading whitespace': ' javascript:alert(1)',
+            'javascript: with a leading control character': '\u0001javascript:alert(1)',
+            'javascript: with an embedded tab': 'java\tscript:alert(1)',
+            'javascript: with an embedded DEL character': 'java\u007Fscript:alert(1)',
+            'data:': 'data:text/html,<script>alert(1)</script>',
+            'vbscript:': 'vbscript:msgbox(1)',
+            'file:': 'file:///etc/passwd',
+            'ftp:': 'ftp://example.com',
+            'a relative path': '/programs',
+            'a dot-relative path': './page',
+            'a hash': '#x',
+            'a query': '?x=1',
+            'a protocol-relative URL': '//evil.com',
+            'a scheme-less host': 'example.com',
+            'a URL with whitespace': 'https://exa mple.com',
+            'an empty string': '',
+            'a URL with a backslash': 'https://example.com\\path',
+            'a URL over the length limit': 'https://' + 'a'.repeat(2049),
+        });
     });
     /* eslint-enable no-script-url */
 
-    describe('http(s) host', () => {
-        itRejects([
-            ['localhost', 'http://localhost'],
-            ['localhost with a port', 'http://localhost:3000'],
-            ['a number that the URL parser reads as IPv4', 'https://1234'],
-            ['a normalized number', normalizeLinkUrl('1234')],
-            ['a shortened IPv4 address', 'https://1.5'],
-            ['a three-part numeric host', 'https://1.2.3'],
-            ['a numeric host with a port', 'https://1.5:8080'],
-            ['IPv4 with too many parts', 'https://1.2.3.4.5'],
-            ['a scheme without slashes', 'https:example.com'],
-            ['a scheme with backslashes', 'https:\\\\example.com'],
-            ['an empty first label', 'https://.com'],
-            ['an empty middle label', 'https://a..b'],
-            ['a trailing dot', 'https://a.b.'],
-            ['an abbreviation', 'https://e.g.'],
-            ['a one-letter top-level domain', 'https://example.c'],
-            ['a top-level domain with a digit', 'https://example.c0m'],
-            ['a numeric top-level domain', 'https://example.123'],
-            ['a backslash before credentials', 'https://evil.com\\@good.com'],
-        ]);
-    });
-
-    describe('hostname labels', () => {
-        itRejects([
-            ['a label with an underscore', 'https://exa_mple.com'],
-            ['a top-level domain with an underscore', 'https://example.co_m'],
-            ['a label with a special character', 'https://exa!mple.com'],
-            ['a label with a zero-width character', 'https://exa\u200Bmple.com'],
-            ['a label starting with a hyphen', 'https://-example.com'],
-            ['a label ending with a hyphen', 'https://example-.com'],
-        ]);
-    });
-
-    describe('credentials', () => {
-        itRejects([
-            ['user:pass@', 'https://user:pass@example.com'],
-            ['a user that looks like another host', 'https://google.com@evil.com'],
-            ['a user without a password', 'http://user@example.com'],
-        ]);
-    });
-
-    describe('mailto:', () => {
-        itRejects([
-            ['an empty mailto:', 'mailto:'],
-            ['a mailto: without a domain', 'mailto:abc'],
-            ['a mailto: with a query', 'mailto:a@b.com?bcc=c@d.com'],
-            ['a mailto: with only a query', 'mailto:?bcc=c@d.com&body=x'],
-            ['a mailto: with a hash', 'mailto:a@b.com#x'],
-            ['a backslash in mailto:', 'mailto:a\\b@c.com'],
-        ]);
-    });
-
-    describe('tel:', () => {
-        itRejects([
-            ['an empty tel:', 'tel:'],
-            ['a tel: with letters', 'tel:abc'],
-            ['a tel: that is too short', 'tel:1234'],
-            ['a tel: that is too long', 'tel:+1234567890123456'],
-            ['a tel: with a plus in the middle', 'tel:12+345678'],
-        ]);
+    describe.each(Object.entries(REJECTED_LINK_GROUPS))('%s', (_, cases) => {
+        itRejects(cases);
     });
 });
 

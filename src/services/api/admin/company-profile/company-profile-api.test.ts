@@ -26,7 +26,7 @@ describe('CompanyProfileApi (real http)', () => {
         } as any;
 
         client.get.mockImplementation((url: string) => {
-            if (url === API_ROUTES.COMPANY_PROFILE.BASE) {
+            if (url === API_ROUTES.COMPANY_PROFILE.ADMIN) {
                 return Promise.resolve({
                     data: {
                         contacts: { phone: '+380' },
@@ -43,7 +43,7 @@ describe('CompanyProfileApi (real http)', () => {
 
         const res = await CompanyProfileApi.get(client);
 
-        expect(client.get).toHaveBeenCalledWith(API_ROUTES.COMPANY_PROFILE.BASE);
+        expect(client.get).toHaveBeenCalledWith(API_ROUTES.COMPANY_PROFILE.ADMIN);
         expect(client.get).toHaveBeenCalledWith(API_ROUTES.LOCALIZATION_LANGUAGE.BASE);
 
         expect(res.profile.contact).toMatchObject({
@@ -63,7 +63,7 @@ describe('CompanyProfileApi (real http)', () => {
         const client = { get: jest.fn() } as any;
 
         client.get.mockImplementation((url: string) => {
-            if (url === API_ROUTES.COMPANY_PROFILE.BASE) return Promise.resolve({ data: {} });
+            if (url === API_ROUTES.COMPANY_PROFILE.ADMIN) return Promise.resolve({ data: {} });
             if (url === API_ROUTES.LOCALIZATION_LANGUAGE.BASE) return Promise.resolve({ data: [] });
             throw new Error(`Unexpected url ${url}`);
         });

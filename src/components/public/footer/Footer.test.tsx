@@ -11,12 +11,14 @@ jest.mock('@/services/api/public/company-profile/company-profile-api', () => ({
     getPublicCompanyProfile: jest.fn(),
 }));
 
-jest.mock('@/assets/icons/logo-with-text.svg', () => ({
-    ReactComponent: (props: any) => <svg {...props} data-testid="victory-logo" />,
+let mockIsEventsVisible = true;
+
+jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
+    useSectionVisible: () => mockIsEventsVisible,
 }));
 
-jest.mock('@/assets/icons/phone.svg', () => ({
-    ReactComponent: (props: any) => <svg {...props} data-testid="phone-icon" />,
+jest.mock('@/assets/icons/logo-with-text.svg', () => ({
+    ReactComponent: (props: any) => <svg {...props} data-testid="victory-logo" />,
 }));
 
 jest.mock('@/assets/icons/mail.svg', () => ({
@@ -50,7 +52,6 @@ describe('Footer', () => {
 
         expect(screen.getAllByTestId('victory-logo')).toHaveLength(expectedLogoCount);
         expect(screen.getByTestId('mail-icon')).toBeInTheDocument();
-        expect(screen.getByTestId('phone-icon')).toBeInTheDocument();
     });
 
     it('renders the menu section with correct links', () => {
@@ -144,9 +145,7 @@ describe('Footer', () => {
         expect(
             screen.getByRole('button', { name: new RegExp(escapeRegExp(footerUk['EMAIL']), 'i') }),
         ).toBeInTheDocument();
-        expect(
-            screen.getByRole('button', { name: new RegExp(escapeRegExp(footerUk['PHONE']), 'i') }),
-        ).toBeInTheDocument();
+        expect(screen.queryByText(/\+380/)).not.toBeInTheDocument();
 
         expect(screen.queryByRole('button', { name: /facebook/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /telegram/i })).not.toBeInTheDocument();
@@ -166,24 +165,10 @@ describe('Footer', () => {
         expect(navigator.clipboard.writeText).toHaveBeenCalledWith(footerUk['EMAIL']);
     });
 
-    it('copies phone to clipboard on click (fallback mode)', () => {
-        (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
-
-        render(<Footer />, { wrapper: MemoryRouter });
-
-        const phoneButton = screen.getByRole('button', {
-            name: new RegExp(escapeRegExp(footerUk['PHONE']), 'i'),
-        });
-
-        fireEvent.click(phoneButton);
-        expect(navigator.clipboard.writeText).toHaveBeenCalledWith(footerUk['PHONE']);
-    });
-
     it('API success: renders contacts and social links from API and opens correct URL', async () => {
         (getPublicCompanyProfile as jest.Mock).mockResolvedValueOnce({
             contacts: {
                 email: 'api@email.com',
-                phone: '+380 00 111 22 33',
                 motto: 'UA motto',
                 localizations: [{ localizationInfoDto: { code: 'en' }, motto: 'EN motto' }],
             },
@@ -199,10 +184,27 @@ describe('Footer', () => {
             expect(screen.getByText('api@email.com')).toBeInTheDocument();
         });
 
-        expect(screen.getByText('+380 00 111 22 33')).toBeInTheDocument();
-
         const fbButton = screen.getByRole('button', { name: /facebook/i });
         fireEvent.click(fbButton);
         expect(openSpy).toHaveBeenCalledWith('https://facebook.com/from-api', '_blank', 'noopener,noreferrer');
+    });
+
+    describe('events section visibility', () => {
+        afterEach(() => {
+            mockIsEventsVisible = true;
+        });
+
+        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
+            mockIsEventsVisible = false;
+            (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+
+            render(<Footer />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: footerUk['PARTNERS'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.PARTNERS.FULL,
+            );
+        });
     });
 });

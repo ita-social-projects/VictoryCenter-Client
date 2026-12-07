@@ -40,6 +40,7 @@ describe('EventsApi', () => {
             pageDescription: '<p>Description</p>',
             isEventsBlockTitleHidden: false,
             isPageDescriptionHidden: false,
+            isEventsSectionHidden: false,
             localizations: [],
         } satisfies EventsIntroSectionDto;
 
@@ -75,6 +76,7 @@ describe('EventsApi', () => {
                     pageDescription: '<p>Description</p>',
                     isEventsBlockTitleHidden: false,
                     isPageDescriptionHidden: false,
+                    isEventsSectionHidden: false,
                     localizations: [],
                 } satisfies EventsIntroSectionDto,
             };

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { Modal } from '@/components/common/modal/Modal';
 import { SingleSelectInputGroup } from '@/components/admin/input-groups/single-select-input-group/SingleSelectInputGroup';
 import { InputWithCharacterLimitGroup } from '@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup';
@@ -9,10 +9,13 @@ import { EventCategoriesApi } from '@/services/api/admin/events/event-categories
 import { EventCategoryUpdate, EventCategoryDto, EventCategoryCreate } from '@/types/admin/event-category';
 import { ModalMode } from '@/types/admin/common';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { EVENT_CATEGORY_TEXT, EVENT_CATEGORY_VALIDATION, EVENT_NOTIFICATION_TIMERS } from '@/const/admin/events';
+import { EVENT_CATEGORY_TEXT, EVENT_CATEGORY_VALIDATION } from '@/const/admin/events';
 import { EVENT_CATEGORY_VALIDATION_FUNCTIONS } from '@/validation/admin/event-category-schema/event-category-schema';
 import { getNormalizedInputText } from '@/utils/functions/formatters/text-formatters';
 import './EventCategoryModal.scss';
+import { getNormalizedInputTextWhileTyping } from '@/utils/functions/formatters/text-formatters';
+import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
+import { ToastType } from '@/types/admin/toast';
 
 interface EventCategoryFormValues {
     name: string;
@@ -43,6 +46,7 @@ export type EventCategoryModalProps = AddModalProps | EditModalProps;
 export const EventCategoryModal = (props: EventCategoryModalProps) => {
     const { isOpen, onClose, categories, mode } = props;
     const client = useAdminClient();
+    const { addToast } = useToast();
 
     const defaultFormState = useMemo<EventCategoryFormValues>(
         () => ({
@@ -58,7 +62,6 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
     const [initialFormState, setInitialFormState] = useState<EventCategoryFormValues>(defaultFormState);
     const [showSaveConfirmModal, setShowSaveConfirmModal] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [error, setError] = useState('');
 
     const isDirty = JSON.stringify(formState) !== JSON.stringify(initialFormState);
 
@@ -95,7 +98,6 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
         setFormState(defaultFormState);
         setInitialFormState(defaultFormState);
         setErrors({});
-        setError('');
     }, [isOpen, defaultFormState]);
 
     const handleClose = useCallback(() => {
@@ -175,8 +177,6 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
         return hasValidationErrors || hasEmptyFields;
     };
 
-    const errorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
     const onSubmit = useCallback(
         async (e?: React.FormEvent) => {
             if (e) {
@@ -184,7 +184,6 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
             }
 
             setIsSubmitting(true);
-            setError('');
             setShowSaveConfirmModal(false);
 
             try {
@@ -207,31 +206,13 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
 
                 onClose();
             } catch {
-                const errorMessage =
-                    mode === ModalMode.Add
-                        ? COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN
-                        : COMMON_TEXT_ADMIN.CATEGORIES.FORM.MESSAGE.FAIL_TO_UPDATE_CATEGORY;
-                setError(errorMessage);
-
-                if (errorTimeoutRef.current) {
-                    clearTimeout(errorTimeoutRef.current);
-                }
-
-                errorTimeoutRef.current = setTimeout(() => setError(''), EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS);
+                addToast(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
             } finally {
                 setIsSubmitting(false);
             }
         },
-        [formState, selectedCategory, mode, props, onClose, client],
+        [formState, selectedCategory, mode, props, onClose, client, addToast],
     );
-
-    useEffect(() => {
-        return () => {
-            if (errorTimeoutRef.current) {
-                clearTimeout(errorTimeoutRef.current);
-            }
-        };
-    }, []);
 
     const handleSubmitClick = useCallback(() => {
         if (isDuplicateName || isSubmitting) {
@@ -299,13 +280,8 @@ export const EventCategoryModal = (props: EventCategoryModalProps) => {
                             placeholder={mode === ModalMode.Add ? EVENT_CATEGORY_TEXT.FORM.NAME_PLACEHOLDER : undefined}
                             showCounterBelow={mode === ModalMode.Edit}
                             disabled={isSubmitting}
+                            normalizeValue={getNormalizedInputTextWhileTyping}
                         />
-
-                        {error && (
-                            <div role="alert" className="event-category-modal-error-container">
-                                {error}
-                            </div>
-                        )}
                     </form>
                 </Modal.Content>
 

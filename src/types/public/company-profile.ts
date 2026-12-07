@@ -18,7 +18,6 @@ export interface PublicCompanyProfileLocalizationDto {
 
 export interface PublicCompanyProfileContactsDto {
     localizations?: PublicCompanyProfileLocalizationDto[];
-    phone?: string;
     address?: string;
     email?: string;
     correspondenceEmail?: string;
@@ -50,7 +49,6 @@ export interface ContactUsSocialLink {
 
 export interface ContactUsDetails {
     email: string;
-    phone: string;
     address: string;
     motto: string;
 }

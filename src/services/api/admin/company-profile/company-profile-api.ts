@@ -96,7 +96,7 @@ const toUpdateDto = (patch: CompanyProfilePatch): UpdateCompanyProfileDto => ({
 export const CompanyProfileApi = {
     get: async (client: AxiosInstance): Promise<{ profile: CompanyProfile; languages?: LocalizationLanguage[] }> => {
         const [profileRes, languagesRes] = await Promise.all([
-            client.get<CompanyProfileDto>(API_ROUTES.COMPANY_PROFILE.BASE),
+            client.get<CompanyProfileDto>(API_ROUTES.COMPANY_PROFILE.ADMIN),
             client.get<LocalizationLanguage[]>(API_ROUTES.LOCALIZATION_LANGUAGE.BASE),
         ]);
 

@@ -14,7 +14,6 @@ describe('public company-profile-api', () => {
         const mockData = {
             contacts: {
                 email: 'test@example.com',
-                phone: '+380501112233',
                 motto: 'Test motto',
                 localizations: [{ localizationInfoDto: { code: 'en' }, motto: 'EN motto' }],
             },

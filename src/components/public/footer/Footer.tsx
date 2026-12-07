@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ReactComponent as VictoryCenterLogo } from '@/assets/icons/logo-with-text.svg';
-import { ReactComponent as PhoneIcon } from '@/assets/icons/phone.svg';
 import { ReactComponent as MailIcon } from '@/assets/icons/mail.svg';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { PLATFORM_LABEL } from '@/const/public/platform-labels';
@@ -11,10 +10,12 @@ import {
     PublicCompanyProfileDto,
 } from '@/services/api/public/company-profile/company-profile-api';
 import { localizePath } from '@/utils/functions/localize-path/localize-path';
+import { useSectionVisible } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 import './Footer.scss';
 
 export const Footer = () => {
     const { t, i18n } = useTranslation('footer');
+    const isEventsVisible = useSectionVisible('events');
     const [profile, setProfile] = useState<PublicCompanyProfileDto | null>(null);
     const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -35,7 +36,6 @@ export const Footer = () => {
     }, []);
 
     const email = profile?.contacts?.email || t('EMAIL');
-    const phone = profile?.contacts?.phone || t('PHONE');
 
     const motto = useMemo(() => {
         const locale = i18n.language?.startsWith('en') ? 'en' : 'uk';
@@ -100,7 +100,7 @@ export const Footer = () => {
                     <Link to={PUBLIC_ROUTES.HISTORY.FULL}>{t('OUR_HISTORY')}</Link>
                     <Link to={PUBLIC_ROUTES.TEAM.FULL}>{t('OUR_TEAM')}</Link>
                     <Link to={PUBLIC_ROUTES.PARTNERS.FULL}>{t('PARTNERS')}</Link>
-                    <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>
+                    {isEventsVisible && <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>}
                 </div>
 
                 <div className="hippotherapy">
@@ -114,9 +114,6 @@ export const Footer = () => {
                 <div className="main-contacts">
                     <button className="contact-item" onClick={() => copyToClipboard(email)}>
                         <MailIcon /> {email}
-                    </button>
-                    <button className="contact-item" onClick={() => copyToClipboard(phone)}>
-                        <PhoneIcon /> {phone}
                     </button>
                 </div>
 

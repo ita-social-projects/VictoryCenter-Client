@@ -23,10 +23,6 @@ jest.mock('@/assets/icons/mail.svg', () => ({
     ReactComponent: () => <svg data-testid="mail-icon" />,
 }));
 
-jest.mock('@/assets/icons/phone.svg', () => ({
-    ReactComponent: () => <svg data-testid="phone-icon" />,
-}));
-
 jest.mock('@/assets/icons/map-pin.svg', () => ({
     ReactComponent: () => <svg data-testid="map-pin-icon" />,
 }));
@@ -41,13 +37,10 @@ const DEFAULT_PROPS = {
     contactsTitle: 'Our contacts',
     socialLinksTitle: 'Social links',
     email: 'victorycenter@gmail.com',
-    phone: '+380 50 334 4448',
     address: 'Kyiv, Khreshchatyk str., 2',
     socialLinks: [{ label: 'Instagram', url: 'https://instagram.com/victorycenterua' }],
     copyEmailLabel: 'Copy email',
-    copyPhoneLabel: 'Copy phone',
     onCopyEmail: jest.fn(),
-    onCopyPhone: jest.fn(),
 };
 
 describe('ContactDetailsSection', () => {
@@ -63,7 +56,7 @@ describe('ContactDetailsSection', () => {
             'https://instagram.com/victorycenterua',
         );
         expect(screen.getByRole('button', { name: 'Copy email' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Copy phone' })).toBeInTheDocument();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
     });
 
     describe('copy snackbar', () => {
@@ -80,16 +73,6 @@ describe('ContactDetailsSection', () => {
             expect(screen.getByRole('status')).toHaveTextContent('COPIED_GLOBAL_MESSAGE');
         });
 
-        it('shows snackbar and calls callback on phone copy click', () => {
-            const onCopyPhone = jest.fn();
-            render(<ContactDetailsSection {...DEFAULT_PROPS} onCopyPhone={onCopyPhone} />);
-
-            fireEvent.click(screen.getByRole('button', { name: 'Copy phone' }));
-
-            expect(onCopyPhone).toHaveBeenCalledTimes(1);
-            expect(screen.getByRole('status')).toHaveTextContent('COPIED_GLOBAL_MESSAGE');
-        });
-
         it('hides snackbar after 2 seconds', () => {
             render(<ContactDetailsSection {...DEFAULT_PROPS} />);
 
@@ -101,11 +84,11 @@ describe('ContactDetailsSection', () => {
             expect(screen.queryByRole('status')).not.toBeInTheDocument();
         });
 
-        it('shows only one snackbar on rapid clicks of different buttons', () => {
+        it('shows only one snackbar on rapid repeated clicks', () => {
             render(<ContactDetailsSection {...DEFAULT_PROPS} />);
 
             fireEvent.click(screen.getByRole('button', { name: 'Copy email' }));
-            fireEvent.click(screen.getByRole('button', { name: 'Copy phone' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Copy email' }));
 
             expect(screen.getAllByRole('status')).toHaveLength(1);
         });

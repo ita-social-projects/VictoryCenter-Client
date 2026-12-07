@@ -39,6 +39,7 @@ import { HistoryPage } from '@/pages/public/history-page/HistoryPage';
 import { HippotherapyPageAdmin } from '@/pages/admin/hippotherapy-page/HippotherapyPageAdmin';
 import { FeedbackPageAdmin } from '@/pages/admin/feedback-page/FeedbackPageAdmin';
 import { LegacyStoriesRedirect } from '@/routes/app-router/LegacyStoriesRedirect';
+import { SectionGuard } from '@/components/public/section-guard/SectionGuard';
 
 export const AppRouter = () => {
     const PublicContent = () => (
@@ -50,8 +51,22 @@ export const AppRouter = () => {
             <Route path={PUBLIC_ROUTES.HIPPOTHERAPY.PATH} element={<HippotherapyPage />} />
             <Route path={PUBLIC_ROUTES.PARTNERS.PATH} element={<PartnersPage />} />
             <Route path={PUBLIC_ROUTES.ABOUT_US.PATH} element={<AboutUsPage />} />
-            <Route path={PUBLIC_ROUTES.EVENTS_AND_NEWS.PATH} element={<EventsNewsPage />} />
-            <Route path={PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.PATH} element={<DetailedEventNewsPage />} />
+            <Route
+                path={PUBLIC_ROUTES.EVENTS_AND_NEWS.PATH}
+                element={
+                    <SectionGuard section="events">
+                        <EventsNewsPage />
+                    </SectionGuard>
+                }
+            />
+            <Route
+                path={PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.PATH}
+                element={
+                    <SectionGuard section="events">
+                        <DetailedEventNewsPage />
+                    </SectionGuard>
+                }
+            />
             <Route path={PUBLIC_ROUTES.DONATE.PATH} element={<DonatePage />} />
             <Route path={PUBLIC_ROUTES.REPORTS.PATH} element={<ReportsPage />} />
             <Route path={PUBLIC_ROUTES.PUBLICATIONS.PATH} element={<StoriesOfVictoryPage />} />

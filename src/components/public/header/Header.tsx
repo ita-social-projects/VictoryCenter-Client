@@ -52,7 +52,7 @@ export const Header = () => {
 
                             <Link to={PUBLIC_ROUTES.REPORTS.FULL}>{t('REPORTING')}</Link>
 
-                            <Link to={PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL}>{t('STORIES_OF_VICTORIES')}</Link>
+                            <Link to={PUBLIC_ROUTES.PUBLICATIONS.FULL}>{t('STORIES_OF_VICTORIES')}</Link>
 
                             <Link to={PUBLIC_ROUTES.SUPPORT_US.FULL}>{t('HOW_TO_SUPPORT')}</Link>
                         </nav>
@@ -106,7 +106,7 @@ export const Header = () => {
                             {t('REPORTING')}
                         </Link>
 
-                        <Link to={PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL} onClick={toggleMenu}>
+                        <Link to={PUBLIC_ROUTES.PUBLICATIONS.FULL} onClick={toggleMenu}>
                             {t('STORIES_OF_VICTORIES')}
                         </Link>
 

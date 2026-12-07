@@ -3,8 +3,26 @@ import { MemoryRouter } from 'react-router-dom';
 import { useDataFetch } from '@/hooks/common/use-data-fetch/useDataFetch';
 import { StoriesOfVictorySection } from './StoriesOfVictorySection';
 
+let mockMainLocale = 'uk';
+
 jest.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => {
+        const translations: Record<string, string> =
+            mockMainLocale === 'en'
+                ? {
+                      'SUCCESS_STORIES.TITLE': 'Publications',
+                      'SUCCESS_STORIES.ALL_STORIES': 'View all publications',
+                      'SUCCESS_STORIES.LOADING_ERROR': 'Failed to load publications',
+                  }
+                : {
+                      'SUCCESS_STORIES.TITLE': 'Публікації',
+                      'SUCCESS_STORIES.ALL_STORIES': 'Переглянути всі публікації',
+                      'SUCCESS_STORIES.LOADING_ERROR': 'Не вдалося завантажити публікації',
+                  };
+        return {
+            t: (key: string) => translations[key] ?? key,
+        };
+    },
 }));
 
 jest.mock('@/hooks/common/use-data-fetch/useDataFetch', () => ({
@@ -48,21 +66,31 @@ describe('StoriesOfVictorySection', () => {
     beforeEach(() => {
         mockedUseDataFetch.mockReset();
         mockCurrentLanguage = 'uk';
+        mockMainLocale = 'uk';
     });
 
     it('shows an error message when fetching stories fails', () => {
         mockFetches([], false, new Error('fail'));
         renderSection();
-        expect(screen.getByRole('alert')).toHaveTextContent('SUCCESS_STORIES.LOADING_ERROR');
+        expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося завантажити публікації');
     });
 
     it('links to the localized stories page for English', () => {
         mockCurrentLanguage = 'en';
+        mockMainLocale = 'en';
         mockFetches([article(1)]);
         renderSection();
-        expect(screen.getByRole('link', { name: 'SUCCESS_STORIES.ALL_STORIES' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'View all publications' })).toHaveAttribute('href', '/en/publications');
+    });
+
+    it('renders the Ukrainian publications heading and action', () => {
+        mockFetches([article(1)]);
+        renderSection();
+
+        expect(screen.getByRole('heading', { name: 'Публікації' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Переглянути всі публікації' })).toHaveAttribute(
             'href',
-            '/en/stories',
+            '/publications',
         );
     });
 
@@ -82,7 +110,7 @@ describe('StoriesOfVictorySection', () => {
         mockFetches([article(5), article(3), article(4), article(2), article(1), article(6)]);
         const { container } = renderSection();
 
-        expect(screen.getByText('SUCCESS_STORIES.TITLE')).toBeInTheDocument();
+        expect(screen.getByText('Публікації')).toBeInTheDocument();
         expect(screen.getAllByRole('img')).toHaveLength(4);
         const images = Array.from(container.querySelectorAll('img'));
         expect(images.map((image) => image.alt)).toEqual(['title-5', 'title-3', 'title-4', 'title-2']);
@@ -99,8 +127,8 @@ describe('StoriesOfVictorySection', () => {
     it('opens all stories in a new tab', () => {
         mockFetches([article(1)]);
         renderSection();
-        const link = screen.getByRole('link', { name: 'SUCCESS_STORIES.ALL_STORIES' });
-        expect(link).toHaveAttribute('href', '/stories');
+        const link = screen.getByRole('link', { name: 'Переглянути всі публікації' });
+        expect(link).toHaveAttribute('href', '/publications');
         expect(link).toHaveAttribute('target', '_blank');
     });
 });

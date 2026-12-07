@@ -229,7 +229,9 @@ describe('Header', () => {
         const programsDropdown = dropdowns.find((d) => d.textContent?.includes(headerUk['HIPPOTHERAPY']));
         expect(programsDropdown).toBeInTheDocument();
 
-        const programsLink = within(programsDropdown as HTMLElement).getByText(headerUk['PROGRAMS']);
+        const programsLink = within(programsDropdown as HTMLElement).getByRole('link', {
+            name: headerUk['PROGRAMS'],
+        });
         expect(programsLink).toHaveAttribute('data-disabled', 'false');
 
         const hippotherapyLink = within(programsDropdown as HTMLElement).getByRole('link', {
@@ -260,7 +262,8 @@ describe('Header', () => {
         expect(mobileMenu).toBeInTheDocument();
 
         expect(within(mobileMenu as HTMLElement).getByText(headerUk['ABOUT_US'])).toBeInTheDocument();
-        expect(within(mobileMenu as HTMLElement).getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(2);
+        expect(within(mobileMenu as HTMLElement).getAllByText(headerUk['PROGRAMMES'])).toHaveLength(2);
+        expect(within(mobileMenu as HTMLElement).getByText(headerUk['HIPPOTHERAPY'])).toBeInTheDocument();
         const storiesLink = within(mobileMenu as HTMLElement).getByText(headerUk['STORIES_OF_VICTORIES']);
         expect(storiesLink).toHaveAttribute('href', PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL);
 
@@ -280,7 +283,8 @@ describe('Header', () => {
         render(<Header />, { wrapper: MemoryRouter });
 
         expect(screen.getByText(headerUk['ABOUT_US'])).toBeInTheDocument();
-        expect(screen.getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(2);
+        expect(screen.getAllByText(headerUk['PROGRAMMES'])).toHaveLength(2);
+        expect(screen.getByText(headerUk['HIPPOTHERAPY'])).toBeInTheDocument();
     });
 
     it('passes correct aboutUs links to first DropdownMenu', () => {

@@ -62,12 +62,15 @@ describe('isExternalLink', () => {
 });
 
 describe('isSafeExternalUrl', () => {
-    test.each(['https://www.pravda.com.ua/news/2026/12/01/article', 'http://example.com/path?q=1#top'])(
-        'should accept %s',
-        (value) => {
-            expect(isSafeExternalUrl(value)).toBe(true);
-        },
-    );
+    test.each([
+        'https://www.pravda.com.ua/news/2026/12/01/article',
+        'http://example.com/path?q=1#top',
+        'https://example.com:8080/path',
+        'HTTPS://Example.com',
+        ' https://example.com ',
+    ])('should accept %p', (value) => {
+        expect(isSafeExternalUrl(value)).toBe(true);
+    });
 
     test.each([
         // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
@@ -76,6 +79,11 @@ describe('isSafeExternalUrl', () => {
         'ftp://example.com/file',
         'https://user:pass@example.com',
         'https://user@example.com',
+        'https:example.com',
+        'http:example.com',
+        'https:/example.com',
+        'https:///example.com',
+        'https:\\\\example.com',
         '/relative/path',
         'not a url',
         '',

@@ -71,7 +71,7 @@ export interface HippotherapyResearchesSection {
     /** HTML string (sanitized on render by SafeHtml). */
     description: string;
     /** `text` is rendered as plain text inside the reference link (it must not contain nested links). */
-    researches: { text: string; url: string }[];
+    researches: { text: string; url?: string }[];
 }
 
 export interface HippotherapyAbout {

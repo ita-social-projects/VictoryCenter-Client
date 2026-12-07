@@ -1,6 +1,7 @@
 import { SafeHtml } from '@/components/common/safe-html';
 import { HippotherapyResearchesSection } from '@/types/public/hippotherapy-page';
 import { ReactComponent as LinkIcon } from '@/assets/icons/square-arrow-out-up-right.svg';
+import { getLinkAttributes } from '@/utils/functions/link-url/link-url';
 import styles from './ResearchSection.module.scss';
 
 export const ResearchSection = ({ title, description, researches }: HippotherapyResearchesSection) => {
@@ -14,10 +15,14 @@ export const ResearchSection = ({ title, description, researches }: Hippotherapy
                 {researches &&
                     researches.map((research, index) => (
                         <li key={index}>
-                            <a href={research.url} target="_blank" className={styles.research} rel="noreferrer">
-                                {research.text}
-                                <LinkIcon className={styles['link-icon']} />
-                            </a>
+                            {research.url ? (
+                                <a href={research.url} className={styles.research} {...getLinkAttributes(research.url)}>
+                                    {research.text}
+                                    <LinkIcon className={styles['link-icon']} />
+                                </a>
+                            ) : (
+                                <span className={styles.research}>{research.text}</span>
+                            )}
                         </li>
                     ))}
             </ul>

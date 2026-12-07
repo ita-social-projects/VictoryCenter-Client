@@ -109,39 +109,4 @@ describe('EventsNewsPageApi', () => {
         await expect(EventsNewsPageApi.get()).rejects.toThrow('Failed to fetch events news data');
         expect(mockedMapper).not.toHaveBeenCalled();
     });
-
-    describe('getIsSectionHidden', () => {
-        it('requests the public events page endpoint and returns the hidden flag', async () => {
-            mockedAxiosGet.mockResolvedValue({ data: { isEventsSectionHidden: true } });
-
-            const result = await EventsNewsPageApi.getIsSectionHidden();
-
-            expect(mockedAxiosGet).toHaveBeenCalledWith(API_ROUTES.EVENTS_PAGE.PUBLIC, { signal: undefined });
-            expect(result).toBe(true);
-            expect(mockedMapper).not.toHaveBeenCalled();
-        });
-
-        it('returns false when the flag is missing from the response', async () => {
-            mockedAxiosGet.mockResolvedValue({ data: {} });
-
-            await expect(EventsNewsPageApi.getIsSectionHidden()).resolves.toBe(false);
-        });
-
-        it('passes the cancellation signal to the request', async () => {
-            const controller = new AbortController();
-            mockedAxiosGet.mockResolvedValue({ data: { isEventsSectionHidden: false } });
-
-            await EventsNewsPageApi.getIsSectionHidden({ cancellationSignal: controller.signal });
-
-            expect(mockedAxiosGet).toHaveBeenCalledWith(API_ROUTES.EVENTS_PAGE.PUBLIC, {
-                signal: controller.signal,
-            });
-        });
-
-        it('propagates request errors', async () => {
-            mockedAxiosGet.mockRejectedValue(new Error('Network error'));
-
-            await expect(EventsNewsPageApi.getIsSectionHidden()).rejects.toThrow('Network error');
-        });
-    });
 });

@@ -1,0 +1,29 @@
+@use '@/assets/sass/variables/colors';
+@use '@/assets/sass/mixins/typography.mixins' as typography;
+
+.section-visibility-toggle {
+    display: flex;
+    flex-shrink: 0;
+
+    &-button {
+        @include typography.small-text-medium;
+
+        &--hidden {
+            border-color: colors.$orange;
+            color: colors.$orange;
+
+            &:hover:not(:disabled),
+            &:active:not(:disabled) {
+                border-color: colors.$orange;
+                color: colors.$orange;
+                background-color: rgba(colors.$orange, 0.08);
+            }
+        }
+
+        svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+    }
+}

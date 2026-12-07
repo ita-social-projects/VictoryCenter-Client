@@ -253,6 +253,12 @@ jest.mock('@/components/admin/toast/toast-container/ToastContainer', () => ({
     ToastContainer: () => <div data-testid="toast-container" />,
 }));
 
+jest.mock('@/components/admin/section-visibility-toggle/SectionVisibilityToggle', () => ({
+    SectionVisibilityToggle: ({ section }: { section: string }) => (
+        <div data-testid="section-visibility-toggle" data-section={section} />
+    ),
+}));
+
 jest.mock('@/components/admin/confirmation-modal/ConfirmationModal', () => ({
     ConfirmationModal: ({
         isOpen,
@@ -407,6 +413,12 @@ describe('HistoryPageContent', () => {
             onTranslationStatusFilterChange: jest.fn(),
         });
     });
+    it('renders the section visibility toggle for the History section', () => {
+        render(<HistoryPageContent />);
+
+        expect(screen.getByTestId('section-visibility-toggle')).toHaveAttribute('data-section', 'History');
+    });
+
     it('passes correct localization props to HistoryPageToolbar', () => {
         render(<HistoryPageContent />);
 

@@ -7,10 +7,10 @@ import headerUk from '@/locales/uk/header.json';
 
 jest.mock('./Header.scss', () => ({}));
 
-let mockIsEventsVisible = true;
+let mockHiddenSections: string[] = [];
 
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
-    useSectionVisible: () => mockIsEventsVisible,
+    useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
@@ -308,32 +308,48 @@ describe('Header', () => {
         expect(container.querySelector('.header-spacer')).toBeInTheDocument();
     });
 
-    describe('events section visibility', () => {
-        afterEach(() => {
-            mockIsEventsVisible = true;
-        });
-
-        it('shows the Events & News link in the About us dropdown when the section is visible', () => {
-            render(<Header />, { wrapper: MemoryRouter });
-
-            const aboutUsDropdown = screen
+    describe('section visibility', () => {
+        const getAboutUsDropdown = () =>
+            screen
                 .getAllByTestId('dropdown-mock')
                 .find((d) => d.textContent?.includes(headerUk['ABOUT_US'])) as HTMLElement;
 
+        afterEach(() => {
+            mockHiddenSections = [];
+        });
+
+        it('shows the History and Events & News links in the About us dropdown when both sections are visible', () => {
+            render(<Header />, { wrapper: MemoryRouter });
+
+            const aboutUsDropdown = getAboutUsDropdown();
+
+            expect(within(aboutUsDropdown).getByRole('link', { name: headerUk['HISTORY'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.HISTORY.FULL,
+            );
             expect(within(aboutUsDropdown).getByRole('link', { name: headerUk['EVENTS_AND_NEWS'] })).toHaveAttribute(
                 'href',
                 PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL,
             );
         });
 
-        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
-            mockIsEventsVisible = false;
+        it('hides only the Events & News link when that section is not visible', () => {
+            mockHiddenSections = ['EventsAndNews'];
 
             render(<Header />, { wrapper: MemoryRouter });
 
             expect(screen.queryByText(headerUk['EVENTS_AND_NEWS'])).not.toBeInTheDocument();
-            expect(screen.getAllByText(headerUk['TEAM']).length).toBeGreaterThan(0);
-            expect(screen.getAllByText(headerUk['PARTNERS']).length).toBeGreaterThan(0);
+            expect(within(getAboutUsDropdown()).getByText(headerUk['HISTORY'])).toBeInTheDocument();
+        });
+
+        it('hides only the History link when that section is not visible', () => {
+            mockHiddenSections = ['History'];
+
+            render(<Header />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByText(headerUk['HISTORY'])).not.toBeInTheDocument();
+            expect(within(getAboutUsDropdown()).getByText(headerUk['EVENTS_AND_NEWS'])).toBeInTheDocument();
+            expect(within(getAboutUsDropdown()).getByText(headerUk['TEAM'])).toBeInTheDocument();
         });
     });
 });

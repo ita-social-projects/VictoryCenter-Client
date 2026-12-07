@@ -59,10 +59,10 @@ jest.mock('./event-news/NewsEventsSection', () => ({
     NewsEventsSection: () => <div data-testid="news-events-section" />,
 }));
 
-let mockIsEventsVisible = true;
+let mockHiddenSections: string[] = [];
 
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
-    useSectionVisible: () => mockIsEventsVisible,
+    useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
 jest.mock('./stories-of-victory-section/StoriesOfVictorySection', () => ({
@@ -460,11 +460,11 @@ describe('MainPage', () => {
 
     describe('events section visibility', () => {
         afterEach(() => {
-            mockIsEventsVisible = true;
+            mockHiddenSections = [];
         });
 
         it('does not render the news and events section when the section is not visible', () => {
-            mockIsEventsVisible = false;
+            mockHiddenSections = ['EventsAndNews'];
             mockUseDataFetchResult(createMainPageData());
 
             render(<MainPage />);

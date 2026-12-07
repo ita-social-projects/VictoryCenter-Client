@@ -8,6 +8,8 @@ import { Button, ButtonProps } from '@/components/public/ui/button';
 import { ReactComponent as ArrowRight } from '@/assets/icons/arrow-right.svg';
 import { ReactComponent as ArrowLeft } from '@/assets/icons/arrow-left.svg';
 
+const toClassSelector = (className: string): string => `.${className.replace(/[^\w-]/g, '\\$&')}`;
+
 export type ShowScrollbar = { isVisible: true; className: string; classNameDrag: string } | { isVisible: false };
 
 const SWIPER_NAVIGATION_CONFIG = {
@@ -140,7 +142,7 @@ export function Swiper<T>({
     const scrollbarConfig = isVisible
         ? {
               draggable: true,
-              el: `.${showScrollbar.className}`,
+              el: toClassSelector(showScrollbar.className),
               dragClass: `${showScrollbar.classNameDrag}`,
           }
         : false;

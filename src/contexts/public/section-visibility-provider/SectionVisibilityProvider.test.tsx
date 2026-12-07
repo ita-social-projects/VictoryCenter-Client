@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { EventsNewsPageApi } from '@/services/api/public/events-news/events-new-page-api';
+import { SectionVisibilityApi } from '@/services/api/public/section-visibility/section-visibility-api';
+import { PublicSection } from '@/types/common/section-visibility';
 import {
     SectionVisibilityProvider,
     useSectionHidden,
@@ -7,22 +8,22 @@ import {
     useSectionVisible,
 } from './SectionVisibilityProvider';
 
-jest.mock('@/services/api/public/events-news/events-new-page-api', () => ({
-    EventsNewsPageApi: { getIsSectionHidden: jest.fn() },
+jest.mock('@/services/api/public/section-visibility/section-visibility-api', () => ({
+    SectionVisibilityApi: { getAll: jest.fn() },
 }));
 
-const mockedGetIsSectionHidden = EventsNewsPageApi.getIsSectionHidden as jest.Mock;
+const mockedGetAll = SectionVisibilityApi.getAll as jest.Mock;
 
-const TestConsumer = ({ section }: { section: 'events' }) => {
+const TestConsumer = ({ section }: { section: PublicSection }) => {
     const isHidden = useSectionHidden(section);
     const isLoading = useSectionVisibilityLoading();
     const isVisible = useSectionVisible(section);
 
     return (
-        <div>
-            <span data-testid="loading">{String(isLoading)}</span>
-            <span data-testid="hidden">{String(isHidden)}</span>
-            <span data-testid="visible">{String(isVisible)}</span>
+        <div data-testid={section}>
+            <span data-testid={`${section}-loading`}>{String(isLoading)}</span>
+            <span data-testid={`${section}-hidden`}>{String(isHidden)}</span>
+            <span data-testid={`${section}-visible`}>{String(isVisible)}</span>
         </div>
     );
 };
@@ -30,74 +31,86 @@ const TestConsumer = ({ section }: { section: 'events' }) => {
 const renderWithProvider = () =>
     render(
         <SectionVisibilityProvider>
-            <TestConsumer section="events" />
+            <TestConsumer section="EventsAndNews" />
+            <TestConsumer section="History" />
         </SectionVisibilityProvider>,
     );
 
 const waitForLoaded = () =>
     waitFor(() => {
-        expect(screen.getByTestId('loading').textContent).toBe('false');
+        expect(screen.getByTestId('EventsAndNews-loading').textContent).toBe('false');
     });
+
+const expectState = (section: PublicSection, hidden: boolean) => {
+    expect(screen.getByTestId(`${section}-hidden`).textContent).toBe(String(hidden));
+    expect(screen.getByTestId(`${section}-visible`).textContent).toBe(String(!hidden));
+};
 
 describe('SectionVisibilityProvider', () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
 
-    it('marks the section hidden and not visible when the API reports it hidden', async () => {
-        mockedGetIsSectionHidden.mockResolvedValueOnce(true);
+    it('applies the visibility of each section independently', async () => {
+        mockedGetAll.mockResolvedValueOnce([
+            { section: 'EventsAndNews', isHidden: false },
+            { section: 'History', isHidden: true },
+        ]);
 
         renderWithProvider();
         await waitForLoaded();
 
-        expect(screen.getByTestId('hidden').textContent).toBe('true');
-        expect(screen.getByTestId('visible').textContent).toBe('false');
+        expectState('EventsAndNews', false);
+        expectState('History', true);
     });
 
-    it('marks the section visible when the API reports it not hidden', async () => {
-        mockedGetIsSectionHidden.mockResolvedValueOnce(false);
+    it('treats sections missing from the response as visible and ignores unknown sections', async () => {
+        mockedGetAll.mockResolvedValueOnce([
+            { section: 'EventsAndNews', isHidden: true },
+            { section: 'UnknownSection', isHidden: true },
+        ]);
 
         renderWithProvider();
         await waitForLoaded();
 
-        expect(screen.getByTestId('hidden').textContent).toBe('false');
-        expect(screen.getByTestId('visible').textContent).toBe('true');
+        expectState('EventsAndNews', true);
+        expectState('History', false);
     });
 
-    it('defaults to visible when the API call fails', async () => {
-        mockedGetIsSectionHidden.mockRejectedValueOnce(new Error('Network error'));
+    it('defaults every section to visible when the API call fails', async () => {
+        mockedGetAll.mockRejectedValueOnce(new Error('Network error'));
 
         renderWithProvider();
         await waitForLoaded();
 
-        expect(screen.getByTestId('hidden').textContent).toBe('false');
-        expect(screen.getByTestId('visible').textContent).toBe('true');
+        expectState('EventsAndNews', false);
+        expectState('History', false);
     });
 
-    it('is loading and reports the section not visible before the API responds', () => {
-        mockedGetIsSectionHidden.mockReturnValueOnce(new Promise(() => {}));
+    it('is loading and reports sections not visible before the API responds', () => {
+        mockedGetAll.mockReturnValueOnce(new Promise(() => {}));
 
         renderWithProvider();
 
-        expect(screen.getByTestId('loading').textContent).toBe('true');
-        expect(screen.getByTestId('visible').textContent).toBe('false');
+        expect(screen.getByTestId('History-loading').textContent).toBe('true');
+        expect(screen.getByTestId('History-visible').textContent).toBe('false');
+        expect(screen.getByTestId('EventsAndNews-visible').textContent).toBe('false');
     });
 
     it('fetches visibility only once', async () => {
-        mockedGetIsSectionHidden.mockResolvedValueOnce(false);
+        mockedGetAll.mockResolvedValueOnce([]);
 
         renderWithProvider();
         await waitForLoaded();
 
-        expect(mockedGetIsSectionHidden).toHaveBeenCalledTimes(1);
+        expect(mockedGetAll).toHaveBeenCalledTimes(1);
     });
 
     it('treats sections as visible and loaded when rendered without a provider', () => {
-        render(<TestConsumer section="events" />);
+        render(<TestConsumer section="History" />);
 
-        expect(screen.getByTestId('loading').textContent).toBe('false');
-        expect(screen.getByTestId('hidden').textContent).toBe('false');
-        expect(screen.getByTestId('visible').textContent).toBe('true');
-        expect(mockedGetIsSectionHidden).not.toHaveBeenCalled();
+        expect(screen.getByTestId('History-loading').textContent).toBe('false');
+        expectState('History', false);
+        expect(mockedGetAll).not.toHaveBeenCalled();
     });
 });

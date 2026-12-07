@@ -14,7 +14,8 @@ import './Footer.scss';
 
 export const Footer = () => {
     const { t, i18n } = useTranslation('footer');
-    const isEventsVisible = useSectionVisible('events');
+    const isHistoryVisible = useSectionVisible('History');
+    const isEventsVisible = useSectionVisible('EventsAndNews');
     const [profile, setProfile] = useState<PublicCompanyProfileDto | null>(null);
     const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -95,7 +96,7 @@ export const Footer = () => {
                 <div className="about-us">
                     <span className="title">{t('ABOUT_US')}</span>
                     <Link to={PUBLIC_ROUTES.ABOUT_US.FULL}>{t('ABOUT_US')}</Link>
-                    <Link to={PUBLIC_ROUTES.HISTORY.FULL}>{t('OUR_HISTORY')}</Link>
+                    {isHistoryVisible && <Link to={PUBLIC_ROUTES.HISTORY.FULL}>{t('OUR_HISTORY')}</Link>}
                     <Link to={PUBLIC_ROUTES.TEAM.FULL}>{t('OUR_TEAM')}</Link>
                     <Link to={PUBLIC_ROUTES.PARTNERS.FULL}>{t('PARTNERS')}</Link>
                     {isEventsVisible && <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>}

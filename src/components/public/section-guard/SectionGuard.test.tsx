@@ -23,7 +23,7 @@ describe('SectionGuard', () => {
         mockUseSectionVisibilityLoading.mockReturnValue(false);
 
         render(
-            <SectionGuard section="events">
+            <SectionGuard section="EventsAndNews">
                 <div data-testid="child">Content</div>
             </SectionGuard>,
         );
@@ -36,7 +36,7 @@ describe('SectionGuard', () => {
         mockUseSectionVisibilityLoading.mockReturnValue(false);
 
         render(
-            <SectionGuard section="events">
+            <SectionGuard section="EventsAndNews">
                 <div data-testid="child">Content</div>
             </SectionGuard>,
         );
@@ -50,7 +50,7 @@ describe('SectionGuard', () => {
         mockUseSectionVisibilityLoading.mockReturnValue(true);
 
         render(
-            <SectionGuard section="events">
+            <SectionGuard section="EventsAndNews">
                 <div data-testid="child">Content</div>
             </SectionGuard>,
         );
@@ -64,11 +64,11 @@ describe('SectionGuard', () => {
         mockUseSectionVisibilityLoading.mockReturnValue(false);
 
         render(
-            <SectionGuard section="events">
+            <SectionGuard section="EventsAndNews">
                 <div>Content</div>
             </SectionGuard>,
         );
 
-        expect(mockUseSectionHidden).toHaveBeenCalledWith('events');
+        expect(mockUseSectionHidden).toHaveBeenCalledWith('EventsAndNews');
     });
 });

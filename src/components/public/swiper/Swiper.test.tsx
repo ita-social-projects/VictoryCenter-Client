@@ -24,7 +24,16 @@ let mockReceivedProps: any;
 jest.mock('swiper/react', () => {
     const React = require('react');
     return {
-        Swiper: ({ children, onInit, onSlideChange, onResize, onReachBeginning, onReachEnd, onFromEdge }: any) => {
+        Swiper: ({
+            children,
+            onInit,
+            onSlideChange,
+            onResize,
+            onReachBeginning,
+            onReachEnd,
+            onFromEdge,
+            scrollbar,
+        }: any) => {
             // eslint-disable-next-line react-hooks/exhaustive-deps
             React.useEffect(() => {
                 // capture props for assertions
@@ -36,6 +45,7 @@ jest.mock('swiper/react', () => {
                     onReachBeginning,
                     onReachEnd,
                     onFromEdge,
+                    scrollbar,
                 };
                 _mockInitCallback = onInit;
                 _mockSlideChangeCallback = onSlideChange;
@@ -58,7 +68,7 @@ jest.mock('swiper/react', () => {
                     };
                     onInit(mockSwiperInstance);
                 }
-            }, [onInit, onSlideChange, onResize, onReachBeginning, onReachEnd, onFromEdge, children]);
+            }, [onInit, onSlideChange, onResize, onReachBeginning, onReachEnd, onFromEdge, scrollbar, children]);
             return <div data-testid="swiper">{children}</div>;
         },
         SwiperSlide: ({ children, className }: any) => (
@@ -216,6 +226,31 @@ describe('Swiper', () => {
         // Since our mock doesn't expose all props directly, ensure that scrollbar handling is configured by checking modules presence indirectly
         // (Swiper modules are from 'swiper/modules' mock). We at least assert mockReceivedProps exists and onSlideChange is defined
         expect(received.onSlideChange).toBeDefined();
+    });
+
+    it('builds a valid scrollbar selector from a CSS-module class name with special characters', async () => {
+        const showScrollbar = {
+            isVisible: true,
+            className: 'ProgramsSection_line__4lmO+',
+            classNameDrag: 'ProgramsSection_drag__a/b1',
+        } as const;
+
+        render(<Swiper items={items} renderItem={renderItem} showScrollbar={showScrollbar} />);
+
+        await waitFor(() => expect(mockReceivedProps?.scrollbar).toBeTruthy());
+
+        const { el, dragClass } = mockReceivedProps.scrollbar;
+        expect(el).toBe('.ProgramsSection_line__4lmO\\+');
+        expect(dragClass).toBe('ProgramsSection_drag__a/b1');
+        expect(() => document.querySelectorAll(el)).not.toThrow();
+    });
+
+    it('does not pass a scrollbar config when showScrollbar is hidden', async () => {
+        render(<Swiper items={items} renderItem={renderItem} />);
+
+        await waitFor(() => expect(mockReceivedProps).toBeTruthy());
+
+        expect(mockReceivedProps.scrollbar).toBe(false);
     });
 
     it('updates button states on resize', async () => {

@@ -13,7 +13,8 @@ import { useSectionVisible } from '@/contexts/public/section-visibility-provider
 export const Header = () => {
     const { t } = useTranslation('header');
     const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
-    const isEventsVisible = useSectionVisible('events');
+    const isHistoryVisible = useSectionVisible('History');
+    const isEventsVisible = useSectionVisible('EventsAndNews');
 
     const toggleMenu = () => {
         setIsMenuOpen((prev: boolean) => !prev);
@@ -21,7 +22,9 @@ export const Header = () => {
 
     const aboutUsLinks: DropdownLink[] = [
         { text: t('WHO_WE_ARE'), navigateTo: PUBLIC_ROUTES.ABOUT_US.FULL, isDisabled: false },
-        { text: t('HISTORY'), navigateTo: PUBLIC_ROUTES.HISTORY.FULL, isDisabled: false },
+        ...(isHistoryVisible
+            ? [{ text: t('HISTORY'), navigateTo: PUBLIC_ROUTES.HISTORY.FULL, isDisabled: false }]
+            : []),
         { text: t('TEAM'), navigateTo: PUBLIC_ROUTES.TEAM.FULL, isDisabled: false },
         { text: t('PARTNERS'), navigateTo: PUBLIC_ROUTES.PARTNERS.FULL, isDisabled: false },
         ...(isEventsVisible

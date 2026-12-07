@@ -31,7 +31,7 @@ const getCurrentLocalization = (
 export const MainPage = () => {
     const { t } = useTranslation('mainPage');
     const { currentLanguage } = useLocale();
-    const isEventsVisible = useSectionVisible('events');
+    const isEventsVisible = useSectionVisible('EventsAndNews');
     const {
         data: mainPageData,
         isLoading,

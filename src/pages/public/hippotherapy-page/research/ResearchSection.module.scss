@@ -28,11 +28,10 @@
 }
 
 .research-title {
-    display: none;
+    margin-bottom: 16px;
+    @include type.h4-bold-uppercase;
 
-    @media (min-width: 1440px) {
-        display: block;
-        @include type.h3-bold-uppercase;
+    @media (min-width: 1440px) {    
         margin-bottom: 24px;
     }
 }

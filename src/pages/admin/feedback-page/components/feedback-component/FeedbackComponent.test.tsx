@@ -127,6 +127,17 @@ describe('FeedbackComponent', () => {
         expect(screen.getByText(COMMON_TEXT_ADMIN.STATUS.DRAFT)).toBeInTheDocument();
     });
 
+    // eslint-disable-next-line no-script-url -- verifies script URLs are not rendered as links
+    it.each(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://user:pass@news.example.com'])(
+        'shows an unsafe media coverage URL as plain text instead of a link: %s',
+        (externalUrl) => {
+            renderComponent({ item: { ...mockMediaCoverageItem, externalUrl } });
+
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+            expect(screen.getByText(externalUrl)).toBeInTheDocument();
+        },
+    );
+
     it('shows the translated alt text for a media coverage item when English is selected', () => {
         renderComponent({ item: mockMediaCoverageItem, language: english });
 

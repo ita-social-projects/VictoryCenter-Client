@@ -8,6 +8,7 @@ import { FEEDBACK_TEXT } from '@/const/admin/feedback';
 import { FeedbackListItem } from '@/types/admin/feedback';
 import { EntityLocalization, EntityWithLocalizations, LocalizationLanguage } from '@/types/common/language';
 import { returnDisplayedLocalization } from '@/utils/functions/localization/localization';
+import { isSafeExternalUrl } from '@/utils/functions/url';
 import './FeedbackComponent.scss';
 
 export interface FeedbackComponentProps {
@@ -48,7 +49,7 @@ export const FeedbackComponent = ({
     const [imgError, setImgError] = useState(false);
     const isVideo = 'link' in item;
     const isMediaCoverage = 'externalUrl' in item;
-    const isLink = isVideo || isMediaCoverage;
+    const isLink = isVideo || (isMediaCoverage && isSafeExternalUrl(item.externalUrl));
 
     const displayedLocalization = useMemo(() => {
         if (!language || !item.localizations) return null;

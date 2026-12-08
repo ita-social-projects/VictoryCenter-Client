@@ -32,6 +32,12 @@ describe('mapToEventsNews', () => {
         expect(result.tag?.id).toBe('10');
     });
 
+    it('maps the additional description', () => {
+        const dto = createPublishedEventNewsDto({ additionalDescription: 'Additional text' });
+
+        expect(mapToEventsNews(dto).additionalDescription).toBe('Additional text');
+    });
+
     it.each([
         ['title', { title: undefined }, 'name', ''],
         ['description', { description: undefined }, 'description', ''],
@@ -64,6 +70,15 @@ describe('mapToEventsNews', () => {
             expect(result.description).toBe('Event description');
             expect(result.resource).toBe('NV');
             expect(result.tag?.name).toBe('Media');
+        });
+
+        it('uses the English additional description on the English page when it is set', () => {
+            const dto = createPublishedEventNewsDto({
+                additionalDescription: 'Український опис',
+                localizations: [{ language: english, title: 'English title', additionalDescription: 'English text' }],
+            });
+
+            expect(mapToEventsNews(dto, 'en').additionalDescription).toBe('English text');
         });
 
         it('mixes translated and Ukrainian fields when only some fields are translated', () => {

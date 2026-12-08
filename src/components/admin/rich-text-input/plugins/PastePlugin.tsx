@@ -16,9 +16,16 @@ import {
     PASTE_TAG,
     RangeSelection,
 } from 'lexical';
-import { isSafeLinkUrl, getLinkAttributes, normalizeLinkUrl } from '@/utils/functions/link-url/link-url';
-import { sanitizeHtml } from './htmlSanitizer';
+import {
+    enforceSafeAnchors,
+    isSafeLinkUrl,
+    getLinkAttributes,
+    normalizeLinkUrl,
+    unwrapAnchors,
+} from '@/utils/functions/link-url/link-url';
 import { ALLOW_LINKS_BY_DEFAULT } from '@/utils/functions/rich-text-policy/rich-text-policy';
+
+const NON_CONTENT_ELEMENTS = 'script, style, template, noscript, meta, title';
 
 const $isBlockNode = (node: LexicalNode | undefined): node is ElementNode => $isElementNode(node) && !node.isInline();
 
@@ -52,6 +59,24 @@ const $linkSelection = (selection: RangeSelection, text: string | undefined): bo
     return true;
 };
 
+/**
+ * Clipboard HTML in an inert document. Styles are kept on purpose: Lexical reads font-weight/font-style from them
+ * (Google Docs wraps everything in <b style="font-weight:normal">). Only links are validated; the editor
+ * creates registered node types only, and OnChangePlugin sanitizes what the editor emits.
+ */
+const parseClipboardHtml = (html: string, allowLinks: boolean): Document => {
+    const dom = new DOMParser().parseFromString(html, 'text/html');
+    dom.body.querySelectorAll(NON_CONTENT_ELEMENTS).forEach((element) => element.remove());
+
+    if (allowLinks) {
+        enforceSafeAnchors(dom.body);
+    } else {
+        unwrapAnchors(dom.body);
+    }
+
+    return dom;
+};
+
 export interface PastePluginOptions {
     allowLinks?: boolean;
 }
@@ -80,7 +105,7 @@ export const registerPaste = (
             }
 
             if (html && html !== text) {
-                const dom = new DOMParser().parseFromString(sanitizeHtml(html, { allowLinks }), 'text/html');
+                const dom = parseClipboardHtml(html, allowLinks);
                 selection.insertNodes($toInlineNodes($generateNodesFromDOM(editor, dom)));
             } else if (text) {
                 selection.insertRawText(text);

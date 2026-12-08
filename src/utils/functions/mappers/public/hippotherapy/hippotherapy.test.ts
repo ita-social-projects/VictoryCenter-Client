@@ -66,6 +66,13 @@ const buildDto = (): HippotherapyPageContentDto => ({
     },
 });
 
+const mapResearchUrl = (url: string): string | undefined => {
+    const dto = buildDto();
+    dto.scientificReferencesSection.scientificReferences = [{ id: 100, name: 'Reference', url }];
+
+    return mapHippotherapyPageToAbout(dto).researchSection.researches[0].url;
+};
+
 describe('mapHippotherapyPageToAbout', () => {
     const result = mapHippotherapyPageToAbout(buildDto());
 
@@ -251,6 +258,24 @@ describe('mapHippotherapyPageToAbout', () => {
         dto.quoteSection.authorName = '<p><br></p>';
 
         expect(mapHippotherapyPageToAbout(dto).quoteSection.text).toBe('Quote text');
+    });
+
+    it.each([
+        ['a trailing space', 'https://pubmed.ncbi.nlm.nih.gov/12345/ ', 'https://pubmed.ncbi.nlm.nih.gov/12345/'],
+        ['no scheme', 'www.example.org/paper', 'https://www.example.org/paper'],
+    ])('normalizes a research URL with %s', (_, url, expected) => {
+        expect(mapResearchUrl(url)).toBe(expected);
+    });
+
+    it.each([
+        // eslint-disable-next-line no-script-url
+        ['javascript:', 'javascript:alert(1)'],
+        ['an empty value', ''],
+        ['a blank value', '   '],
+        ['credentials', 'https://google.com@evil.com'],
+        ['a relative path', '/programs'],
+    ])('gives no url for %s', (_, url) => {
+        expect(mapResearchUrl(url)).toBeUndefined();
     });
 
     describe('Localization support', () => {

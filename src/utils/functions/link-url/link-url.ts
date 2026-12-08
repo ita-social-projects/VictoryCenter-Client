@@ -159,3 +159,7 @@ export const sanitizeWithSafeLinks = (
     container.appendChild(fragment);
     return container.innerHTML;
 };
+
+export const unwrapAnchors = (container: ParentNode): void => {
+    container.querySelectorAll('a').forEach(unwrap);
+};

@@ -187,9 +187,11 @@ describe('InitialValuePlugin', () => {
         });
 
         it('does not reload the editor when the value is the trailing space the editor already shows', () => {
-            changeValue('<p>abc</p>', '<p>abc </p>', '<p>abc </p>');
+            const { lastEmittedValue } = changeValue('<p>abc</p>', '<p>abc </p>', '<p>abc </p>');
 
             expectNoUpdate();
+
+            expect(lastEmittedValue.current).toBe('<p>abc </p>');
         });
 
         it.each([
@@ -278,5 +280,18 @@ describe('InitialValuePlugin', () => {
 
             expectReloadedWith('<p>a</p>');
         });
+    });
+
+    it('reloads when the value returns to the last typed value after an external change', () => {
+        const { lastEmittedValue, rerenderWith } = renderPlugin('<p>a</p>');
+
+        lastEmittedValue.current = '<p>X</p>';
+        rerenderWith('<p>X</p>');
+        rerenderWith('<p>V</p>', '<p>X</p>');
+        expect(lastEmittedValue.current).toBe('<p>V</p>');
+
+        rerenderWith('<p>X</p>', '<p>V</p>');
+
+        expectExternalUpdates(2);
     });
 });

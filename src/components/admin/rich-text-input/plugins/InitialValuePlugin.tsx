@@ -49,10 +49,12 @@ export const InitialValuePlugin = ({
 
         if (toComparable(sanitizeHtml(currentHtmlRaw, { allowLinks })) === toComparable(nextHtml)) {
             lastValue.current = value;
+            lastEmittedValue.current = value;
             return;
         }
 
         lastValue.current = value;
+        lastEmittedValue.current = value;
 
         editor.update(
             () => {

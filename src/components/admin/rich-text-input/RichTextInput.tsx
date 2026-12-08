@@ -172,7 +172,7 @@ export const RichTextInput = ({
                     />
                 </div>
                 <HistoryPlugin />
-                <OnChangePlugin onChange={handleChange} />
+                <OnChangePlugin onChange={handleChange} allowLinks={allowLinks} />
                 <MaxLengthPlugin
                     maxLength={maxLength}
                     onLengthChange={handleLengthChange}

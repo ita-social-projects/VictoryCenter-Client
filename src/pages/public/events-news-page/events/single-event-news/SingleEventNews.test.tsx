@@ -37,7 +37,7 @@ const mockEventData: EventsNews = {
     previewImage: 'https://example.com/image.jpg',
     backgroundImage: 'https://example.com/image.jpg',
     tag: { id: '1', name: 'Media' },
-    resource: 'Test Source',
+    additionalDescription: 'Test additional description',
     slug: 'test-event',
     localizations: [],
 };
@@ -66,9 +66,15 @@ describe('SingleEventNews', () => {
         expect(screen.getByRole('img', { name: 'Event' })).toHaveAttribute('alt', 'Event');
     });
 
-    it('should display resource and date with separator', () => {
+    it('should not display the resource link in the card', () => {
+        render(<SingleEventNews {...mockEventData} resource="https://example.com/uk" />);
+
+        expect(screen.queryByText(/example\.com/)).not.toBeInTheDocument();
+    });
+
+    it('should display additionalDescription and date with separator', () => {
         render(<SingleEventNews {...mockEventData} />);
-        expect(screen.getByText(`${mockEventData.resource} | ${mockEventData.date}`)).toBeInTheDocument();
+        expect(screen.getByText(`${mockEventData.additionalDescription} | ${mockEventData.date}`)).toBeInTheDocument();
     });
 
     it('should render event tag', () => {
@@ -86,12 +92,12 @@ describe('SingleEventNews', () => {
         expect(mockNavigate).toHaveBeenCalledWith(PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.getPath(mockEventData.slug));
     });
 
-    it('should not display separator when resource is empty', () => {
-        const eventWithoutResource = {
+    it('should not display separator when additionalDescription is empty', () => {
+        const eventWithoutAdditionalDescription = {
             ...mockEventData,
-            resource: '',
+            additionalDescription: '',
         };
-        render(<SingleEventNews {...eventWithoutResource} />);
+        render(<SingleEventNews {...eventWithoutAdditionalDescription} />);
         expect(screen.getByText(mockEventData.date)).toBeInTheDocument();
         expect(screen.queryByText(/\|/)).not.toBeInTheDocument();
     });

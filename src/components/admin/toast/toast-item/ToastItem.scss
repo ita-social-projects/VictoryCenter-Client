@@ -9,17 +9,9 @@
     border-radius: 6px;
     font-size: 1.125rem;
     color: colors.$blue-500;
+    background: colors.$grey-50;
     box-shadow: 0 2px 8px rgba(black, 0.3);
     animation: fadeIn 0.3s ease-out;
-}
-
-.toast.info {
-    background: colors.$grey-50;
-}
-
-.toast.success {
-    background: colors.$grey-50;
-    color: colors.$blue-500;
 }
 
 @keyframes fadeIn {

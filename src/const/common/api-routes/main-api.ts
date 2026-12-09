@@ -83,7 +83,6 @@ export const API_ROUTES = {
         EVENTS_BLOCK_TITLE: 'EventsPage/events-block-title',
         TOGGLE_EVENTS_BLOCK_TITLE_VISIBILITY: 'EventsPage/events-block-title/toggle-visibility',
         TOGGLE_DESCRIPTION_VISIBILITY: 'EventsPage/description/toggle-visibility',
-        TOGGLE_SECTION_VISIBILITY: 'EventsPage/toggle-section-visibility',
     },
     EVENTS_INTRO_SECTION_LOCALIZATIONS: {
         BASE: 'EventsIntroSectionLocalizations',
@@ -190,7 +189,11 @@ export const API_ROUTES = {
     },
     HISTORY: {
         BASE: 'History',
+        ADMIN: 'History/admin',
         PUBLIC: 'History',
+    },
+    SECTION_VISIBILITY: {
+        BASE: 'SectionVisibility',
     },
     CONTACT_US: 'ContactUs',
     SUPPORT_US: 'SupportUs',

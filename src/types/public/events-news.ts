@@ -83,7 +83,6 @@ export interface PublicEventsPageDto {
     pageDescription?: string | null;
     isEventsBlockTitleHidden?: boolean;
     isPageDescriptionHidden?: boolean;
-    isEventsSectionHidden?: boolean;
     localizations?: PublicEventsIntroSectionLocalizationDto[] | null;
     categories?: EventNewsCategoryDto[] | null;
 }

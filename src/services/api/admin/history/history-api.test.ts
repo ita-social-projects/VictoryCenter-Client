@@ -47,7 +47,7 @@ describe('HistoryApi', () => {
 
             const result = await HistoryApi.fetchSections(mockClient);
 
-            expect(mockClient.get).toHaveBeenCalledWith(API_ROUTES.HISTORY.BASE);
+            expect(mockClient.get).toHaveBeenCalledWith(API_ROUTES.HISTORY.ADMIN);
             expect(result).toEqual(mockSections);
         });
     });

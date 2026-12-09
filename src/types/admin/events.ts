@@ -128,7 +128,6 @@ export interface EventsIntroSectionDto extends EntityWithLocalizations<EventsInt
     pageDescription: string;
     isEventsBlockTitleHidden: boolean;
     isPageDescriptionHidden: boolean;
-    isEventsSectionHidden: boolean;
 }
 
 export type EventsIntroSectionUpdateField = 'pageDescription' | 'eventsBlockTitle';

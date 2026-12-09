@@ -54,7 +54,7 @@ export const AppRouter = () => {
             <Route
                 path={PUBLIC_ROUTES.EVENTS_AND_NEWS.PATH}
                 element={
-                    <SectionGuard section="events">
+                    <SectionGuard section="EventsAndNews">
                         <EventsNewsPage />
                     </SectionGuard>
                 }
@@ -62,7 +62,7 @@ export const AppRouter = () => {
             <Route
                 path={PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.PATH}
                 element={
-                    <SectionGuard section="events">
+                    <SectionGuard section="EventsAndNews">
                         <DetailedEventNewsPage />
                     </SectionGuard>
                 }
@@ -73,7 +73,14 @@ export const AppRouter = () => {
             <Route path={PUBLIC_ROUTES.STORIES_OF_VICTORIES.PATH} element={<LegacyStoriesRedirect />} />
             <Route path={PUBLIC_ROUTES.CONTACT_US.PATH} element={<ContactUsPage />} />
             <Route path={PUBLIC_ROUTES.SUPPORT_US.PATH} element={<SupportUsPage />} />
-            <Route path={PUBLIC_ROUTES.HISTORY.PATH} element={<HistoryPage />} />
+            <Route
+                path={PUBLIC_ROUTES.HISTORY.PATH}
+                element={
+                    <SectionGuard section="History">
+                        <HistoryPage />
+                    </SectionGuard>
+                }
+            />
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

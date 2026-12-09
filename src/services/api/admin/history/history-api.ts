@@ -53,7 +53,7 @@ const uploadSectionContentsImages = async (
 
 export const HistoryApi = {
     fetchSections: async (client: AxiosInstance): Promise<HistorySectionDto[]> => {
-        const response = await client.get<HistorySectionDto[]>(API_ROUTES.HISTORY.BASE);
+        const response = await client.get<HistorySectionDto[]>(API_ROUTES.HISTORY.ADMIN);
         return response.data;
     },
 

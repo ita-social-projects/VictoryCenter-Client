@@ -1,13 +1,13 @@
 import { LinearProgress } from '@mui/material';
 import {
-    SectionKey,
     useSectionHidden,
     useSectionVisibilityLoading,
 } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
+import { PublicSection } from '@/types/common/section-visibility';
 import { NotFound } from '@/pages/public/not-found-page/NotFound';
 
 interface SectionGuardProps {
-    section: SectionKey;
+    section: PublicSection;
     children: React.ReactNode;
 }
 

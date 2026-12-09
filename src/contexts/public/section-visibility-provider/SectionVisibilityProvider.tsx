@@ -1,32 +1,44 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { useOnMountUnsafe } from '@/hooks/common/use-on-mount-unsafe/useOnMountUnsafe';
-import { EventsNewsPageApi } from '@/services/api/public/events-news/events-new-page-api';
+import { SectionVisibilityApi } from '@/services/api/public/section-visibility/section-visibility-api';
+import { PUBLIC_SECTIONS, PublicSection } from '@/types/common/section-visibility';
 
-export type SectionKey = 'events';
+type HiddenSections = Record<PublicSection, boolean>;
 
 interface SectionVisibilityContextState {
-    hiddenSections: Record<SectionKey, boolean>;
+    hiddenSections: HiddenSections;
     isLoading: boolean;
 }
 
+const createAllVisible = (): HiddenSections =>
+    PUBLIC_SECTIONS.reduce((acc, section) => ({ ...acc, [section]: false }), {} as HiddenSections);
+
 const defaultState: SectionVisibilityContextState = {
-    hiddenSections: { events: false },
+    hiddenSections: createAllVisible(),
     isLoading: false,
 };
 
 const SectionVisibilityContext = createContext<SectionVisibilityContextState>(defaultState);
 
 export function SectionVisibilityProvider({ children }: Readonly<{ children: React.ReactNode }>) {
-    const [hiddenSections, setHiddenSections] = useState<Record<SectionKey, boolean>>({ events: false });
+    const [hiddenSections, setHiddenSections] = useState<HiddenSections>(createAllVisible);
     const [isLoading, setIsLoading] = useState(true);
 
     useOnMountUnsafe(() => {
         const fetchVisibility = async () => {
             try {
-                const isEventsSectionHidden = await EventsNewsPageApi.getIsSectionHidden();
-                setHiddenSections({ events: isEventsSectionHidden });
+                const visibilities = await SectionVisibilityApi.getAll();
+                const next = createAllVisible();
+
+                visibilities.forEach(({ section, isHidden }) => {
+                    if (section in next) {
+                        next[section] = isHidden;
+                    }
+                });
+
+                setHiddenSections(next);
             } catch {
-                setHiddenSections({ events: false });
+                setHiddenSections(createAllVisible());
             } finally {
                 setIsLoading(false);
             }
@@ -40,7 +52,7 @@ export function SectionVisibilityProvider({ children }: Readonly<{ children: Rea
     return <SectionVisibilityContext.Provider value={value}>{children}</SectionVisibilityContext.Provider>;
 }
 
-export function useSectionHidden(section: SectionKey): boolean {
+export function useSectionHidden(section: PublicSection): boolean {
     const { hiddenSections } = useContext(SectionVisibilityContext);
     return hiddenSections[section];
 }
@@ -50,11 +62,7 @@ export function useSectionVisibilityLoading(): boolean {
     return isLoading;
 }
 
-/**
- * Returns true only once visibility is resolved and the section is not hidden.
- * Use it for navigation links and content blocks so they do not flash before being hidden.
- */
-export function useSectionVisible(section: SectionKey): boolean {
+export function useSectionVisible(section: PublicSection): boolean {
     const { hiddenSections, isLoading } = useContext(SectionVisibilityContext);
     return !isLoading && !hiddenSections[section];
 }

@@ -1,6 +1,7 @@
 import styles from './HistoryPageContent.module.scss';
 import { Button } from '@/components/admin/button/Button';
 import { ConfirmationModal } from '@/components/admin/confirmation-modal/ConfirmationModal';
+import { SectionVisibilityToggle } from '@/components/admin/section-visibility-toggle/SectionVisibilityToggle';
 import { InlineLoader } from '@/components/common/inline-loader/InlineLoader';
 import NotFoundIcon from '@/assets/icons/not-found.svg';
 import { HISTORY_TEXT } from '@/const/admin/history';
@@ -331,6 +332,7 @@ export const HistoryPageContent = () => {
 
     return (
         <div className={styles['history-page-wrapper']} data-testid="history-page-content">
+            <SectionVisibilityToggle section="History" className={styles['visibility-toggle']} />
             <HistoryPageToolbar
                 onAddSection={handleAddSection}
                 onTranslate={() => setIsTranslateModalOpen(true)}

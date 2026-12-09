@@ -11,10 +11,10 @@ jest.mock('@/services/api/public/company-profile/company-profile-api', () => ({
     getPublicCompanyProfile: jest.fn(),
 }));
 
-let mockIsEventsVisible = true;
+let mockHiddenSections: string[] = [];
 
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
-    useSectionVisible: () => mockIsEventsVisible,
+    useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
@@ -189,21 +189,34 @@ describe('Footer', () => {
         expect(openSpy).toHaveBeenCalledWith('https://facebook.com/from-api', '_blank', 'noopener,noreferrer');
     });
 
-    describe('events section visibility', () => {
+    describe('section visibility', () => {
         afterEach(() => {
-            mockIsEventsVisible = true;
+            mockHiddenSections = [];
         });
 
-        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
-            mockIsEventsVisible = false;
+        it('hides only the Events & News link when that section is not visible', () => {
+            mockHiddenSections = ['EventsAndNews'];
             (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
 
             render(<Footer />, { wrapper: MemoryRouter });
 
             expect(screen.queryByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).not.toBeInTheDocument();
-            expect(screen.getByRole('link', { name: footerUk['PARTNERS'] })).toHaveAttribute(
+            expect(screen.getByRole('link', { name: footerUk['OUR_HISTORY'] })).toHaveAttribute(
                 'href',
-                PUBLIC_ROUTES.PARTNERS.FULL,
+                PUBLIC_ROUTES.HISTORY.FULL,
+            );
+        });
+
+        it('hides only the History link when that section is not visible', () => {
+            mockHiddenSections = ['History'];
+            (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+
+            render(<Footer />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByRole('link', { name: footerUk['OUR_HISTORY'] })).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL,
             );
         });
     });

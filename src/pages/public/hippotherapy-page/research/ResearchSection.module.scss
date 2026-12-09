@@ -50,13 +50,16 @@
 
 .research {
     @include type.subtitle-2-medium;
-    color: inherit;
     padding: 24px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     border-bottom: 2px solid c.$light-blue-100;
+}
+
+a.research {
+    color: inherit;
     text-decoration: none;
 
     &:hover {

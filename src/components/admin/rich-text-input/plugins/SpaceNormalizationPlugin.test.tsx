@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
+import { $createLinkNode, LinkNode } from '@lexical/link';
 import {
+    $createLineBreakNode,
     $createParagraphNode,
     $createTextNode,
     $getRoot,
@@ -9,6 +11,7 @@ import {
     $setCompositionKey,
     createEditor,
     LexicalEditor,
+    LexicalNode,
     TextNode,
 } from 'lexical';
 import { registerSpaceNormalization, SpaceNormalizationPlugin } from './SpaceNormalizationPlugin';
@@ -18,14 +21,14 @@ const throwError = (error: Error) => {
 };
 
 const createTestEditor = () => {
-    const editor = createEditor({ onError: throwError });
+    const editor = createEditor({ nodes: [LinkNode], onError: throwError });
     registerSpaceNormalization(editor);
     return editor;
 };
 
 const update = (editor: LexicalEditor, fn: () => void) => editor.update(fn, { discrete: true });
 
-const setParagraphs = (editor: LexicalEditor, buildParagraphs: () => TextNode[][]) =>
+const setParagraphs = (editor: LexicalEditor, buildParagraphs: () => LexicalNode[][]) =>
     update(editor, () => {
         const root = $getRoot();
         root.clear();
@@ -44,6 +47,8 @@ const typeText = (editor: LexicalEditor, text: string) =>
     });
 
 const getText = (editor: LexicalEditor) => editor.getEditorState().read(() => $getRoot().getTextContent());
+
+const link = (...children: LexicalNode[]) => $createLinkNode('https://example.com').append(...children);
 
 const getCaretOffset = (editor: LexicalEditor) =>
     editor.getEditorState().read(() => {
@@ -132,6 +137,76 @@ describe('registerSpaceNormalization', () => {
         setParagraphs(editor, () => [[$createTextNode('first')], [$createTextNode(' second')]]);
 
         expect(getText(editor)).toBe('first\n\n second');
+    });
+
+    it('keeps the single space between adjacent links', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[link($createTextNode('x')), $createTextNode(' '), link($createTextNode('y'))]]);
+
+        expect(getText(editor)).toBe('x y');
+    });
+
+    it('collapses a double space from text into a following link', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[$createTextNode('word '), link($createTextNode(' link'))]]);
+
+        expect(getText(editor)).toBe('word link');
+    });
+
+    it('collapses a double space from a link into the following text', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[link($createTextNode('link ')), $createTextNode(' word')]]);
+
+        expect(getText(editor)).toBe('link word');
+    });
+
+    it('collapses a double space between two links', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[link($createTextNode('a ')), link($createTextNode(' b'))]]);
+
+        expect(getText(editor)).toBe('a b');
+    });
+
+    it('collapses a double space across formatting nested inside a link', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [
+            [link($createTextNode('a'), $createTextNode('b ').toggleFormat('bold')), $createTextNode(' c')],
+        ]);
+
+        expect(getText(editor)).toBe('ab c');
+    });
+
+    it('collapses a space typed before a link that starts with a space', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[$createTextNode('a'), link($createTextNode(' b'))]]);
+        placeCaret(editor, 1);
+
+        typeText(editor, ' ');
+
+        expect(getText(editor)).toBe('a b');
+    });
+
+    it('strips the leading space of a link at the start of the field', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[link($createTextNode('  a'))]]);
+
+        expect(getText(editor)).toBe('a');
+    });
+
+    it('steps over an empty inline element when collapsing spaces', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [
+            [$createTextNode('a '), $createLinkNode('https://empty.com'), $createTextNode(' b')],
+        ]);
+
+        expect(getText(editor)).toBe('a b');
+    });
+
+    it('does not collapse spaces across a line break next to a link', () => {
+        const editor = createTestEditor();
+        setParagraphs(editor, () => [[link($createTextNode('a ')), $createLineBreakNode(), $createTextNode(' b')]]);
+
+        expect(getText(editor)).toBe('a \n b');
     });
 
     it('does not change a node during IME composition (Lexical skips transforms for it)', () => {

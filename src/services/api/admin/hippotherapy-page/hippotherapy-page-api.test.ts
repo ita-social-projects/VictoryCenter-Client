@@ -174,6 +174,24 @@ describe('HippotherapyPageApi', () => {
             expect(result.advantagesSection.cards[0].imageId).toBe(43);
         });
 
+        it.each([
+            ['trims the URL', ' https://example.com/paper ', 'https://example.com/paper'],
+            ['adds https:// to a www. URL', 'www.example.org/paper', 'https://www.example.org/paper'],
+            ['keeps a normalized URL as is', 'https://example.com/paper', 'https://example.com/paper'],
+        ])('sends a reference URL normalized: %s', async (_, url, expected) => {
+            mockImageResolution(null);
+            mockPutResponse();
+            const content = buildContent();
+            content.scientificReferencesSection.scientificReferences = [
+                { localId: 'local-1', id: 1, name: 'Ref', url },
+            ];
+
+            await HippotherapyPageApi.update(mockClient, content);
+
+            const payload = getSentPayload() as unknown as HippotherapyPageContentDto;
+            expect(payload.scientificReferencesSection.scientificReferences[0].url).toBe(expected);
+        });
+
         describe('translationStatuses mapping', () => {
             const getStatuses = async (statuses: HippotherapyPageTranslationStatusDto[] | undefined) => {
                 const dto = buildDto();

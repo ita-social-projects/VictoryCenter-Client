@@ -3,6 +3,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
 import { HippotherapyPageContentModel } from '@/types/admin/hippotherapy-page';
 import { getPlainTextFromHtml } from '@/utils/functions/get-plain-text-from-html/get-plain-text-from-html';
+import { isSafeLinkUrl, normalizeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 export const HippotherapyPageTextSchema = (length: number) =>
     Yup.object({
@@ -10,6 +11,11 @@ export const HippotherapyPageTextSchema = (length: number) =>
             .required(COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED)
             .min(length, COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(length)),
     });
+
+export const isValidReferenceUrl = (value: string): boolean => {
+    const href = normalizeLinkUrl(value);
+    return /^https?:/i.test(href) && isSafeLinkUrl(href);
+};
 
 export const HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS = {
     validateText: (
@@ -22,6 +28,15 @@ export const HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS = {
         } catch (error: any) {
             return error.message;
         }
+    },
+    validateReferenceUrl: (value: string): string | undefined => {
+        const lengthError = HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateText(
+            value,
+            HIPPOTHERAPY_PAGE_TEXT.MIN_REFERENCE_URL_LENGTH,
+        );
+        if (lengthError) return lengthError;
+
+        return isValidReferenceUrl(value) ? undefined : HIPPOTHERAPY_PAGE_TEXT.INVALID_REFERENCE_URL;
     },
 };
 
@@ -58,7 +73,7 @@ export const isHippotherapyPageContentValid = (content: HippotherapyPageContentM
         content.scientificReferencesSection.scientificReferences.every(
             (reference) =>
                 isValidText(reference.name, HIPPOTHERAPY_PAGE_TEXT.MIN_REFERENCE_NAME_LENGTH) &&
-                isValidText(reference.url, HIPPOTHERAPY_PAGE_TEXT.MIN_REFERENCE_URL_LENGTH),
+                !HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateReferenceUrl(reference.url.trim()),
         ) &&
         isValidHtmlText(content.anotherQuoteSection.quoteText) &&
         isValidOptionalHtmlText(content.anotherQuoteSection.authorName) &&

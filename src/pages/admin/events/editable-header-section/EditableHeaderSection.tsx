@@ -1,5 +1,4 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import DOMPurify from 'dompurify';
 import { ReactComponent as EditIcon } from '@/assets/icons/edit.svg';
 import { ReactComponent as EyeOpenedIcon } from '@/assets/icons/eye-opened.svg';
 import { ReactComponent as EyeClosedIcon } from '@/assets/icons/eye-closed.svg';
@@ -14,6 +13,7 @@ import {
     getEventsPageTextValidationError,
     isEventsPageTextOverMaxLength,
 } from '@/validation/admin/events-page-schema/events-page-schema';
+import { sanitizeWithSafeLinks } from '@/utils/functions/link-url/link-url';
 import styles from './EditableHeaderSection.module.scss';
 
 export type EditableHeaderSectionMode = 'view' | 'edit';
@@ -46,8 +46,7 @@ export interface EditableHeaderSectionProps {
     headerExtra?: ReactNode;
 }
 
-const sanitizeViewHtml = (html: string) =>
-    DOMPurify.sanitize(html, { ALLOWED_TAGS: ['p', 'strong', 'em', 'b', 'i', 'br'], ALLOWED_ATTR: [] });
+const sanitizeViewHtml = (html: string) => sanitizeWithSafeLinks(html, ['p', 'strong', 'em', 'b', 'i', 'br']);
 
 export const normalizeEventsDraftHtml = (html: string, trimTrailingWhitespace = false): string => {
     if (!html) return '';

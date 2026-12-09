@@ -38,8 +38,7 @@ const getExpandKey = (reference: HippotherapyScientificReference) =>
 const validateReferenceName = (text: string) =>
     HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateText(text.trim(), HIPPOTHERAPY_PAGE_TEXT.MIN_REFERENCE_NAME_LENGTH);
 
-const validateReferenceUrl = (text: string) =>
-    HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateText(text.trim(), HIPPOTHERAPY_PAGE_TEXT.MIN_REFERENCE_URL_LENGTH);
+const validateReferenceUrl = (text: string) => HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateReferenceUrl(text.trim());
 
 const ScientificReferencesSectionComponent = ({
     value,

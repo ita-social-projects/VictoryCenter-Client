@@ -1,12 +1,13 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { ReactComponent as EditIcon } from '@/assets/icons/edit.svg';
 import { ReactComponent as EyeOpenedIcon } from '@/assets/icons/eye-opened.svg';
 import { ReactComponent as EyeClosedIcon } from '@/assets/icons/eye-closed.svg';
 import { ReactComponent as TranslateIcon } from '@/assets/icons/translate.svg';
 import { Button } from '@/components/admin/button/Button';
 import { ConfirmationModal } from '@/components/admin/confirmation-modal/ConfirmationModal';
+import { IconButton } from '@/components/admin/icon-button/IconButton';
 import { RichTextInputGroup } from '@/components/admin/input-groups/rich-text-input-group/RichTextInputGroup';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
+import { ACTION_ICONS } from '@/const/common/action-icons';
 import { EVENT_ITEMS_TEXT, EVENTS_TEXT } from '@/const/admin/events';
 import {
     EventsPageTextValidationRule,
@@ -190,15 +191,15 @@ export const EditableHeaderSection = ({
                                     <TranslateIcon />
                                 </button>
                             )}
-                            <button
+                            <IconButton
                                 type="button"
-                                className={styles['editable-header-section-icon-button']}
+                                className={styles['editable-header-section-edit-button']}
                                 aria-label={`${EVENTS_TEXT.PAGE_CONTENT.ARIA_LABEL.EDIT_SECTION}: ${heading}`}
                                 onClick={onEnterEditMode}
                                 disabled={disabled}
-                            >
-                                <EditIcon />
-                            </button>
+                                DefaultIcon={ACTION_ICONS.edit.default}
+                                FilledIcon={ACTION_ICONS.edit.hover}
+                            />
                             <button
                                 type="button"
                                 className={styles['editable-header-section-icon-button']}

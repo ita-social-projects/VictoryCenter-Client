@@ -115,7 +115,7 @@ export const ReportsMediaBlock = ({
 
     return (
         <div className={styles.root}>
-            <div className={styles.content}>
+            <div>
                 <div className={styles.inputs}>
                     <div className={styles.header}>
                         <div className={styles['title-wrapper']}>
@@ -183,6 +183,7 @@ export const ReportsMediaBlock = ({
                     <div className={styles['image-wrapper']}>
                         <ImageInput
                             variant="partnerBanner"
+                            className={styles['image-input']}
                             label={COMMON_TEXT_ADMIN.INPUT.ADD_FILE_HERE}
                             subText={COMMON_TEXT_ADMIN.INPUT.getImageSizeSubText(imageHeight, imageWidth)}
                             value={values.image}
@@ -194,7 +195,7 @@ export const ReportsMediaBlock = ({
                             minHeight={imageHeight}
                             style={{
                                 width: `${imageWidth}px`,
-                                height: `${imageHeight}px`,
+                                aspectRatio: `${imageWidth} / ${imageHeight}`,
                                 backgroundImage: `
                                     linear-gradient(rgba(245, 245, 245, 0.85), rgba(245, 245, 245, 0.85)),
                                     url(${imageUrl})

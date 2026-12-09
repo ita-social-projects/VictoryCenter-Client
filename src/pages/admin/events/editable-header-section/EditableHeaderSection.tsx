@@ -1,6 +1,4 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import DOMPurify from 'dompurify';
-import { ReactComponent as EditIcon } from '@/assets/icons/edit.svg';
 import { ReactComponent as EyeOpenedIcon } from '@/assets/icons/eye-opened.svg';
 import { ReactComponent as EyeClosedIcon } from '@/assets/icons/eye-closed.svg';
 import { ReactComponent as TranslateIcon } from '@/assets/icons/translate.svg';

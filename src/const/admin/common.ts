@@ -12,7 +12,7 @@ export const COMMON_TEXT_ADMIN = {
         EVENTS: 'Новини і події',
         PARTNERS: 'Партнери',
         HIPPOTHERAPY: 'Іпотерапія',
-        FEEDBACK: 'Історії успіху',
+        FEEDBACK: 'Публікації',
     },
 
     ALT: {
@@ -26,6 +26,28 @@ export const COMMON_TEXT_ADMIN = {
         ADD_FILE_HERE: 'Додайте файл сюди',
         ENTER_TEXT_PLACEHOLDER: 'Введіть текст...',
         getImageSizeSubText: (height: number, width: number) => `Розмір:${width}x${height}`,
+    },
+
+    RICH_TEXT: {
+        EDITOR: 'Текстовий редактор',
+        BOLD: 'Жирний',
+        BOLD_HINT: 'Жирний (Ctrl+B)',
+        ITALIC: 'Курсив',
+        ITALIC_HINT: 'Курсив (Ctrl+I)',
+        LINE_BREAK: 'Новий рядок',
+        LINK: {
+            BUTTON: 'Посилання',
+            BUTTON_HINT: 'Посилання (Ctrl+K)',
+            PANEL: 'Редагування посилання',
+            URL_LABEL: 'Адреса посилання',
+            URL_PLACEHOLDER: 'https://example.com',
+            APPLY: 'Застосувати',
+            REMOVE: 'Видалити посилання',
+            CANCEL: 'Відмінити',
+            INVALID_URL: 'Введіть повну адресу: https://..., mailto: або tel:',
+            getMaxLengthError: (maxLength: number) =>
+                `Текст посилання не вміщується: максимум ${maxLength} символів. Виділіть текст і додайте посилання до нього`,
+        },
     },
 
     STATUS: {

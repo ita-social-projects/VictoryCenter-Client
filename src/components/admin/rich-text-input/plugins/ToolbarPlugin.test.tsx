@@ -1,6 +1,10 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { ToolbarPlugin } from './ToolbarPlugin';
+
+const TEXT = COMMON_TEXT_ADMIN.RICH_TEXT;
+const mockGetSelectedLinkNode = jest.fn();
 
 const mockRegisterCommand = jest.fn();
 const mockRegisterUpdateListener = jest.fn();
@@ -27,6 +31,14 @@ jest.mock('lexical', () => ({
     COMMAND_PRIORITY_CRITICAL: 1,
 }));
 
+jest.mock('./LexicalEditPlugin/LinkEditorPlugin', () => ({
+    TOGGLE_LINK_EDITOR_COMMAND: 'TOGGLE_LINK_EDITOR_COMMAND',
+}));
+
+jest.mock('./LexicalEditPlugin/link-commands', () => ({
+    $getSelectedLinkNode: (selection: unknown) => mockGetSelectedLinkNode(selection),
+}));
+
 jest.mock('../RichTextInput.module.scss', () => ({
     toolbar: 'toolbar',
     'toolbar-btn': 'toolbar-btn',
@@ -38,6 +50,7 @@ describe('ToolbarPlugin', () => {
         jest.clearAllMocks();
         mockRegisterCommand.mockReturnValue(jest.fn());
         mockRegisterUpdateListener.mockReturnValue(jest.fn());
+        mockGetSelectedLinkNode.mockReturnValue(null);
     });
 
     const triggerSelectionChange = () => {
@@ -50,42 +63,42 @@ describe('ToolbarPlugin', () => {
         });
     };
 
-    it('renders toolbar with three buttons', () => {
+    it('renders toolbar with formatting buttons', () => {
         render(<ToolbarPlugin />);
 
-        expect(screen.getByLabelText('Bold')).toBeInTheDocument();
-        expect(screen.getByLabelText('Italic')).toBeInTheDocument();
-        expect(screen.getByLabelText('Line break')).toBeInTheDocument();
+        expect(screen.getByLabelText(TEXT.BOLD)).toBeInTheDocument();
+        expect(screen.getByLabelText(TEXT.ITALIC)).toBeInTheDocument();
+        expect(screen.getByLabelText(TEXT.LINE_BREAK)).toBeInTheDocument();
     });
 
     it('returns null and does not render when hidden prop is true', () => {
         const { container } = render(<ToolbarPlugin hidden={true} />);
 
         expect(container).toBeEmptyDOMElement();
-        expect(screen.queryByLabelText('Bold')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(TEXT.BOLD)).not.toBeInTheDocument();
     });
 
     it('Bold button is disabled when disabled prop is true', () => {
         render(<ToolbarPlugin disabled={true} />);
-        expect(screen.getByLabelText('Bold')).toBeDisabled();
+        expect(screen.getByLabelText(TEXT.BOLD)).toBeDisabled();
     });
 
     it('Italic button is disabled when disabled prop is true', () => {
         render(<ToolbarPlugin disabled={true} />);
-        expect(screen.getByLabelText('Italic')).toBeDisabled();
+        expect(screen.getByLabelText(TEXT.ITALIC)).toBeDisabled();
     });
 
     it('Line break button is disabled when disabled prop is true', () => {
         render(<ToolbarPlugin disabled={true} />);
-        expect(screen.getByLabelText('Line break')).toBeDisabled();
+        expect(screen.getByLabelText(TEXT.LINE_BREAK)).toBeDisabled();
     });
 
     it('buttons are enabled when disabled prop is false', () => {
         render(<ToolbarPlugin disabled={false} />);
 
-        expect(screen.getByLabelText('Bold')).not.toBeDisabled();
-        expect(screen.getByLabelText('Italic')).not.toBeDisabled();
-        expect(screen.getByLabelText('Line break')).not.toBeDisabled();
+        expect(screen.getByLabelText(TEXT.BOLD)).not.toBeDisabled();
+        expect(screen.getByLabelText(TEXT.ITALIC)).not.toBeDisabled();
+        expect(screen.getByLabelText(TEXT.LINE_BREAK)).not.toBeDisabled();
     });
 
     it('registers SELECTION_CHANGE_COMMAND listener', () => {
@@ -118,7 +131,7 @@ describe('ToolbarPlugin', () => {
 
         triggerSelectionChange();
 
-        const boldButton = screen.getByLabelText('Bold');
+        const boldButton = screen.getByLabelText(TEXT.BOLD);
         expect(boldButton).toHaveClass('toolbar-btn-active');
     });
 
@@ -135,7 +148,7 @@ describe('ToolbarPlugin', () => {
 
         triggerSelectionChange();
 
-        const italicButton = screen.getByLabelText('Italic');
+        const italicButton = screen.getByLabelText(TEXT.ITALIC);
         expect(italicButton).toHaveClass('toolbar-btn-active');
     });
 
@@ -152,14 +165,14 @@ describe('ToolbarPlugin', () => {
 
         triggerSelectionChange();
 
-        const boldButton = screen.getByLabelText('Bold');
+        const boldButton = screen.getByLabelText(TEXT.BOLD);
         expect(boldButton).not.toHaveClass('toolbar-btn-active');
     });
 
     it('clicking Bold button dispatches FORMAT_TEXT_COMMAND with bold', () => {
         render(<ToolbarPlugin />);
 
-        const boldButton = screen.getByLabelText('Bold');
+        const boldButton = screen.getByLabelText(TEXT.BOLD);
         fireEvent.click(boldButton);
 
         expect(mockDispatchCommand).toHaveBeenCalledWith('FORMAT_TEXT_COMMAND', 'bold');
@@ -168,7 +181,7 @@ describe('ToolbarPlugin', () => {
     it('clicking Italic button dispatches FORMAT_TEXT_COMMAND with italic', () => {
         render(<ToolbarPlugin />);
 
-        const italicButton = screen.getByLabelText('Italic');
+        const italicButton = screen.getByLabelText(TEXT.ITALIC);
         fireEvent.click(italicButton);
 
         expect(mockDispatchCommand).toHaveBeenCalledWith('FORMAT_TEXT_COMMAND', 'italic');
@@ -188,7 +201,7 @@ describe('ToolbarPlugin', () => {
 
         render(<ToolbarPlugin />);
 
-        const lineBreakButton = screen.getByLabelText('Line break');
+        const lineBreakButton = screen.getByLabelText(TEXT.LINE_BREAK);
         fireEvent.click(lineBreakButton);
 
         expect(mockUpdate).toHaveBeenCalled();
@@ -209,7 +222,7 @@ describe('ToolbarPlugin', () => {
 
         render(<ToolbarPlugin />);
 
-        const lineBreakButton = screen.getByLabelText('Line break');
+        const lineBreakButton = screen.getByLabelText(TEXT.LINE_BREAK);
         fireEvent.click(lineBreakButton);
 
         expect(mockUpdate).toHaveBeenCalled();
@@ -241,24 +254,115 @@ describe('ToolbarPlugin', () => {
     it('has correct button titles and aria-labels', () => {
         render(<ToolbarPlugin />);
 
-        const boldButton = screen.getByLabelText('Bold');
-        const italicButton = screen.getByLabelText('Italic');
-        const lineBreakButton = screen.getByLabelText('Line break');
+        const boldButton = screen.getByLabelText(TEXT.BOLD);
+        const italicButton = screen.getByLabelText(TEXT.ITALIC);
+        const lineBreakButton = screen.getByLabelText(TEXT.LINE_BREAK);
 
-        expect(boldButton).toHaveAttribute('title', 'Bold (Ctrl+B)');
-        expect(italicButton).toHaveAttribute('title', 'Italic (Ctrl+I)');
-        expect(lineBreakButton).toHaveAttribute('title', 'Line break');
+        const linkButton = screen.getByLabelText(TEXT.LINK.BUTTON);
+
+        expect(boldButton).toHaveAttribute('title', TEXT.BOLD_HINT);
+        expect(italicButton).toHaveAttribute('title', TEXT.ITALIC_HINT);
+        expect(lineBreakButton).toHaveAttribute('title', TEXT.LINE_BREAK);
+        expect(linkButton).toHaveAttribute('title', TEXT.LINK.BUTTON_HINT);
     });
 
     it('buttons have type="button" to prevent form submission', () => {
         render(<ToolbarPlugin />);
 
-        const boldButton = screen.getByLabelText('Bold');
-        const italicButton = screen.getByLabelText('Italic');
-        const lineBreakButton = screen.getByLabelText('Line break');
+        const boldButton = screen.getByLabelText(TEXT.BOLD);
+        const italicButton = screen.getByLabelText(TEXT.ITALIC);
+        const lineBreakButton = screen.getByLabelText(TEXT.LINE_BREAK);
 
         expect(boldButton).toHaveAttribute('type', 'button');
         expect(italicButton).toHaveAttribute('type', 'button');
         expect(lineBreakButton).toHaveAttribute('type', 'button');
+        expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toHaveAttribute('type', 'button');
+    });
+
+    it.each([TEXT.BOLD, TEXT.ITALIC, TEXT.LINE_BREAK, TEXT.LINK.BUTTON])(
+        'prevents the mousedown default of the %s button so the editor keeps the focus',
+        (label) => {
+            render(<ToolbarPlugin />);
+
+            const notPrevented = fireEvent.mouseDown(screen.getByLabelText(label));
+
+            expect(notPrevented).toBe(false);
+        },
+    );
+
+    describe('Link button', () => {
+        it('renders the link button with the Ukrainian Ctrl+K hint', () => {
+            render(<ToolbarPlugin />);
+
+            const linkButton = screen.getByRole('button', { name: TEXT.LINK.BUTTON });
+            expect(linkButton).toHaveAttribute('title', TEXT.LINK.BUTTON_HINT);
+            expect(linkButton).toHaveAttribute('aria-pressed', 'false');
+            expect(linkButton).not.toHaveClass('toolbar-btn-active');
+        });
+
+        it('dispatches TOGGLE_LINK_EDITOR_COMMAND on click', () => {
+            render(<ToolbarPlugin />);
+
+            fireEvent.click(screen.getByLabelText(TEXT.LINK.BUTTON));
+
+            expect(mockDispatchCommand).toHaveBeenCalledWith('TOGGLE_LINK_EDITOR_COMMAND', undefined);
+        });
+
+        it('is marked as the link panel toggle', () => {
+            render(<ToolbarPlugin />);
+
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toHaveAttribute('data-link-editor-toggle');
+        });
+
+        it('is disabled when the toolbar is disabled', () => {
+            render(<ToolbarPlugin disabled={true} />);
+
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toBeDisabled();
+        });
+
+        it('is hidden together with the toolbar', () => {
+            render(<ToolbarPlugin hidden={true} />);
+
+            expect(screen.queryByLabelText(TEXT.LINK.BUTTON)).not.toBeInTheDocument();
+        });
+
+        it('shows the active state when the selection is inside a link', () => {
+            const { $getSelection, $isRangeSelection } = require('lexical');
+            const mockSelection = { hasFormat: jest.fn(() => false) };
+            $getSelection.mockReturnValue(mockSelection);
+            $isRangeSelection.mockReturnValue(true);
+            mockGetSelectedLinkNode.mockReturnValue({ type: 'link' });
+
+            render(<ToolbarPlugin />);
+            triggerSelectionChange();
+
+            const linkButton = screen.getByLabelText(TEXT.LINK.BUTTON);
+            expect(mockGetSelectedLinkNode).toHaveBeenCalledWith(mockSelection);
+            expect(linkButton).toHaveClass('toolbar-btn-active');
+            expect(linkButton).toHaveAttribute('aria-pressed', 'true');
+        });
+
+        it('updates the active state from the update listener', () => {
+            const { $getSelection, $isRangeSelection } = require('lexical');
+            $getSelection.mockReturnValue(null);
+            $isRangeSelection.mockReturnValue(false);
+            mockGetSelectedLinkNode.mockReturnValue({ type: 'link' });
+
+            render(<ToolbarPlugin />);
+
+            const listener = mockRegisterUpdateListener.mock.calls[0][0];
+            act(() => {
+                listener({ editorState: { read: (fn: () => void) => fn() } });
+            });
+
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toHaveAttribute('aria-pressed', 'true');
+
+            mockGetSelectedLinkNode.mockReturnValue(null);
+            act(() => {
+                listener({ editorState: { read: (fn: () => void) => fn() } });
+            });
+
+            expect(screen.getByLabelText(TEXT.LINK.BUTTON)).toHaveAttribute('aria-pressed', 'false');
+        });
     });
 });

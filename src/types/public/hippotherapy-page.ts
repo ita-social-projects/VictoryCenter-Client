@@ -25,41 +25,53 @@ export interface HippotherapyIntroData {
 }
 
 export interface HippoventionCenterData {
+    /** HTML string (sanitized on render by SafeHtml). */
     title: string;
     imgURL: string;
     imgAlternativeText?: string;
+    /** HTML strings, one per list item (sanitized on render by SafeHtml). */
     pros: string[];
+    /** HTML string (sanitized on render by SafeHtml). */
     text: string;
 }
 
 export interface HippotherapySwipedCard {
     imgURL: string;
     imgAlternativeText: string;
+    /** HTML string (sanitized on render by SafeHtml). */
     text: string;
 }
 
 export interface HippotherapyAdvantagesSection {
+    /** HTML string (sanitized on render by SafeHtml). */
     title: string;
     advantages: HippotherapySwipedCard[];
 }
 
 export interface HippotherapyParticipantsSection {
+    /** HTML string (sanitized on render by SafeHtml). */
     title: string;
     participants: HippotherapySwipedCard[];
 }
 
 export interface HippotherapyEthicsSection {
+    /** HTML string (sanitized on render by SafeHtml). */
     title: string;
     imgURL: string;
     imgAlternativeText: string;
+    /** HTML string (sanitized on render by SafeHtml). */
     text: string;
+    /** Each principle's `text` is an HTML string (sanitized on render by SafeHtml). */
     principles: HippotherapyEthicsPrinciple[];
 }
 
 export interface HippotherapyResearchesSection {
+    /** HTML string (sanitized on render by SafeHtml). */
     title: string;
+    /** HTML string (sanitized on render by SafeHtml). */
     description: string;
-    researches: { text: string; url: string }[];
+    /** `text` is rendered as plain text inside the reference link (it must not contain nested links). */
+    researches: { text: string; url?: string }[];
 }
 
 export interface HippotherapyAbout {

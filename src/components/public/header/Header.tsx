@@ -8,10 +8,12 @@ import { LanguageSwitcher } from '@/components/public/language-switcher/Language
 import { useTranslation } from 'react-i18next';
 import { Link } from '@/components/common/link';
 import { Button } from '@/components/public/ui/button';
+import { useSectionVisible } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 
 export const Header = () => {
     const { t } = useTranslation('header');
     const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+    const isEventsVisible = useSectionVisible('events');
 
     const toggleMenu = () => {
         setIsMenuOpen((prev: boolean) => !prev);
@@ -22,7 +24,9 @@ export const Header = () => {
         { text: t('HISTORY'), navigateTo: PUBLIC_ROUTES.HISTORY.FULL, isDisabled: false },
         { text: t('TEAM'), navigateTo: PUBLIC_ROUTES.TEAM.FULL, isDisabled: false },
         { text: t('PARTNERS'), navigateTo: PUBLIC_ROUTES.PARTNERS.FULL, isDisabled: false },
-        { text: t('EVENTS_AND_NEWS'), navigateTo: PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL, isDisabled: false },
+        ...(isEventsVisible
+            ? [{ text: t('EVENTS_AND_NEWS'), navigateTo: PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL, isDisabled: false }]
+            : []),
     ];
 
     const programsLinks: DropdownLink[] = [
@@ -48,7 +52,7 @@ export const Header = () => {
 
                             <Link to={PUBLIC_ROUTES.REPORTS.FULL}>{t('REPORTING')}</Link>
 
-                            <Link to={PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL}>{t('STORIES_OF_VICTORIES')}</Link>
+                            <Link to={PUBLIC_ROUTES.PUBLICATIONS.FULL}>{t('STORIES_OF_VICTORIES')}</Link>
 
                             <Link to={PUBLIC_ROUTES.SUPPORT_US.FULL}>{t('HOW_TO_SUPPORT')}</Link>
                         </nav>
@@ -102,7 +106,7 @@ export const Header = () => {
                             {t('REPORTING')}
                         </Link>
 
-                        <Link to={PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL} onClick={toggleMenu}>
+                        <Link to={PUBLIC_ROUTES.PUBLICATIONS.FULL} onClick={toggleMenu}>
                             {t('STORIES_OF_VICTORIES')}
                         </Link>
 

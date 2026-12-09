@@ -13,11 +13,13 @@ import quote2DefaultImg from '@/assets/images/man-facing-horse-forehead.webp';
 import { SloganSection } from './slogan/SloganSection';
 import { HippoventionCenter } from './hippovention-center/HippoventionCenter';
 import { SwipedGallery } from './swiped-gallery/SwipedGallery';
-import { ContactSection } from '../programs-page/contact-section/ContactSection';
+import { ContactSection } from '@/pages/public/programs-page/contact-section/ContactSection';
 import { EthicalPrinciples } from './ethical-principles/EthicalPrinciples';
 import { ResearchSection } from './research/ResearchSection';
 import { FaqSection } from '@/components/public/faq-section/FaqSection';
 import { PAGE_SLUGS } from '@/const/public/faq';
+import { PUBLIC_ROUTES } from '@/const/public/routes';
+import { localizePath } from '@/utils/functions/localize-path/localize-path';
 
 export const HippotherapyPage = () => {
     const { t } = useTranslation('hippotherapy');
@@ -68,7 +70,7 @@ export const HippotherapyPage = () => {
                         imgAlternativeText={data.ethicsSection.imgAlternativeText || t('ALT.ETHICS_IMAGE')}
                     />
                     <FaqSection slug={PAGE_SLUGS.ABOUT_HYPPOTHERAPY} />
-                    <ContactSection />
+                    <ContactSection programsHref={localizePath(PUBLIC_ROUTES.PROGRAMS.FULL, currentLanguage)} />
                 </>
             )}
         </LoadableContent>

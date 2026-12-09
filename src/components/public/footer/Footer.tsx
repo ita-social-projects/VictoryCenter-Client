@@ -9,10 +9,13 @@ import {
     getPublicCompanyProfile,
     PublicCompanyProfileDto,
 } from '@/services/api/public/company-profile/company-profile-api';
+import { localizePath } from '@/utils/functions/localize-path/localize-path';
+import { useSectionVisible } from '@/contexts/public/section-visibility-provider/SectionVisibilityProvider';
 import './Footer.scss';
 
 export const Footer = () => {
     const { t, i18n } = useTranslation('footer');
+    const isEventsVisible = useSectionVisible('events');
     const [profile, setProfile] = useState<PublicCompanyProfileDto | null>(null);
     const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -44,6 +47,7 @@ export const Footer = () => {
     }, [profile, i18n.language, t]);
 
     const socialLinks = profile?.socialLinks ?? [];
+    const publicationsPath = localizePath(PUBLIC_ROUTES.PUBLICATIONS.FULL, i18n.resolvedLanguage ?? i18n.language);
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -87,7 +91,7 @@ export const Footer = () => {
                     <span className="title">{t('MENU')}</span>
                     <Link to={PUBLIC_ROUTES.REPORTS.FULL}>{t('REPORTING')}</Link>
                     <Link to={PUBLIC_ROUTES.SUPPORT_US.FULL}>{t('HOW_TO_SUPPORT')}</Link>
-                    <Link to={PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL}>{t('STORIES_OF_VICTORIES')}</Link>
+                    <Link to={publicationsPath}>{t('STORIES_OF_VICTORIES')}</Link>
                 </div>
 
                 <div className="about-us">
@@ -96,7 +100,7 @@ export const Footer = () => {
                     <Link to={PUBLIC_ROUTES.HISTORY.FULL}>{t('OUR_HISTORY')}</Link>
                     <Link to={PUBLIC_ROUTES.TEAM.FULL}>{t('OUR_TEAM')}</Link>
                     <Link to={PUBLIC_ROUTES.PARTNERS.FULL}>{t('PARTNERS')}</Link>
-                    <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>
+                    {isEventsVisible && <Link to={PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL}>{t('EVENTS_AND_NEWS')}</Link>}
                 </div>
 
                 <div className="hippotherapy">

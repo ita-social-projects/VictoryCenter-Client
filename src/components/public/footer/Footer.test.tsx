@@ -1,13 +1,20 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Footer } from './Footer';
 import { MemoryRouter } from 'react-router-dom';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import footerUk from '@/locales/uk/footer.json';
+import i18n from '@/locales/i18n';
 import { getPublicCompanyProfile } from '@/services/api/public/company-profile/company-profile-api';
 
 jest.mock('@/services/api/public/company-profile/company-profile-api', () => ({
     getPublicCompanyProfile: jest.fn(),
+}));
+
+let mockIsEventsVisible = true;
+
+jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
+    useSectionVisible: () => mockIsEventsVisible,
 }));
 
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
@@ -65,8 +72,25 @@ describe('Footer', () => {
 
         expect(screen.getByRole('link', { name: footerUk['STORIES_OF_VICTORIES'] })).toHaveAttribute(
             'href',
-            PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL,
+            PUBLIC_ROUTES.PUBLICATIONS.FULL,
         );
+    });
+
+    it('renders the English publications label and localized link', async () => {
+        await act(async () => {
+            await i18n.changeLanguage('en');
+        });
+
+        (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+        const { unmount } = render(<Footer />, { wrapper: MemoryRouter });
+
+        const publicationsLink = screen.getByRole('link', { name: 'Publications' });
+        expect(publicationsLink).toHaveAttribute('href', '/en/publications');
+
+        unmount();
+        await act(async () => {
+            await i18n.changeLanguage('uk');
+        });
     });
 
     it('renders the about us section with correct links', () => {
@@ -163,5 +187,24 @@ describe('Footer', () => {
         const fbButton = screen.getByRole('button', { name: /facebook/i });
         fireEvent.click(fbButton);
         expect(openSpy).toHaveBeenCalledWith('https://facebook.com/from-api', '_blank', 'noopener,noreferrer');
+    });
+
+    describe('events section visibility', () => {
+        afterEach(() => {
+            mockIsEventsVisible = true;
+        });
+
+        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
+            mockIsEventsVisible = false;
+            (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+
+            render(<Footer />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: footerUk['PARTNERS'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.PARTNERS.FULL,
+            );
+        });
     });
 });

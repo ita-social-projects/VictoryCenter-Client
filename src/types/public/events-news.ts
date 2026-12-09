@@ -28,6 +28,7 @@ export interface EventsNews {
     id: string;
     name: string;
     resource?: string;
+    additionalDescription?: string;
     description: string;
     date: string;
     tag?: Tag;
@@ -82,6 +83,7 @@ export interface PublicEventsPageDto {
     pageDescription?: string | null;
     isEventsBlockTitleHidden?: boolean;
     isPageDescriptionHidden?: boolean;
+    isEventsSectionHidden?: boolean;
     localizations?: PublicEventsIntroSectionLocalizationDto[] | null;
     categories?: EventNewsCategoryDto[] | null;
 }

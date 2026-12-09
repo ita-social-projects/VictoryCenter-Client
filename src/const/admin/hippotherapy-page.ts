@@ -39,6 +39,7 @@ export const HIPPOTHERAPY_PAGE_TEXT = {
     ERRORS: {
         TRANSLATION_SAVE_FAILED: 'Помилка збереження перекладу',
     },
+    INVALID_REFERENCE_URL: 'Введіть повну веб-адресу: https://example.com',
 };
 
 export const HIPPOTHERAPY_PAGE_ADVANTAGES_CARDS_COUNT = 4;

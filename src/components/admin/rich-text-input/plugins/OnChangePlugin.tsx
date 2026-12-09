@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $generateHtmlFromNodes } from '@lexical/html';
 import { sanitizeHtml } from './htmlSanitizer';
+import { ALLOW_LINKS_BY_DEFAULT } from '@/utils/functions/rich-text-policy/rich-text-policy';
 
 export interface OnChangePluginProps {
     onChange: (html: string) => void;
+    allowLinks?: boolean;
 }
 
-export const OnChangePlugin = ({ onChange }: OnChangePluginProps) => {
+export const OnChangePlugin = ({ onChange, allowLinks = ALLOW_LINKS_BY_DEFAULT }: OnChangePluginProps) => {
     const [editor] = useLexicalComposerContext();
     const isFirstRender = useRef(true);
 
@@ -24,11 +26,11 @@ export const OnChangePlugin = ({ onChange }: OnChangePluginProps) => {
 
             editorState.read(() => {
                 const rawHtml = $generateHtmlFromNodes(editor);
-                const cleanHtml = sanitizeHtml(rawHtml);
+                const cleanHtml = sanitizeHtml(rawHtml, { allowLinks });
                 onChange(cleanHtml);
             });
         });
-    }, [editor, onChange]);
+    }, [editor, onChange, allowLinks]);
 
     return null;
 };

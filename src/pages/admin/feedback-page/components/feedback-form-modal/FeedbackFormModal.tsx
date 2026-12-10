@@ -4,7 +4,7 @@ import { GenericModalWrapper } from '@/components/admin/generic-modal-wrapper/Ge
 import { GenericFormRef, GenericFormValues, useGenericModal } from '@/hooks/admin/use-generic-modal/useGenericModal';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { FEEDBACK_TEXT } from '@/const/admin/feedback';
-import { ModalMode, VisibilityStatus } from '@/types/admin/common';
+import { ModalMode, PendingAction, VisibilityStatus } from '@/types/admin/common';
 
 export interface FeedbackModalProps<TEntity, TPayload> {
     mode: ModalMode;
@@ -31,6 +31,9 @@ interface FeedbackFormModalProps<TFormValues, TEntity, TPayload> extends Feedbac
     initialData: TFormValues | null;
     transformFormData: (formData: TFormValues, status: VisibilityStatus) => TPayload;
     renderForm: (props: FeedbackFormRenderProps<TFormValues>) => ReactElement;
+    // Shows the draft button and saves the status the admin picked instead of keeping the current one.
+    allowDraft?: boolean;
+    getConfirmTitle?: (mode: ModalMode, entity: TEntity | undefined, pendingAction: PendingAction | null) => string;
 }
 
 const getConfirmTitle = (mode: ModalMode): string =>
@@ -58,6 +61,8 @@ export const FeedbackFormModal = <
     initialData,
     transformFormData,
     renderForm,
+    allowDraft = false,
+    getConfirmTitle: customGetConfirmTitle,
 }: FeedbackFormModalProps<TFormValues, TEntity, TPayload>) => {
     const modalConfig = useMemo(
         () => ({
@@ -74,13 +79,24 @@ export const FeedbackFormModal = <
                     throw error;
                 }
             },
-            getConfirmTitle,
+            getConfirmTitle: customGetConfirmTitle ?? getConfirmTitle,
             getErrorMessage,
             getFormKey,
             transformFormData: (formData: TFormValues, status: VisibilityStatus, editedEntity?: TEntity) =>
-                transformFormData(formData, editedEntity?.status ?? status),
+                transformFormData(formData, allowDraft ? status : (editedEntity?.status ?? status)),
         }),
-        [mode, isOpen, onClose, entity, onSuccess, onSubmit, onError, transformFormData],
+        [
+            mode,
+            isOpen,
+            onClose,
+            entity,
+            onSuccess,
+            onSubmit,
+            onError,
+            transformFormData,
+            allowDraft,
+            customGetConfirmTitle,
+        ],
     );
 
     const modalHookData = useGenericModal<TFormValues, TEntity>(modalConfig);
@@ -90,7 +106,7 @@ export const FeedbackFormModal = <
             isOpen={isOpen}
             title={title}
             className={cn('feedback-form-modal', className)}
-            showDraftButton={false}
+            showDraftButton={allowDraft}
             onClose={modalHookData.handleClose}
             onFormValidationChange={modalHookData.handleFormValidationChange}
             onFormSubmit={modalHookData.handleFormSubmit}

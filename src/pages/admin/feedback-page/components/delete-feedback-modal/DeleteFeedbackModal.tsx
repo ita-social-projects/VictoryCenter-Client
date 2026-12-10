@@ -34,7 +34,11 @@ export const DeleteFeedbackModal = ({
             setIsSubmitting(true);
             setError('');
 
-            await FeedbackApi.deleteFeedback(client, category, itemToDelete.id);
+            if (category === FeedbackCategory.MEDIA_COVERAGE && 'externalUrl' in itemToDelete) {
+                await FeedbackApi.deleteMediaCoverage(client, itemToDelete);
+            } else {
+                await FeedbackApi.deleteFeedback(client, category, itemToDelete.id);
+            }
             onDeleteItem(itemToDelete);
             onClose();
         } catch (error) {

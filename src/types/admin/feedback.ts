@@ -11,6 +11,7 @@ export enum FeedbackCategory {
     HISTORY = 'history',
     REVIEWS = 'reviews',
     VIDEOS = 'videos',
+    MEDIA_COVERAGE = 'media-coverage',
 }
 
 export interface FeedbackHistoryLocalization extends EntityLocalization {
@@ -143,4 +144,51 @@ export type UpdateFeedbackVideoLocalizationDto = {
     title: string;
 };
 
-export type FeedbackListItem = FeedbackHistoryDto | FeedbackReviewDto | FeedbackVideoDto;
+export interface MediaCoverageItemLocalization extends EntityLocalization {
+    altText: string;
+}
+
+export interface MediaCoverageItemDto extends EntityWithLocalizations<MediaCoverageItemLocalization> {
+    id: number;
+    image: Image | ImageValues | null;
+    externalUrl: string;
+    altText: string;
+    priority: number;
+    status: VisibilityStatus;
+}
+
+export interface MediaCoverageItemLocalizationDto extends EntityLocalizationDto {
+    entityId: number;
+    altText: string;
+}
+
+export type MediaCoverageItemResponseDto = Omit<MediaCoverageItemDto, 'localizations'> &
+    EntityWithDtoLocalizations<MediaCoverageItemLocalizationDto>;
+
+export interface CreateMediaCoverageItemDto {
+    imageId: number | null;
+    externalUrl: string;
+    altText: string;
+    status: VisibilityStatus;
+}
+
+export type UpdateMediaCoverageItemDto = CreateMediaCoverageItemDto;
+
+export interface MediaCoverageItemSaveData {
+    image: Image | ImageValues | null;
+    externalUrl: string;
+    altText: string;
+    status: VisibilityStatus;
+}
+
+export type CreateMediaCoverageItemLocalizationDto = {
+    entityId: number;
+    languageId: number;
+    altText: string;
+};
+
+export type UpdateMediaCoverageItemLocalizationDto = {
+    altText: string;
+};
+
+export type FeedbackListItem = FeedbackHistoryDto | FeedbackReviewDto | FeedbackVideoDto | MediaCoverageItemDto;

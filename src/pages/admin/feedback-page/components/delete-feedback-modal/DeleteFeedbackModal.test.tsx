@@ -5,7 +5,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { useAdminClient } from '@/hooks/admin/use-admin-client/useAdminClient';
 import { FeedbackApi } from '@/services/api/admin/feedback/feedback-api';
 import { VisibilityStatus } from '@/types/admin/common';
-import { FeedbackCategory, FeedbackHistoryDto } from '@/types/admin/feedback';
+import { FeedbackCategory, FeedbackHistoryDto, MediaCoverageItemDto } from '@/types/admin/feedback';
 
 jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({
     useAdminClient: jest.fn(),
@@ -14,6 +14,7 @@ jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({
 jest.mock('@/services/api/admin/feedback/feedback-api', () => ({
     FeedbackApi: {
         deleteFeedback: jest.fn(),
+        deleteMediaCoverage: jest.fn(),
     },
 }));
 
@@ -99,6 +100,35 @@ describe('DeleteFeedbackModal', () => {
                 mockHistory.id,
             );
         });
+    });
+
+    it('deletes media coverage items through the media coverage API so their image is removed too', async () => {
+        (FeedbackApi.deleteMediaCoverage as jest.Mock).mockResolvedValue(undefined);
+        const mediaCoverageItem: MediaCoverageItemDto = {
+            id: 7,
+            image: { id: 70, url: 'https://cdn.example.com/7.png', mimeType: 'image/png' },
+            externalUrl: 'https://news.example.com/article',
+            altText: 'Logo',
+            status: VisibilityStatus.Published,
+            priority: 1,
+            localizations: [],
+        };
+
+        render(
+            <DeleteFeedbackModal
+                {...defaultProps}
+                category={FeedbackCategory.MEDIA_COVERAGE}
+                itemToDelete={mediaCoverageItem}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.YES }));
+
+        await waitFor(() => {
+            expect(FeedbackApi.deleteMediaCoverage).toHaveBeenCalledWith(expect.anything(), mediaCoverageItem);
+            expect(onDeleteItem).toHaveBeenCalledWith(mediaCoverageItem);
+        });
+        expect(FeedbackApi.deleteFeedback).not.toHaveBeenCalled();
     });
 
     it('shows error message and logs to console when delete API fails', async () => {

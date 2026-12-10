@@ -1,0 +1,25 @@
+@use "@/assets/sass/variables/colors";
+
+.scientific-research-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &-pdf {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        &-current {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+    }
+
+    &-error {
+        color: colors.$error;
+        font-size: 14px;
+    }
+}

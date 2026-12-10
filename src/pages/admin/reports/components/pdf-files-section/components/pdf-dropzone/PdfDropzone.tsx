@@ -7,10 +7,12 @@ import { ReactComponent as FileIcon } from '@/assets/icons/sticky_note.svg';
 import { ReactComponent as AddIcon } from '@/assets/icons/add.svg';
 import { PDF_FILES_SECTION_TEXT, PDF_FILES_SECTION_VALIDATION } from '@/const/admin/reports';
 
-interface PdfDropzoneProps {
-    onUploaded: (file: PdfReportDto) => void;
-    languageId: number;
-}
+// Two modes:
+//  - upload mode (Reports): validates and uploads immediately
+//  - select mode (forms):   validates and hands the File to the parent, which uploads it later
+export type PdfDropzoneProps =
+    | { onUploaded: (file: PdfReportDto) => void; languageId: number; onFileSelect?: undefined }
+    | { onFileSelect: (file: File) => void; onUploaded?: undefined; languageId?: undefined };
 
 const extractErrorMessage = (error: unknown): string => {
     const errorData = (error as any)?.response?.data;
@@ -28,40 +30,48 @@ const extractErrorMessage = (error: unknown): string => {
     return PDF_FILES_SECTION_TEXT.DROPZONE.ERROR_UPLOAD_FAILED;
 };
 
-export const PdfDropzone = ({ onUploaded, languageId }: PdfDropzoneProps) => {
+export const PdfDropzone = (props: PdfDropzoneProps) => {
+    const { onUploaded, languageId, onFileSelect } = props;
     const client = useAdminClient();
     const [isDragging, setIsDragging] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const showError = useCallback((message: string) => {
+        setError(message);
+        setTimeout(() => setError(null), 5000);
+    }, []);
+
     const handleFile = useCallback(
         async (file: File) => {
             if (file.type !== 'application/pdf') {
-                setError(PDF_FILES_SECTION_TEXT.DROPZONE.ERROR_INVALID_FORMAT);
-                setTimeout(() => setError(null), 5000);
+                showError(PDF_FILES_SECTION_TEXT.DROPZONE.ERROR_INVALID_FORMAT);
                 return;
             }
 
             if (file.size > PDF_FILES_SECTION_VALIDATION.max_file_size_bytes) {
-                setError(PDF_FILES_SECTION_TEXT.DROPZONE.ERROR_FILE_TOO_LARGE);
-                setTimeout(() => setError(null), 5000);
+                showError(PDF_FILES_SECTION_TEXT.DROPZONE.ERROR_FILE_TOO_LARGE);
                 return;
             }
 
             setError(null);
+
+            if (onFileSelect) {
+                onFileSelect(file);
+                return;
+            }
+
             setIsUploading(true);
             try {
-                const result = await PdfReportsApi.create(client, file, languageId);
-                onUploaded(result);
+                const result = await PdfReportsApi.create(client, file, languageId as number);
+                onUploaded?.(result);
             } catch (err) {
-                const errorMessage = extractErrorMessage(err);
-                setError(errorMessage);
-                setTimeout(() => setError(null), 5000);
+                showError(extractErrorMessage(err));
             } finally {
                 setIsUploading(false);
             }
         },
-        [client, onUploaded, languageId],
+        [client, onUploaded, onFileSelect, languageId, showError],
     );
 
     const handleDrop = useCallback(
@@ -78,6 +88,7 @@ export const PdfDropzone = ({ onUploaded, languageId }: PdfDropzoneProps) => {
         (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0];
             if (file) handleFile(file);
+            e.target.value = '';
         },
         [handleFile],
     );

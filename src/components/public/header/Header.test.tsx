@@ -7,10 +7,10 @@ import headerUk from '@/locales/uk/header.json';
 
 jest.mock('./Header.scss', () => ({}));
 
-let mockIsEventsVisible = true;
+let mockHiddenSections: string[] = [];
 
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
-    useSectionVisible: () => mockIsEventsVisible,
+    useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
@@ -105,21 +105,29 @@ jest.mock('@/components/public/language-switcher/LanguageSwitcher', () => ({
         </button>
     ),
 }));
+let mockHeaderLocale = 'uk';
+let mockCurrentLanguage = 'uk';
+
 jest.mock('react-i18next', () => {
     const headerUk = require('@/locales/uk/header.json');
-
+    const headerEn = require('@/locales/en/header.json');
     return {
         useTranslation: () => ({
-            t: (key: string) => headerUk[key] ?? key,
+            t: (key: string) => (mockHeaderLocale === 'en' ? headerEn[key] : headerUk[key]) ?? key,
         }),
     };
 });
 
 jest.mock('@/hooks/common/use-locale/useLocale', () => ({
-    useLocale: () => ({ currentLanguage: 'uk' }),
+    useLocale: () => ({ currentLanguage: mockCurrentLanguage }),
 }));
 
 describe('Header', () => {
+    beforeEach(() => {
+        mockHeaderLocale = 'uk';
+        mockCurrentLanguage = 'uk';
+    });
+
     it('renders the logo inside a link to "/"', () => {
         render(<Header />, { wrapper: MemoryRouter });
         expect(screen.getByRole('link', { name: '' })).toHaveAttribute('href', '/');
@@ -138,8 +146,20 @@ describe('Header', () => {
         );
         expect(screen.getByRole('link', { name: headerUk['STORIES_OF_VICTORIES'] })).toHaveAttribute(
             'href',
-            PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL,
+            PUBLIC_ROUTES.PUBLICATIONS.FULL,
         );
+    });
+
+    it.each([
+        ['uk', 'Публікації', '/publications'],
+        ['en', 'Publications', '/en/publications'],
+    ])('renders the publications link in %s', (locale, label, href) => {
+        mockHeaderLocale = locale;
+        mockCurrentLanguage = locale;
+
+        render(<Header />, { wrapper: MemoryRouter });
+
+        expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
     });
 
     it('renders Contact Us and Donate buttons', () => {
@@ -262,7 +282,7 @@ describe('Header', () => {
         expect(within(mobileMenu as HTMLElement).getByText(headerUk['ABOUT_US'])).toBeInTheDocument();
         expect(within(mobileMenu as HTMLElement).getAllByText(headerUk['HIPPOTHERAPY'])).toHaveLength(2);
         const storiesLink = within(mobileMenu as HTMLElement).getByText(headerUk['STORIES_OF_VICTORIES']);
-        expect(storiesLink).toHaveAttribute('href', PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL);
+        expect(storiesLink).toHaveAttribute('href', PUBLIC_ROUTES.PUBLICATIONS.FULL);
 
         const reportingLink = within(mobileMenu as HTMLElement).getByText(headerUk['REPORTING']);
         expect(reportingLink).toHaveAttribute('href', PUBLIC_ROUTES.REPORTS.FULL);
@@ -308,32 +328,48 @@ describe('Header', () => {
         expect(container.querySelector('.header-spacer')).toBeInTheDocument();
     });
 
-    describe('events section visibility', () => {
-        afterEach(() => {
-            mockIsEventsVisible = true;
-        });
-
-        it('shows the Events & News link in the About us dropdown when the section is visible', () => {
-            render(<Header />, { wrapper: MemoryRouter });
-
-            const aboutUsDropdown = screen
+    describe('section visibility', () => {
+        const getAboutUsDropdown = () =>
+            screen
                 .getAllByTestId('dropdown-mock')
                 .find((d) => d.textContent?.includes(headerUk['ABOUT_US'])) as HTMLElement;
 
+        afterEach(() => {
+            mockHiddenSections = [];
+        });
+
+        it('shows the History and Events & News links in the About us dropdown when both sections are visible', () => {
+            render(<Header />, { wrapper: MemoryRouter });
+
+            const aboutUsDropdown = getAboutUsDropdown();
+
+            expect(within(aboutUsDropdown).getByRole('link', { name: headerUk['HISTORY'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.HISTORY.FULL,
+            );
             expect(within(aboutUsDropdown).getByRole('link', { name: headerUk['EVENTS_AND_NEWS'] })).toHaveAttribute(
                 'href',
                 PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL,
             );
         });
 
-        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
-            mockIsEventsVisible = false;
+        it('hides only the Events & News link when that section is not visible', () => {
+            mockHiddenSections = ['EventsAndNews'];
 
             render(<Header />, { wrapper: MemoryRouter });
 
             expect(screen.queryByText(headerUk['EVENTS_AND_NEWS'])).not.toBeInTheDocument();
-            expect(screen.getAllByText(headerUk['TEAM']).length).toBeGreaterThan(0);
-            expect(screen.getAllByText(headerUk['PARTNERS']).length).toBeGreaterThan(0);
+            expect(within(getAboutUsDropdown()).getByText(headerUk['HISTORY'])).toBeInTheDocument();
+        });
+
+        it('hides only the History link when that section is not visible', () => {
+            mockHiddenSections = ['History'];
+
+            render(<Header />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByText(headerUk['HISTORY'])).not.toBeInTheDocument();
+            expect(within(getAboutUsDropdown()).getByText(headerUk['EVENTS_AND_NEWS'])).toBeInTheDocument();
+            expect(within(getAboutUsDropdown()).getByText(headerUk['TEAM'])).toBeInTheDocument();
         });
     });
 });

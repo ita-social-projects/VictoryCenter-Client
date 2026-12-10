@@ -38,6 +38,7 @@ import { MainPage } from '@/pages/public/main-page/MainPage';
 import { HistoryPage } from '@/pages/public/history-page/HistoryPage';
 import { HippotherapyPageAdmin } from '@/pages/admin/hippotherapy-page/HippotherapyPageAdmin';
 import { FeedbackPageAdmin } from '@/pages/admin/feedback-page/FeedbackPageAdmin';
+import { LegacyStoriesRedirect } from '@/routes/app-router/LegacyStoriesRedirect';
 import { SectionGuard } from '@/components/public/section-guard/SectionGuard';
 
 export const AppRouter = () => {
@@ -53,7 +54,7 @@ export const AppRouter = () => {
             <Route
                 path={PUBLIC_ROUTES.EVENTS_AND_NEWS.PATH}
                 element={
-                    <SectionGuard section="events">
+                    <SectionGuard section="EventsAndNews">
                         <EventsNewsPage />
                     </SectionGuard>
                 }
@@ -61,17 +62,25 @@ export const AppRouter = () => {
             <Route
                 path={PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.PATH}
                 element={
-                    <SectionGuard section="events">
+                    <SectionGuard section="EventsAndNews">
                         <DetailedEventNewsPage />
                     </SectionGuard>
                 }
             />
             <Route path={PUBLIC_ROUTES.DONATE.PATH} element={<DonatePage />} />
             <Route path={PUBLIC_ROUTES.REPORTS.PATH} element={<ReportsPage />} />
-            <Route path={PUBLIC_ROUTES.STORIES_OF_VICTORIES.PATH} element={<StoriesOfVictoryPage />} />
+            <Route path={PUBLIC_ROUTES.PUBLICATIONS.PATH} element={<StoriesOfVictoryPage />} />
+            <Route path={PUBLIC_ROUTES.STORIES_OF_VICTORIES.PATH} element={<LegacyStoriesRedirect />} />
             <Route path={PUBLIC_ROUTES.CONTACT_US.PATH} element={<ContactUsPage />} />
             <Route path={PUBLIC_ROUTES.SUPPORT_US.PATH} element={<SupportUsPage />} />
-            <Route path={PUBLIC_ROUTES.HISTORY.PATH} element={<HistoryPage />} />
+            <Route
+                path={PUBLIC_ROUTES.HISTORY.PATH}
+                element={
+                    <SectionGuard section="History">
+                        <HistoryPage />
+                    </SectionGuard>
+                }
+            />
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

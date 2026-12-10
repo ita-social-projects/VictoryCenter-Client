@@ -45,6 +45,7 @@ import { LanguageToolkit } from '@/components/admin/language-toolkit/LanguageToo
 import { DEFAULT_LOCALE } from '@/const/common/locales';
 import { applyHippotherapyLocalization } from '@/utils/functions/hippotherapy-page/apply-localization';
 import { HippotherapyReadOnlyContext } from '@/pages/admin/hippotherapy-page/context/HippotherapyReadOnlyContext';
+import { normalizeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 interface TranslationTarget {
     block: HippotherapyPageLocalizationBlock;
@@ -111,6 +112,7 @@ const normalizeContent = (content: HippotherapyPageContentModel): HippotherapyPa
         description: normalizeHtml(content.scientificReferencesSection.description),
         scientificReferences: content.scientificReferencesSection.scientificReferences.map((reference) => ({
             ...reference,
+            url: normalizeLinkUrl(reference.url),
         })),
     },
     anotherQuoteSection: {

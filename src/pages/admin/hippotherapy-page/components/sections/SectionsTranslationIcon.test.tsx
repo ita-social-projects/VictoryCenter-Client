@@ -17,6 +17,7 @@ jest.mock('@/components/admin/image-input/ImageInput');
 jest.mock('@/validation/admin/hippotherapy-page-schema/HippotherapyPageSchema', () => ({
     HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS: {
         validateText: jest.fn(() => undefined),
+        validateReferenceUrl: jest.fn(() => undefined),
     },
 }));
 

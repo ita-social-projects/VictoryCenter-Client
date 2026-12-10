@@ -1,5 +1,4 @@
 import { useCallback, useState, useMemo, useEffect, useRef } from 'react';
-import classNames from 'classnames';
 import { AdminPanelToolbar } from '@/components/admin/admin-panel-toolbar/AdminPageToolbar';
 import { CategoryBar } from '@/components/admin/category-bar/CategoryBar';
 import { EventsPageModals } from './event-page-modals/EventsPageModals';
@@ -8,10 +7,9 @@ import { EventSearchItem } from './event-search-item/EventSearchItem';
 import { DraggableListItem } from '@/components/admin/draggable-list-item/DraggableListItem';
 import { InfiniteScrollList } from '@/components/admin/infinite-scroll-list/InfiniteScrollList';
 import { ReactComponent as PlusIcon } from '@/assets/icons/plus.svg';
-import { ReactComponent as EyeOpenedIcon } from '@/assets/icons/eye-opened.svg';
-import { ReactComponent as EyeClosedIcon } from '@/assets/icons/eye-closed.svg';
 import { Button } from '@/components/admin/button/Button';
 import { ConfirmationModal } from '@/components/admin/confirmation-modal/ConfirmationModal';
+import { SectionVisibilityToggle } from '@/components/admin/section-visibility-toggle/SectionVisibilityToggle';
 import { ToastContainer } from '@/components/admin/toast/toast-container/ToastContainer';
 import { useAdminClient } from '@/hooks/admin/use-admin-client/useAdminClient';
 import { PaginationRequestParams } from '@/hooks/admin/fetch/use-data-pagination-fetch/useDataPaginationFetch';
@@ -120,8 +118,6 @@ export const EventsPageAdmin = () => {
     const [isEventDeleting, setIsEventDeleting] = useState(false);
     const [activeIntroTranslationField, setActiveIntroTranslationField] =
         useState<EventsIntroSectionUpdateField | null>(null);
-    const [isTogglingSection, setIsTogglingSection] = useState(false);
-    const [isSectionToggleConfirmOpen, setIsSectionToggleConfirmOpen] = useState(false);
 
     const modalsStateControl = useModalsState<EventItemDto>();
     const { addToast } = useToast();
@@ -138,7 +134,6 @@ export const EventsPageAdmin = () => {
     const reorderRequestIdRef = useRef(0);
     const eventItemsContextIdRef = useRef(0);
     const isReorderingRef = useRef(false);
-    const isTogglingSectionRef = useRef(false);
 
     const client = useAdminClient();
 
@@ -881,72 +876,9 @@ export const EventsPageAdmin = () => {
         setEventToDeleteId(null);
     }, [isEventDeleting]);
 
-    const openSectionToggleConfirm = useCallback(() => {
-        if (isTogglingSectionRef.current) return;
-        setIsSectionToggleConfirmOpen(true);
-    }, []);
-
-    const closeSectionToggleConfirm = useCallback(() => {
-        if (!isTogglingSectionRef.current) {
-            setIsSectionToggleConfirmOpen(false);
-        }
-    }, []);
-
-    const handleToggleSectionVisibility = useCallback(async () => {
-        if (isTogglingSectionRef.current) return;
-
-        isTogglingSectionRef.current = true;
-        setIsTogglingSection(true);
-        setIsSectionToggleConfirmOpen(false);
-
-        try {
-            const updated = await EventsApi.toggleEventsSectionVisibility(client);
-            setEventsIntroSection((prev) =>
-                prev ? { ...prev, isEventsSectionHidden: updated.isEventsSectionHidden } : updated,
-            );
-            setEventsIntroDraft((prev) =>
-                prev ? { ...prev, isEventsSectionHidden: updated.isEventsSectionHidden } : updated,
-            );
-            addToast(
-                updated.isEventsSectionHidden
-                    ? EVENTS_TEXT.MESSAGE.SECTION_HIDDEN_SUCCESS
-                    : EVENTS_TEXT.MESSAGE.SECTION_SHOWN_SUCCESS,
-                ToastType.Success,
-                EVENT_NOTIFICATION_TIMERS.SYNC_SUCCESS_MS,
-            );
-        } catch {
-            addToast(
-                EVENTS_TEXT.MESSAGE.FAIL_TO_TOGGLE_SECTION,
-                ToastType.Error,
-                EVENT_NOTIFICATION_TIMERS.SYNC_ERROR_MS,
-            );
-        } finally {
-            isTogglingSectionRef.current = false;
-            setIsTogglingSection(false);
-        }
-    }, [client, addToast]);
-
-    const isSectionHidden = eventsIntroSection?.isEventsSectionHidden ?? false;
-
     return (
         <div className="events-page-wrapper" data-testid="events-page-content">
-            <div className="events-page-section-toggle">
-                <Button
-                    buttonStyle="secondary"
-                    className={classNames('events-page-section-toggle-button', {
-                        'events-page-section-toggle-button--hidden': isSectionHidden,
-                    })}
-                    onClick={openSectionToggleConfirm}
-                    disabled={isTogglingSection || isEventsIntroSectionLoading}
-                >
-                    {isSectionHidden ? <EyeClosedIcon /> : <EyeOpenedIcon />}
-                    <span>
-                        {isSectionHidden
-                            ? EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_HIDDEN
-                            : EVENTS_TEXT.PAGE_CONTENT.SECTION_TOGGLE.LABEL_VISIBLE}
-                    </span>
-                </Button>
-            </div>
+            <SectionVisibilityToggle section="EventsAndNews" />
             <div className="events-page-toolbar-container">
                 <AdminPanelToolbar<EventItemDto>
                     getSearchItemKey={(item) => item.id}
@@ -1127,16 +1059,6 @@ export const EventsPageAdmin = () => {
                 onConfirm={handleDeleteConfirm}
                 onCancel={handleDeleteCancel}
                 isButtonsDisabled={isEventDeleting}
-            />
-            <ConfirmationModal
-                isOpen={isSectionToggleConfirmOpen}
-                onClose={closeSectionToggleConfirm}
-                title={isSectionHidden ? EVENTS_TEXT.QUESTION.SHOW_SECTION : EVENTS_TEXT.QUESTION.HIDE_SECTION}
-                confirmText={COMMON_TEXT_ADMIN.BUTTON.YES}
-                cancelText={COMMON_TEXT_ADMIN.BUTTON.NO}
-                onConfirm={handleToggleSectionVisibility}
-                onCancel={closeSectionToggleConfirm}
-                isButtonsDisabled={isTogglingSection}
             />
             <ToastContainer />
         </div>

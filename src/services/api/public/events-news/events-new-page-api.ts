@@ -12,11 +12,4 @@ export const EventsNewsPageApi = {
 
         return mapToEventsNewsPage(data);
     },
-    getIsSectionHidden: async (requestOptions?: RequestOptions): Promise<boolean> => {
-        const { data } = await axiosInstance.get<PublicEventsPageDto>(API_ROUTES.EVENTS_PAGE.PUBLIC, {
-            signal: requestOptions?.cancellationSignal,
-        });
-
-        return data.isEventsSectionHidden ?? false;
-    },
 };

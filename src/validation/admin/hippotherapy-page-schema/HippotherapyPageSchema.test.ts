@@ -1,5 +1,10 @@
-import { HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS, isHippotherapyPageContentValid } from './HippotherapyPageSchema';
 import { HippotherapyPageContentModel } from '@/types/admin/hippotherapy-page';
+import {
+    HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS,
+    isHippotherapyPageContentValid,
+    isValidReferenceUrl,
+} from './HippotherapyPageSchema';
+import { HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
 
 const buildValidContent = (): HippotherapyPageContentModel => ({
     localizations: [],
@@ -176,6 +181,62 @@ describe('isHippotherapyPageContentValid', () => {
     it('accepts an empty additional description in the hippovention center section', () => {
         const content = buildValidContent();
         content.hippoventionCenterSection.description = '';
+
+        expect(isHippotherapyPageContentValid(content)).toBe(true);
+    });
+});
+
+describe('isValidReferenceUrl', () => {
+    it.each([
+        ['https://example.com/paper', true],
+        ['www.example.org/paper', true],
+        [' https://example.com ', true],
+        ['mailto:a@b.com', false],
+        ['tel:+380671234567', false],
+        ['foo bar', false],
+        ['/programs', false],
+        // eslint-disable-next-line no-script-url -- verifies script URLs are rejected
+        ['javascript:alert(1)', false],
+        ['https://google.com@evil.com', false],
+    ])('isValidReferenceUrl(%p) is %p', (url, expected) => {
+        expect(isValidReferenceUrl(url)).toBe(expected);
+    });
+});
+
+describe('HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS.validateReferenceUrl', () => {
+    const { validateReferenceUrl } = HIPPOTHERAPY_PAGE_VALIDATION_FUNCTIONS;
+
+    it('returns a length error for an empty value', () => {
+        const error = validateReferenceUrl('');
+
+        expect(error).toBeDefined();
+        expect(error).not.toBe(HIPPOTHERAPY_PAGE_TEXT.INVALID_REFERENCE_URL);
+    });
+
+    it('returns INVALID_REFERENCE_URL for a long value that is not a web link', () => {
+        expect(validateReferenceUrl('foo bar baz qux')).toBe(HIPPOTHERAPY_PAGE_TEXT.INVALID_REFERENCE_URL);
+    });
+
+    it.each(['https://example.com/paper', 'www.example.org/paper'])('returns undefined for %s', (url) => {
+        expect(validateReferenceUrl(url)).toBeUndefined();
+    });
+});
+
+describe('isHippotherapyPageContentValid: research citation url', () => {
+    it.each([
+        ['is not a web link', 'foo bar baz qux'],
+        ['is a mailto: link', 'mailto:info@example.com'],
+        ['has credentials', 'https://google.com@evil.com'],
+    ])('returns false when the url %s', (_, url) => {
+        const content = buildValidContent();
+        content.scientificReferencesSection.scientificReferences[0].url = url;
+
+        expect(isHippotherapyPageContentValid(content)).toBe(false);
+    });
+
+    it('returns true for a url with surrounding spaces and no scheme', () => {
+        const content = buildValidContent();
+        content.scientificReferencesSection.scientificReferences[0].url = ' www.example.org/paper ';
 
         expect(isHippotherapyPageContentValid(content)).toBe(true);
     });

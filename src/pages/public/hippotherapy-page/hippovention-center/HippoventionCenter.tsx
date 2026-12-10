@@ -1,4 +1,5 @@
 import { useMediaQuery } from '@/hooks/common/use-media-query/useMediaQuery';
+import { SafeHtml } from '@/components/common/safe-html';
 import { HippoventionCenterData } from '@/types/public/hippotherapy-page';
 import hippoventionCenterImg from '@/assets/images/people-on-horses.webp';
 import styles from './HippoventionCenter.module.scss';
@@ -17,14 +18,16 @@ export const HippoventionCenter = ({ title, imgURL, imgAlternativeText, pros, te
             )}
             <div className={styles.text}>
                 <div className={styles.summary}>
-                    <h3>{title}</h3>
+                    <SafeHtml as="h3" html={title} />
                     <ul>
                         {pros.map((pro, index) => (
-                            <li key={index}>{pro}</li>
+                            <li key={index}>
+                                <SafeHtml as="span" html={pro} />
+                            </li>
                         ))}
                     </ul>
                 </div>
-                <p>{text}</p>
+                <SafeHtml as="p" html={text} />
             </div>
         </section>
     );

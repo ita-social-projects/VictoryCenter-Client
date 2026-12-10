@@ -12,6 +12,7 @@ export const mapToEventsNews = (dto: PublishedEventNewsDto, languageCode: string
         id: String(dto.id),
         name: localization?.title || dto.title || '',
         description: localization?.description || dto.description || '',
+        additionalDescription: localization?.additionalDescription || dto.additionalDescription || undefined,
         date: dto.publishedAt ? formatDate(dto.publishedAt) : '',
         tag: mapToTag(dto.category, languageCode),
         resource:

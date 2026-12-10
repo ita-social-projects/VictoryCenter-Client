@@ -14,7 +14,7 @@ export const SingleEventNews = memo(
         date = '',
         tag,
         description = '',
-        resource = '',
+        additionalDescription = '',
         previewImage = '',
         slug = '',
         localizations = [],
@@ -45,7 +45,7 @@ export const SingleEventNews = memo(
                 <div className={styles['event-header']}>
                     {tag && <span className={styles['event-tag']}>{localizedTag.name}</span>}
                     <span className={styles['event-date']}>
-                        {resource ? `${resource} | ` : ''}
+                        {additionalDescription ? `${additionalDescription} | ` : ''}
                         {date}
                     </span>
                 </div>

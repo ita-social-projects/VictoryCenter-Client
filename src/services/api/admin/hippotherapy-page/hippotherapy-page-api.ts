@@ -15,6 +15,7 @@ import {
     UpdateHippotherapyPageContentDto,
 } from '@/types/admin/hippotherapy-page';
 import { mapEntityWithLocalizations } from '@/utils/functions/mappers/common/localization/localization-mappers';
+import { normalizeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 const resolveImageValue = async <T extends HippotherapyImageValue>(
     client: AxiosInstance,
@@ -40,6 +41,7 @@ const stripReferenceLocalIds = (
     scientificReferences.map(({ localId: _localId, id, ...rest }) => ({
         ...rest,
         id: normalizeEntityId(id),
+        url: normalizeLinkUrl(rest.url),
     }));
 
 const attachReferenceLocalIds = (

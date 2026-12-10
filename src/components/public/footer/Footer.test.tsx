@@ -1,19 +1,20 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Footer } from './Footer';
 import { MemoryRouter } from 'react-router-dom';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import footerUk from '@/locales/uk/footer.json';
+import i18n from '@/locales/i18n';
 import { getPublicCompanyProfile } from '@/services/api/public/company-profile/company-profile-api';
 
 jest.mock('@/services/api/public/company-profile/company-profile-api', () => ({
     getPublicCompanyProfile: jest.fn(),
 }));
 
-let mockIsEventsVisible = true;
+let mockHiddenSections: string[] = [];
 
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
-    useSectionVisible: () => mockIsEventsVisible,
+    useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
 jest.mock('@/assets/icons/logo-with-text.svg', () => ({
@@ -71,8 +72,25 @@ describe('Footer', () => {
 
         expect(screen.getByRole('link', { name: footerUk['STORIES_OF_VICTORIES'] })).toHaveAttribute(
             'href',
-            PUBLIC_ROUTES.STORIES_OF_VICTORIES.FULL,
+            PUBLIC_ROUTES.PUBLICATIONS.FULL,
         );
+    });
+
+    it('renders the English publications label and localized link', async () => {
+        await act(async () => {
+            await i18n.changeLanguage('en');
+        });
+
+        (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+        const { unmount } = render(<Footer />, { wrapper: MemoryRouter });
+
+        const publicationsLink = screen.getByRole('link', { name: 'Publications' });
+        expect(publicationsLink).toHaveAttribute('href', '/en/publications');
+
+        unmount();
+        await act(async () => {
+            await i18n.changeLanguage('uk');
+        });
     });
 
     it('renders the about us section with correct links', () => {
@@ -171,21 +189,34 @@ describe('Footer', () => {
         expect(openSpy).toHaveBeenCalledWith('https://facebook.com/from-api', '_blank', 'noopener,noreferrer');
     });
 
-    describe('events section visibility', () => {
+    describe('section visibility', () => {
         afterEach(() => {
-            mockIsEventsVisible = true;
+            mockHiddenSections = [];
         });
 
-        it('hides the Events & News link but keeps other About us links when the section is not visible', () => {
-            mockIsEventsVisible = false;
+        it('hides only the Events & News link when that section is not visible', () => {
+            mockHiddenSections = ['EventsAndNews'];
             (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
 
             render(<Footer />, { wrapper: MemoryRouter });
 
             expect(screen.queryByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).not.toBeInTheDocument();
-            expect(screen.getByRole('link', { name: footerUk['PARTNERS'] })).toHaveAttribute(
+            expect(screen.getByRole('link', { name: footerUk['OUR_HISTORY'] })).toHaveAttribute(
                 'href',
-                PUBLIC_ROUTES.PARTNERS.FULL,
+                PUBLIC_ROUTES.HISTORY.FULL,
+            );
+        });
+
+        it('hides only the History link when that section is not visible', () => {
+            mockHiddenSections = ['History'];
+            (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+
+            render(<Footer />, { wrapper: MemoryRouter });
+
+            expect(screen.queryByRole('link', { name: footerUk['OUR_HISTORY'] })).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: footerUk['EVENTS_AND_NEWS'] })).toHaveAttribute(
+                'href',
+                PUBLIC_ROUTES.EVENTS_AND_NEWS.FULL,
             );
         });
     });

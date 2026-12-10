@@ -43,7 +43,7 @@ jest.mock(
 
 jest.mock('@/components/admin/image-input/ImageInput', () => ({
     ImageInput: ({ onChange, label, setError, disabled, value, deleteConfirmationText, style }: any) => (
-        <div data-testid="mock-image-input" style={{ width: style?.width, height: style?.height }}>
+        <div data-testid="mock-image-input" data-aspect-ratio={style?.aspectRatio} style={{ width: style?.width }}>
             <span>{label}</span>
             <span data-testid="mock-image-disabled">{disabled ? 'disabled' : 'enabled'}</span>
             <span data-testid="mock-image-value">{value ? 'has-value' : 'no-value'}</span>
@@ -251,13 +251,17 @@ describe('ReportsMediaBlock', () => {
         it('should size the image preview to the landscape crop size', () => {
             renderComponent({ imageWidth: 600, imageHeight: 500 });
 
-            expect(screen.getByTestId('mock-image-input')).toHaveStyle({ width: '600px', height: '500px' });
+            const preview = screen.getByTestId('mock-image-input');
+            expect(preview).toHaveStyle({ width: '600px' });
+            expect(preview).toHaveAttribute('data-aspect-ratio', '600 / 500');
         });
 
         it('should size the image preview to the portrait crop size', () => {
             renderComponent({ imageWidth: 280, imageHeight: 890 });
 
-            expect(screen.getByTestId('mock-image-input')).toHaveStyle({ width: '280px', height: '890px' });
+            const preview = screen.getByTestId('mock-image-input');
+            expect(preview).toHaveStyle({ width: '280px' });
+            expect(preview).toHaveAttribute('data-aspect-ratio', '280 / 890');
         });
     });
 });

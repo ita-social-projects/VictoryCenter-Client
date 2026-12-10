@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { StoriesOfVictoryPage } from './StoriesOfVictoryPage';
@@ -9,6 +9,7 @@ import { BLOCK_TITLE_KEYS } from '@/const/common/block-titles';
 import successEn from '@/locales/en/success.json';
 import successUk from '@/locales/uk/success.json';
 import { TranslationStatus } from '@/types/common/language';
+import i18n from '@/locales/i18n';
 
 let mockCurrentLanguage = 'uk';
 jest.mock('@/hooks/common/use-locale/useLocale', () => ({
@@ -197,5 +198,37 @@ describe('StoriesOfVictoryPage', () => {
                 );
             },
         );
+    });
+
+    it('sets localized SEO metadata and restores previous values on unmount', async () => {
+        const description = document.createElement('meta');
+        description.name = 'description';
+        description.content = 'Previous description';
+        document.head.appendChild(description);
+        document.title = 'Previous title';
+
+        await act(async () => {
+            await i18n.changeLanguage('uk');
+        });
+
+        const { unmount } = render(<StoriesOfVictoryPage />);
+        await screen.findByTestId('slogan-section');
+        expect(document.title).toBe('Публікації | Victory Center');
+        expect(description.content).toBe('Читайте публікації, історії учасників і відгуки Victory Center.');
+
+        await act(async () => {
+            await i18n.changeLanguage('en');
+        });
+        expect(document.title).toBe('Publications | Victory Center');
+        expect(description.content).toBe('Read publications, participant stories, and reviews from Victory Center.');
+
+        unmount();
+        expect(document.title).toBe('Previous title');
+        expect(description.content).toBe('Previous description');
+        description.remove();
+
+        await act(async () => {
+            await i18n.changeLanguage('uk');
+        });
     });
 });

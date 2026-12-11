@@ -38,7 +38,9 @@ export const SCIENTIFIC_RESEARCH_TEXT = {
     },
     VALIDATION: {
         TITLE_REQUIRED: "Назва обов'язкова",
+        DESCRIPTION_REQUIRED: "Опис обов'язковий",
         RESOURCE_REQUIRED: 'Додайте PDF або посилання на зовнішній ресурс',
+        URL_REQUIRED: "Посилання на зовнішній ресурс обов'язкове",
         INVALID_URL: 'Некоректне посилання (потрібно http:// або https://)',
     },
 };

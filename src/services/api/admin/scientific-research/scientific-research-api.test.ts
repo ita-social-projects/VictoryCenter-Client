@@ -67,11 +67,11 @@ describe('ScientificPublicationsApi', () => {
             });
         });
 
-        it('omits File when there is none, sends an empty ExternalUrl and never sends RemovePdf', async () => {
+        it('omits File when there is none and never sends RemovePdf', async () => {
             await ScientificPublicationsApi.create(asClient(), {
                 title: 'T',
                 description: 'D',
-                externalUrl: null,
+                externalUrl: 'https://example.com',
                 status: VisibilityStatus.Draft,
                 file: null,
             });
@@ -79,7 +79,7 @@ describe('ScientificPublicationsApi', () => {
             const body = client.post.mock.calls[0][1] as FormData;
             expect(body.has('File')).toBe(false);
             expect(body.has('RemovePdf')).toBe(false);
-            expect(body.get('ExternalUrl')).toBe('');
+            expect(body.get('ExternalUrl')).toBe('https://example.com');
         });
     });
 
@@ -89,7 +89,7 @@ describe('ScientificPublicationsApi', () => {
                 id: 9,
                 title: 'T',
                 description: 'D',
-                externalUrl: null,
+                externalUrl: 'https://example.com',
                 status: VisibilityStatus.Draft,
                 file: null,
                 removePdf: true,

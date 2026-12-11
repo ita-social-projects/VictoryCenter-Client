@@ -16,7 +16,7 @@ const toFormData = (data: CreateScientificPublicationDto, removePdf?: boolean): 
     const formData = new FormData();
     formData.append('Title', data.title);
     formData.append('Description', data.description);
-    formData.append('ExternalUrl', data.externalUrl ?? '');
+    formData.append('ExternalUrl', data.externalUrl);
     formData.append('Status', String(data.status));
     if (data.file) formData.append('File', data.file);
     if (removePdf !== undefined) formData.append('RemovePdf', String(removePdf));

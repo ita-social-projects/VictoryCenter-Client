@@ -40,7 +40,7 @@ const existingPublication = createPublication();
 const initialData: ScientificResearchFormValues = {
     title: existingPublication.title,
     description: existingPublication.description,
-    externalUrl: '',
+    externalUrl: 'https://example.com',
     pdfFile: null,
     existingPdf: existingPublication.pdf,
     removePdf: false,
@@ -129,33 +129,55 @@ describe('ScientificResearchForm', () => {
     });
 
     describe('validation', () => {
-        it('requires a title for drafts', () => {
-            renderForm();
-            expect(isValid(false)).toBe(false);
-
+        const fillRequired = () => {
             type(LABEL.TITLE, 'Some title');
-            expect(isValid(false)).toBe(true);
+            type(LABEL.DESCRIPTION, 'Some description');
+            type(LABEL.EXTERNAL_URL, 'https://example.com');
+        };
+
+        it.each([false, true])('is valid with title, description and url (publishing: %s)', (publishing) => {
+            renderForm();
+            fillRequired();
+
+            expect(isValid(publishing)).toBe(true);
         });
 
-        it('requires a resource only when publishing', () => {
+        it.each([
+            ['title', LABEL.TITLE],
+            ['description', LABEL.DESCRIPTION],
+            ['url', LABEL.EXTERNAL_URL],
+        ])('requires the %s for drafts and for publishing alike', (_name, label) => {
             renderForm();
-            type(LABEL.TITLE, 'Some title');
+            fillRequired();
+            type(label, '');
 
-            expect(isValid(false)).toBe(true);
+            expect(isValid(false)).toBe(false);
+            expect(isValid(true)).toBe(false);
+        });
+
+        it('does not require a pdf', () => {
+            renderForm();
+            fillRequired();
+
+            expect(getDropzone()).toBeInTheDocument();
+            expect(isValid(true)).toBe(true);
+        });
+
+        it('is not valid with a pdf but without a url', () => {
+            renderForm({ initialData: { ...initialData, externalUrl: '' } });
+
             expect(isValid(true)).toBe(false);
         });
 
         it.each([
-            ['a valid url', () => type(LABEL.EXTERNAL_URL, 'https://example.com')],
-            ['a stored pdf', null],
-        ])('can be published with %s', (_label, setup) => {
-            renderForm(setup ? undefined : { initialData });
-            if (setup) {
-                type(LABEL.TITLE, 'Some title');
-                setup();
-            }
+            [LABEL.TITLE, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.TITLE_REQUIRED],
+            [LABEL.DESCRIPTION, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.DESCRIPTION_REQUIRED],
+            [LABEL.EXTERNAL_URL, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.URL_REQUIRED],
+        ])('shows a required error on blur for an empty "%s"', (label, message) => {
+            renderForm();
+            blur(label);
 
-            expect(isValid(true)).toBe(true);
+            expect(screen.getByRole('alert')).toHaveTextContent(message);
         });
 
         it('shows an error on blur for an invalid url and blocks the form', () => {
@@ -176,13 +198,6 @@ describe('ScientificResearchForm', () => {
 
             expect(screen.getByLabelText(LABEL.EXTERNAL_URL)).toHaveValue('https://example.com');
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        });
-
-        it('shows a title error on blur when the title is empty', () => {
-            renderForm();
-            blur(LABEL.TITLE);
-
-            expect(screen.getByRole('alert')).toHaveTextContent(SCIENTIFIC_RESEARCH_TEXT.VALIDATION.TITLE_REQUIRED);
         });
     });
 

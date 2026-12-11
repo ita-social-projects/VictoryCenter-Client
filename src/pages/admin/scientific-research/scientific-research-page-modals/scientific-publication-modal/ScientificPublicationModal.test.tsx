@@ -10,7 +10,7 @@ import { ScientificPublicationModal } from './ScientificPublicationModal';
 
 let mockWrapperProps: any;
 
-const createDefaultHookReturn = () => ({
+const createDefaultModalHookData = () => ({
     formRef: { current: null },
     buttonStates: {},
     isSubmitting: false,
@@ -83,7 +83,7 @@ describe('ScientificPublicationModal', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        (useGenericModal as jest.Mock).mockReturnValue(createDefaultHookReturn());
+        (useGenericModal as jest.Mock).mockReturnValue(createDefaultModalHookData());
     });
 
     describe('wrapper', () => {
@@ -203,14 +203,6 @@ describe('ScientificPublicationModal', () => {
                 });
             });
 
-            it('sends null for an empty url', () => {
-                renderAdd();
-                expect(
-                    getConfig().transformFormData({ ...formValues, externalUrl: '   ' }, VisibilityStatus.Draft)
-                        .externalUrl,
-                ).toBeNull();
-            });
-
             it('uses the entity id and passes the picked file in edit mode', () => {
                 const file = createPdfFile();
                 renderEdit();
@@ -246,7 +238,7 @@ describe('ScientificPublicationModal', () => {
                 id: 0,
                 title: 'T',
                 description: 'D',
-                externalUrl: null,
+                externalUrl: 'https://example.com',
                 status: VisibilityStatus.Draft,
                 file: null,
                 removePdf: false,

@@ -22,6 +22,7 @@ interface TranslateValues {
 }
 interface TranslateErrors {
     title?: string;
+    description?: string;
     [key: string]: string | undefined;
 }
 interface TranslateFormRef {
@@ -47,7 +48,7 @@ const TranslateForm = forwardRef<
     >({
         defaultFormState: DEFAULT_STATE,
         initialData,
-        validateForm: (s) => ({ title: V.validateTitle(s.title) }),
+        validateForm: (s) => ({ title: V.validateTitle(s.title), description: V.validateDescription(s.description) }),
         onValidationChange,
         ref,
         onSubmit: (data) => onSubmit(data),
@@ -76,9 +77,12 @@ const TranslateForm = forwardRef<
                 label={SCIENTIFIC_RESEARCH_TEXT.FORM.LABEL.DESCRIPTION}
                 id="description"
                 name="description"
+                isRequired
                 value={formState.description}
                 onChange={(e) => setFormState((p) => ({ ...p, description: e.target.value }))}
+                onBlur={() => setErrors((p) => ({ ...p, description: V.validateDescription(formState.description) }))}
                 rows={6}
+                error={errors.description}
                 maxLength={SCIENTIFIC_RESEARCH_VALIDATION.description.max}
                 disabled={isSubmitting}
             />

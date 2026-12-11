@@ -96,7 +96,7 @@ export const PdfDropzone = (props: PdfDropzoneProps) => {
     return (
         <div className={styles.root}>
             <label
-                className={`${styles.dropzone} ${isDragging ? styles.dragging : ''} ${isUploading ? styles.uploading : ''}`}
+                className={`${styles.dropzone} ${isDragging ? styles.dragging : ''} ${isUploading ? styles.uploading : ''} ${onFileSelect ? styles.modal : ''}`}
                 onDragOver={(e) => {
                     e.preventDefault();
                     setIsDragging(true);

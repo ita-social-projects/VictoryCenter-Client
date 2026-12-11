@@ -146,6 +146,11 @@ export const SearchBar = <T,>({
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter' && searchQuery.trim() === '') {
+            onClear?.();
+            return;
+        }
+
         if (searchItems.length === 0) {
             return;
         }

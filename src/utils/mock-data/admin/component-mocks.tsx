@@ -6,10 +6,11 @@ export const InputGroupMock = ({ id, label, value, onChange, onBlur, disabled, e
     </div>
 );
 
-export const TextAreaGroupMock = ({ id, label, value, onChange, disabled }: any) => (
+export const TextAreaGroupMock = ({ id, label, value, onChange, onBlur, disabled, error }: any) => (
     <div>
         <label htmlFor={id}>{label}</label>
-        <textarea id={id} value={value} onChange={onChange} disabled={disabled} />
+        <textarea id={id} value={value} onChange={onChange} onBlur={onBlur} disabled={disabled} />
+        {error && <span role="alert">{error}</span>}
     </div>
 );
 

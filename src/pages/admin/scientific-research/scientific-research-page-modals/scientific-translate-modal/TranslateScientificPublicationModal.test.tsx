@@ -149,6 +149,7 @@ describe('TranslateScientificPublicationModal', () => {
         createMock.mockRejectedValue(new Error('boom'));
         renderModal();
         type(LABEL.TITLE, 'Title');
+        type(LABEL.DESCRIPTION, 'Description');
         save();
 
         expect(await screen.findByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_TRANSLATE)).toBeInTheDocument();
@@ -161,6 +162,7 @@ describe('TranslateScientificPublicationModal', () => {
         createMock.mockReturnValue(deferred.promise);
         renderModal();
         type(LABEL.TITLE, 'Title');
+        type(LABEL.DESCRIPTION, 'Description');
         save();
 
         await waitFor(() => expect(screen.getByText('save')).toBeDisabled());

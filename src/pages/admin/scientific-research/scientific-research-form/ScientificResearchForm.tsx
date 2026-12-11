@@ -8,7 +8,7 @@ import { Button } from '@/components/admin/button/Button';
 import { SCIENTIFIC_RESEARCH_TEXT, SCIENTIFIC_RESEARCH_VALIDATION } from '@/const/admin/scientific-research';
 import { normalizeExternalUrl } from '@/validation/admin/scientific-research-schema/scientific-research-schema';
 import { SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V } from '@/validation/admin/scientific-research-schema/scientific-research-schema';
-import './ScientificResearchForm.module.scss';
+import styles from './ScientificResearchForm.module.scss';
 import { PdfDropzone } from '@/pages/admin/reports/components/pdf-files-section/components/pdf-dropzone/PdfDropzone';
 
 export interface ScientificResearchFormValues {
@@ -24,6 +24,7 @@ interface ScientificResearchFormErrors {
     title?: string;
     externalUrl?: string;
     resource?: string;
+    description?: string;
     [key: string]: string | undefined;
 }
 
@@ -40,13 +41,10 @@ export interface ScientificResearchFormProps {
     onValidationChange?: (isValid: boolean) => void;
 }
 
-const hasPdf = (s: ScientificResearchFormValues) => !!s.pdfFile || (!!s.existingPdf && !s.removePdf);
-
-// A draft needs only a valid title; publishing also needs at least one resource.
-const validateForm = (s: ScientificResearchFormValues, isPublishing: boolean): ScientificResearchFormErrors => ({
+const validateForm = (s: ScientificResearchFormValues): ScientificResearchFormErrors => ({
     title: V.validateTitle(s.title),
+    description: V.validateDescription(s.description),
     externalUrl: V.validateUrl(s.externalUrl),
-    resource: isPublishing ? V.validateResource(hasPdf(s), s.externalUrl) : undefined,
 });
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -84,7 +82,7 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
 
         return (
             <form
-                className="scientific-research-form"
+                className={styles['scientific-research-form']}
                 data-testid="scientific-research-form"
                 noValidate
                 autoComplete="off"
@@ -108,22 +106,27 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
                     id="description"
                     name="description"
                     value={formState.description}
+                    isRequired
                     onChange={(e) => setFormState((p) => ({ ...p, description: e.target.value }))}
+                    onBlur={() =>
+                        setErrors((p) => ({ ...p, description: V.validateDescription(formState.description) }))
+                    }
                     rows={6}
                     maxLength={SCIENTIFIC_RESEARCH_VALIDATION.description.max}
                     disabled={disabled}
+                    error={errors.description}
                 />
 
                 <InputWithCharacterLimitGroup
                     label={SCIENTIFIC_RESEARCH_TEXT.FORM.LABEL.EXTERNAL_URL}
+                    isRequired
                     id="externalUrl"
                     name="externalUrl"
                     value={formState.externalUrl}
                     onChange={(e) => {
                         const value = e.target.value;
                         setFormState((p) => ({ ...p, externalUrl: value }));
-                        if (!V.validateUrl(value))
-                            setErrors((p) => ({ ...p, externalUrl: undefined, resource: undefined }));
+                        if (!V.validateUrl(value)) setErrors((p) => ({ ...p, externalUrl: undefined }));
                     }}
                     onBlur={() => {
                         const normalized = normalizeExternalUrl(formState.externalUrl);
@@ -136,10 +139,10 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
                     showCounterBelow
                 />
 
-                <div className="scientific-research-form-pdf">
-                    <label>{SCIENTIFIC_RESEARCH_TEXT.FORM.LABEL.PDF}</label>
+                <div className={styles['scientific-research-form-pdf']}>
+                    <label className={styles['input-label']}>{SCIENTIFIC_RESEARCH_TEXT.FORM.LABEL.PDF}</label>
                     {currentPdfName ? (
-                        <div className="scientific-research-form-pdf-current">
+                        <div className={styles['scientific-research-form-pdf-current']}>
                             <span>
                                 {currentPdfName}
                                 {currentPdfSize ? ` (${formatSize(currentPdfSize)})` : ''}

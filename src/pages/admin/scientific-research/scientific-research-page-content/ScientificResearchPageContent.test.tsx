@@ -182,10 +182,16 @@ describe('ScientificResearchPageContent', () => {
             click('select-suggestion');
 
             expect(getRenderedIds()).toEqual(['2']);
-            expect(screen.getByTestId('draggable-2')).toHaveAttribute('data-handle-hidden', 'true');
 
             click('clear-search');
             expect(getRenderedIds()).toEqual(['1', '2', '3']);
+        });
+
+        it('keeps the search result draggable', async () => {
+            await renderPage();
+            click('select-suggestion');
+
+            expect(screen.getByTestId('draggable-2')).toHaveAttribute('data-handle-hidden', 'false');
         });
     });
 

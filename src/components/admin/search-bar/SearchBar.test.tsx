@@ -288,6 +288,7 @@ describe('SearchBar', () => {
             expect(getSuggestionItem('Apple')).not.toHaveClass('active');
         });
     });
+
     describe('User interactions', () => {
         it('calls onSuggestionSelect when suggestion is clicked', () => {
             renderSearchBar();
@@ -350,6 +351,36 @@ describe('SearchBar', () => {
             typeInInput('a');
             pressKey('Escape');
             expectDropdownToBeHidden();
+        });
+    });
+
+    describe('Enter with an empty query', () => {
+        it.each(['', '   '])('calls onClear when Enter is pressed and the field contains %j', (query) => {
+            const onClear = jest.fn();
+            renderSearchBar({ onClear });
+
+            if (query) {
+                typeInInput(query);
+            }
+            pressKey('Enter');
+
+            expect(onClear).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not call onClear when the field has text', () => {
+            const onClear = jest.fn();
+            renderSearchBar({ onClear });
+
+            typeInInput('abc');
+            pressKey('Enter');
+
+            expect(onClear).not.toHaveBeenCalled();
+        });
+
+        it('does not fail when onClear is not provided', () => {
+            renderSearchBar({ onClear: undefined });
+
+            expect(() => pressKey('Enter')).not.toThrow();
         });
     });
 });

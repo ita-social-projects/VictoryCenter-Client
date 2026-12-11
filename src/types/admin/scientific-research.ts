@@ -47,7 +47,7 @@ export interface ScientificPublication
 
 // multipart/form-data payloads (POST / PUT /api/ScientificPublications)
 export interface CreateScientificPublicationDto extends ScientificPublicationLocalizableFields {
-    externalUrl: string | null;
+    externalUrl: string;
     status: VisibilityStatus;
     file: File | null;
 }

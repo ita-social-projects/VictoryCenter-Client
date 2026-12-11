@@ -177,7 +177,7 @@ export const ScientificResearchPageContent = () => {
                     entities={publications}
                     idSelector={(p) => p.id}
                     onEntitiesReordered={handleReordered}
-                    hideDragHandle={statusFilter !== undefined || searchId !== undefined}
+                    hideDragHandle={statusFilter !== undefined}
                 />
             );
         },
@@ -187,7 +187,6 @@ export const ScientificResearchPageContent = () => {
             openModalActions,
             handleViewPdf,
             statusFilter,
-            searchId,
             publications,
             handleReordered,
         ],

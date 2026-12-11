@@ -79,7 +79,7 @@ export const ScientificPublicationModal = (props: ScientificPublicationModalProp
                 id: isEditMode && item ? item.id : 0,
                 title: form.title.trim(),
                 description: form.description.trim(),
-                externalUrl: normalizeExternalUrl(form.externalUrl) || null,
+                externalUrl: normalizeExternalUrl(form.externalUrl),
                 status,
                 file: form.pdfFile,
                 removePdf: form.removePdf && !form.pdfFile,

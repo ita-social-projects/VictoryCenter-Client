@@ -3,7 +3,7 @@ import styles from './ProgramsPageTabs.module.scss';
 
 export interface ProgramsPageTab {
     id: 'programs' | 'scientific-research';
-    label: string; // TODO: take from i18n (uk: Програми / Наукові дослідження)
+    label: string;
 }
 
 export const PROGRAMS_PAGE_TABS: ProgramsPageTab[] = [

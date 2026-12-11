@@ -1,7 +1,7 @@
 import { SCIENTIFIC_RESEARCH_TEXT, SCIENTIFIC_RESEARCH_VALIDATION } from '@/const/admin/scientific-research';
 import { normalizeExternalUrl, SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V } from './scientific-research-schema';
 
-const { INVALID_URL, TITLE_REQUIRED, RESOURCE_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
+const { INVALID_URL, TITLE_REQUIRED, DESCRIPTION_REQUIRED, URL_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
 
 describe('normalizeExternalUrl', () => {
     it.each([
@@ -16,27 +16,40 @@ describe('normalizeExternalUrl', () => {
     });
 });
 
-describe('validateTitle', () => {
-    it.each(['', '   '])('requires a title (%j)', (value) => {
-        expect(V.validateTitle(value)).toBe(TITLE_REQUIRED);
+describe.each([
+    ['validateTitle', V.validateTitle, TITLE_REQUIRED, SCIENTIFIC_RESEARCH_VALIDATION.title.max],
+    [
+        'validateDescription',
+        V.validateDescription,
+        DESCRIPTION_REQUIRED,
+        SCIENTIFIC_RESEARCH_VALIDATION.description.max,
+    ],
+])('%s', (_name, validate, requiredMessage, max) => {
+    it.each(['', '   '])('is required (%j)', (value) => {
+        expect(validate(value)).toBe(requiredMessage);
     });
 
-    it('accepts a title within the limit', () => {
-        expect(V.validateTitle('a'.repeat(SCIENTIFIC_RESEARCH_VALIDATION.title.max))).toBeUndefined();
+    it('accepts a value within the limit', () => {
+        expect(validate('a'.repeat(max))).toBeUndefined();
     });
 
-    it('rejects a title over the limit', () => {
-        expect(V.validateTitle('a'.repeat(SCIENTIFIC_RESEARCH_VALIDATION.title.max + 1))).toBeDefined();
+    it('rejects a value over the limit', () => {
+        expect(validate('a'.repeat(max + 1))).toBeDefined();
+    });
+
+    it('ignores surrounding whitespace when checking the limit', () => {
+        expect(validate(` ${'a'.repeat(max)} `)).toBeUndefined();
     });
 });
 
 describe('validateUrl', () => {
-    it.each(['', '   ', 'https://example.com', 'http://example.com/path?x=1#hash', 'example.com'])(
-        'accepts %j',
-        (value) => {
-            expect(V.validateUrl(value)).toBeUndefined();
-        },
-    );
+    it.each(['', '   '])('is required (%j)', (value) => {
+        expect(V.validateUrl(value)).toBe(URL_REQUIRED);
+    });
+
+    it.each(['https://example.com', 'http://example.com/path?x=1#hash', 'example.com'])('accepts %j', (value) => {
+        expect(V.validateUrl(value)).toBeUndefined();
+    });
 
     it.each([
         // eslint-disable-next-line no-script-url
@@ -51,10 +64,4 @@ describe('validateUrl', () => {
     ])('rejects %j', (value) => {
         expect(V.validateUrl(value)).toBe(INVALID_URL);
     });
-});
-
-describe('validateResource', () => {
-    it('is valid with a pdf', () => expect(V.validateResource(true, '')).toBeUndefined());
-    it('is valid with a url', () => expect(V.validateResource(false, 'https://example.com')).toBeUndefined());
-    it('is invalid with neither', () => expect(V.validateResource(false, '  ')).toBe(RESOURCE_REQUIRED));
 });

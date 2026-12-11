@@ -252,4 +252,6 @@ export const API_ROUTES = {
             BASE: 'HippotherapyLandingPageScientificReferencesSectionLocalizations',
         },
     },
+    SCIENTIFIC_PUBLICATIONS: { BASE: 'ScientificPublications' },
+    SCIENTIFIC_PUBLICATION_LOCALIZATIONS: { BASE: 'ScientificPublicationLocalizations' },
 };

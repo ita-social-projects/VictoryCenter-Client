@@ -27,7 +27,7 @@
     }
 
     &__initials {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         font-size: 14px;
         line-height: 1;
         color: colors.$blue-900;
@@ -40,7 +40,7 @@
     }
 
     &__name {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         font-weight: 400;
         font-style: normal;
         font-size: 16px;
@@ -53,7 +53,7 @@
     }
 
     &__subtitle {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         font-weight: 400;
         font-style: normal;
         font-size: 14px;
@@ -71,14 +71,14 @@
         gap: 2px;
     }
     &__tooltip-name {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         font-size: 16px;
         line-height: 24px;
         letter-spacing: -2%;
         color: colors.$blue-900;
     }
     &__tooltip-subtitle {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         font-size: 14px;
         line-height: 20px;
         letter-spacing: -2%;

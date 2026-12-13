@@ -20,7 +20,7 @@
 
 .abroadPaymentDetailsBlock {
     h2 {
-        font-family: fonts.$mulish-regular-font;
+        font-family: fonts.$font-primary;
         color: colors.$blue-900;
         font-weight: 700;
         font-size: 2rem;
@@ -39,14 +39,14 @@
             font-weight: 600;
             font-size: 1.5rem;
             color: colors.$blue-900;
-            font-family: fonts.$mulish-regular-font;
+            font-family: fonts.$font-primary;
             padding-bottom: 0.125rem;
             overflow-wrap: anywhere;
             word-break: normal;
         }
 
         .label {
-            font-family: fonts.$mulish-regular-font;
+            font-family: fonts.$font-primary;
             color: colors.$blue-900;
             font-size: 1.125rem;
             font-weight: 400;
@@ -58,7 +58,7 @@
         }
 
         .highlightedLabel {
-            font-family: fonts.$mulish-regular-font;
+            font-family: fonts.$font-primary;
             font-weight: 700;
             color: colors.$blue-900;
             font-size: 1.125rem;

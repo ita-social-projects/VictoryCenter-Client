@@ -1,4 +1,6 @@
-$font-family-base: 'Mulish Variable', sans-serif;
+@use './fonts';
+
+$font-family-base: fonts.$font-primary;
 
 // Font Weights
 $fw-light: 300;

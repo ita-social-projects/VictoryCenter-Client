@@ -19,7 +19,7 @@ const SWIPER_NAVIGATION_CONFIG = {
 };
 
 export const ReviewArticlesSection: React.FC<ReviewArticlesSectionProps> = ({ content }) => {
-    const isDesktop = useMediaQuery('(min-width: 1400px)');
+    const isDesktop = useMediaQuery('(min-width: 1025px)');
 
     if (!content || content.length === 0) return null;
 

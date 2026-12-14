@@ -1,7 +1,7 @@
 import { SCIENTIFIC_RESEARCH_TEXT, SCIENTIFIC_RESEARCH_VALIDATION } from '@/const/admin/scientific-research';
 import { normalizeExternalUrl, SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V } from './scientific-research-schema';
 
-const { INVALID_URL, TITLE_REQUIRED, DESCRIPTION_REQUIRED, URL_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
+const { INVALID_URL, TITLE_REQUIRED, DESCRIPTION_REQUIRED, RESOURCE_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
 
 describe('normalizeExternalUrl', () => {
     it.each([
@@ -43,8 +43,8 @@ describe.each([
 });
 
 describe('validateUrl', () => {
-    it.each(['', '   '])('is required (%j)', (value) => {
-        expect(V.validateUrl(value)).toBe(URL_REQUIRED);
+    it.each(['', '   '])('treats an empty value as valid (a pdf can be used instead): %j', (value) => {
+        expect(V.validateUrl(value)).toBeUndefined();
     });
 
     it.each(['https://example.com', 'http://example.com/path?x=1#hash', 'example.com'])('accepts %j', (value) => {
@@ -63,5 +63,15 @@ describe('validateUrl', () => {
         'https://exa mple.com',
     ])('rejects %j', (value) => {
         expect(V.validateUrl(value)).toBe(INVALID_URL);
+    });
+});
+
+describe('validateResource', () => {
+    it('is valid with a pdf and no url', () => expect(V.validateResource(true, '')).toBeUndefined());
+    it('is valid with a url and no pdf', () =>
+        expect(V.validateResource(false, 'https://example.com')).toBeUndefined());
+    it('is valid with both', () => expect(V.validateResource(true, 'https://example.com')).toBeUndefined());
+    it.each(['', '   '])('requires a pdf or a url when both are missing (%j)', (url) => {
+        expect(V.validateResource(false, url)).toBe(RESOURCE_REQUIRED);
     });
 });

@@ -128,56 +128,151 @@ describe('ScientificResearchForm', () => {
         expect(getDropzone()).toBeInTheDocument();
     });
 
+    describe('removing a pdf', () => {
+        const newPdf = () => new File(['x'], 'new.pdf', { type: 'application/pdf' });
+
+        it('removing a replacement file discards only the replacement and keeps the stored pdf', async () => {
+            renderForm({ initialData: { ...initialData, pdfFile: newPdf() } });
+            expect(screen.getByText(/new\.pdf/)).toBeInTheDocument();
+
+            fireEvent.click(getRemoveButton()!);
+
+            expect(screen.getByText(/paper\.pdf/)).toBeInTheDocument();
+            expect(getDropzone()).not.toBeInTheDocument();
+
+            await submit(VisibilityStatus.Draft);
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ pdfFile: null, removePdf: false }),
+                VisibilityStatus.Draft,
+            );
+        });
+
+        it('picking a file keeps an earlier removal of the stored pdf', async () => {
+            renderForm({ initialData });
+            fireEvent.click(getRemoveButton()!);
+            fireEvent.click(getDropzone()!);
+
+            await submit(VisibilityStatus.Draft);
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ pdfFile: expect.any(File), removePdf: true }),
+                VisibilityStatus.Draft,
+            );
+        });
+
+        it('removing a replacement never changes the removal flag of the stored pdf', async () => {
+            renderForm({ initialData });
+            fireEvent.click(getRemoveButton()!);
+            fireEvent.click(getDropzone()!);
+            fireEvent.click(getRemoveButton()!);
+
+            expect(getDropzone()).toBeInTheDocument();
+
+            await submit(VisibilityStatus.Draft);
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({ pdfFile: null, removePdf: true }),
+                VisibilityStatus.Draft,
+            );
+        });
+    });
+
     describe('validation', () => {
-        const fillRequired = () => {
+        const fillTitleAndDescription = () => {
             type(LABEL.TITLE, 'Some title');
             type(LABEL.DESCRIPTION, 'Some description');
-            type(LABEL.EXTERNAL_URL, 'https://example.com');
         };
+        const withoutUrl = { ...initialData, externalUrl: '' };
 
-        it.each([false, true])('is valid with title, description and url (publishing: %s)', (publishing) => {
+        it.each([false, true])('is valid with title, description and a url (publishing: %s)', (publishing) => {
             renderForm();
-            fillRequired();
+            fillTitleAndDescription();
+            type(LABEL.EXTERNAL_URL, 'https://example.com');
 
             expect(isValid(publishing)).toBe(true);
+        });
+
+        it('is valid with a stored pdf and no url', () => {
+            renderForm({ initialData: withoutUrl });
+
+            expect(isValid(false)).toBe(true);
+            expect(isValid(true)).toBe(true);
+        });
+
+        it('is valid with a picked pdf and no url', () => {
+            renderForm();
+            fillTitleAndDescription();
+            fireEvent.click(getDropzone()!);
+
+            expect(isValid(true)).toBe(true);
+        });
+
+        it('requires a pdf or a url', () => {
+            renderForm();
+            fillTitleAndDescription();
+
+            expect(isValid(false)).toBe(false);
+            expect(isValid(true)).toBe(false);
+        });
+
+        it('is not valid after the stored pdf is removed and there is no url', () => {
+            renderForm({ initialData: withoutUrl });
+            fireEvent.click(getRemoveButton()!);
+
+            expect(isValid(true)).toBe(false);
         });
 
         it.each([
             ['title', LABEL.TITLE],
             ['description', LABEL.DESCRIPTION],
-            ['url', LABEL.EXTERNAL_URL],
-        ])('requires the %s for drafts and for publishing alike', (_name, label) => {
-            renderForm();
-            fillRequired();
+        ])('requires the %s even when a pdf and a url are present', (_name, label) => {
+            renderForm({ initialData });
             type(label, '');
 
             expect(isValid(false)).toBe(false);
             expect(isValid(true)).toBe(false);
         });
 
-        it('does not require a pdf', () => {
-            renderForm();
-            fillRequired();
-
-            expect(getDropzone()).toBeInTheDocument();
-            expect(isValid(true)).toBe(true);
-        });
-
-        it('is not valid with a pdf but without a url', () => {
-            renderForm({ initialData: { ...initialData, externalUrl: '' } });
-
-            expect(isValid(true)).toBe(false);
-        });
-
         it.each([
             [LABEL.TITLE, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.TITLE_REQUIRED],
             [LABEL.DESCRIPTION, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.DESCRIPTION_REQUIRED],
-            [LABEL.EXTERNAL_URL, SCIENTIFIC_RESEARCH_TEXT.VALIDATION.URL_REQUIRED],
         ])('shows a required error on blur for an empty "%s"', (label, message) => {
             renderForm();
             blur(label);
 
             expect(screen.getByRole('alert')).toHaveTextContent(message);
+        });
+
+        describe('"pdf or url" error under the url field', () => {
+            it('is shown on url blur when there is neither a pdf nor a url', () => {
+                renderForm();
+                blur(LABEL.EXTERNAL_URL);
+
+                expect(screen.getByRole('alert')).toHaveTextContent(
+                    SCIENTIFIC_RESEARCH_TEXT.VALIDATION.RESOURCE_REQUIRED,
+                );
+            });
+
+            it('is not shown when a pdf is attached', () => {
+                renderForm({ initialData: withoutUrl });
+                blur(LABEL.EXTERNAL_URL);
+
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            });
+
+            it('disappears once a url is typed', () => {
+                renderForm();
+                blur(LABEL.EXTERNAL_URL);
+                type(LABEL.EXTERNAL_URL, 'https://example.com');
+
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            });
+
+            it('disappears once a pdf is picked', () => {
+                renderForm();
+                blur(LABEL.EXTERNAL_URL);
+                fireEvent.click(getDropzone()!);
+
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            });
         });
 
         it('shows an error on blur for an invalid url and blocks the form', () => {

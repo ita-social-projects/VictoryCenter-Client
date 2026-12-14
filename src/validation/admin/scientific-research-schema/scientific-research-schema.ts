@@ -5,7 +5,7 @@ const HTTP_URL = /^https?:\/\//i;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const OVER_LIMIT_ERROR = ' ';
 
-const { TITLE_REQUIRED, DESCRIPTION_REQUIRED, URL_REQUIRED, INVALID_URL } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
+const { TITLE_REQUIRED, DESCRIPTION_REQUIRED, INVALID_URL, RESOURCE_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;
 
 export const normalizeExternalUrl = (value: string): string => {
     const v = value.trim();
@@ -28,7 +28,9 @@ export const SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS = {
     ),
     validateUrl: (value: string): string | undefined => {
         const v = normalizeExternalUrl(value);
-        if (!v) return URL_REQUIRED;
+        if (!v) return undefined;
         return HTTP_URL.test(v) && isSafeLinkUrl(v) ? undefined : INVALID_URL;
     },
+    validateResource: (hasPdf: boolean, url: string): string | undefined =>
+        hasPdf || url.trim() ? undefined : RESOURCE_REQUIRED,
 };

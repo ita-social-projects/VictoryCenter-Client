@@ -6,8 +6,10 @@ import { InputWithCharacterLimitGroup } from '@/components/admin/input-groups/in
 import { TextAreaWithCharacterLimitGroup } from '@/components/admin/input-groups/text-area-with-character-limit-group/TextAreaWithCharacterLimitGroup';
 import { Button } from '@/components/admin/button/Button';
 import { SCIENTIFIC_RESEARCH_TEXT, SCIENTIFIC_RESEARCH_VALIDATION } from '@/const/admin/scientific-research';
-import { normalizeExternalUrl } from '@/validation/admin/scientific-research-schema/scientific-research-schema';
-import { SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V } from '@/validation/admin/scientific-research-schema/scientific-research-schema';
+import {
+    normalizeExternalUrl,
+    SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V,
+} from '@/validation/admin/scientific-research-schema/scientific-research-schema';
 import styles from './ScientificResearchForm.module.scss';
 import { PdfDropzone } from '@/pages/admin/reports/components/pdf-files-section/components/pdf-dropzone/PdfDropzone';
 
@@ -41,10 +43,13 @@ export interface ScientificResearchFormProps {
     onValidationChange?: (isValid: boolean) => void;
 }
 
+const hasPdf = (s: ScientificResearchFormValues) => !!s.pdfFile || (!!s.existingPdf && !s.removePdf);
+
 const validateForm = (s: ScientificResearchFormValues): ScientificResearchFormErrors => ({
     title: V.validateTitle(s.title),
     description: V.validateDescription(s.description),
     externalUrl: V.validateUrl(s.externalUrl),
+    resource: V.validateResource(hasPdf(s), s.externalUrl),
 });
 
 const formatSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -65,14 +70,17 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
 
         const handleFileSelect = useCallback(
             (file: File) => {
-                setFormState((prev) => ({ ...prev, pdfFile: file, removePdf: false }));
+                setFormState((prev) => ({ ...prev, pdfFile: file }));
                 setErrors((prev) => ({ ...prev, resource: undefined }));
             },
             [setFormState, setErrors],
         );
 
         const handleRemovePdf = useCallback(
-            () => setFormState((prev) => ({ ...prev, pdfFile: null, removePdf: !!prev.existingPdf })),
+            () =>
+                setFormState((prev) =>
+                    prev.pdfFile ? { ...prev, pdfFile: null } : { ...prev, removePdf: !!prev.existingPdf },
+                ),
             [setFormState],
         );
 
@@ -119,23 +127,30 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
 
                 <InputWithCharacterLimitGroup
                     label={SCIENTIFIC_RESEARCH_TEXT.FORM.LABEL.EXTERNAL_URL}
-                    isRequired
                     id="externalUrl"
                     name="externalUrl"
                     value={formState.externalUrl}
                     onChange={(e) => {
                         const value = e.target.value;
                         setFormState((p) => ({ ...p, externalUrl: value }));
-                        if (!V.validateUrl(value)) setErrors((p) => ({ ...p, externalUrl: undefined }));
+                        setErrors((p) => ({
+                            ...p,
+                            externalUrl: V.validateUrl(value) ? p.externalUrl : undefined,
+                            resource: value.trim() ? undefined : p.resource,
+                        }));
                     }}
                     onBlur={() => {
                         const normalized = normalizeExternalUrl(formState.externalUrl);
                         setFormState((p) => ({ ...p, externalUrl: normalized }));
-                        setErrors((p) => ({ ...p, externalUrl: V.validateUrl(normalized) }));
+                        setErrors((p) => ({
+                            ...p,
+                            externalUrl: V.validateUrl(normalized),
+                            resource: V.validateResource(hasPdf(formState), normalized),
+                        }));
                     }}
                     maxLength={SCIENTIFIC_RESEARCH_VALIDATION.externalUrl.max}
                     disabled={disabled}
-                    error={errors.externalUrl}
+                    error={errors.externalUrl ?? errors.resource}
                     showCounterBelow
                 />
 
@@ -155,8 +170,6 @@ export const ScientificResearchForm = forwardRef<ScientificResearchFormRef, Scie
                         <PdfDropzone onFileSelect={handleFileSelect} />
                     )}
                 </div>
-
-                {errors.resource && <p className="scientific-research-form-error">{errors.resource}</p>}
             </form>
         );
     },

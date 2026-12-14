@@ -125,6 +125,31 @@ describe('ProgramsSection', () => {
         expect(screen.getByText('Program B')).toBeInTheDocument();
     });
 
+    it('renders empty message when there are no programs', () => {
+        (useDataFetch as jest.Mock).mockReturnValue({
+            data: { ...mockPrograms, programsData: [] },
+            isLoading: false,
+            error: null,
+        });
+
+        render(<ProgramsSection />);
+
+        expect(screen.queryByTestId('program-card')).not.toBeInTheDocument();
+        expect(screen.getByText(programsPageUk['NO_PROGRAMS'])).toBeInTheDocument();
+    });
+
+    it('does not render empty message while loading or on error', () => {
+        (useDataFetch as jest.Mock).mockReturnValue({
+            data: { ...mockPrograms, programsData: [] },
+            isLoading: false,
+            error: programsPageUk['FAILED_TO_LOAD_THE_PROGRAMS'],
+        });
+
+        render(<ProgramsSection />);
+
+        expect(screen.queryByText(programsPageUk['NO_PROGRAMS'])).not.toBeInTheDocument();
+    });
+
     it('renders error message when fetch fails', async () => {
         (useDataFetch as jest.Mock).mockReturnValue({
             data: mockPrograms,

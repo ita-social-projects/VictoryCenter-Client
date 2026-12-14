@@ -28,7 +28,8 @@ import { mapHippotherapyProgramDtoToModel } from '@/utils/functions/mappers/admi
 import { LocalizationStatuses } from '@/components/admin/localization-statuses/LocalizationStatuses';
 
 const DEFAULT_LOAD_ITEMS_COUNT = 5;
-const LIST_ITEM_HEIGHT_IN_PIXELS = 120;
+const GRID_ROW_HEIGHT_IN_PIXELS = 240;
+const GRID_COLUMNS_COUNT = 2;
 
 interface ErrorState {
     message: string | null;
@@ -271,8 +272,8 @@ export const ProgramsPageContent = () => {
     // Resize handling
     const updatePageSize = () => {
         if (listContainerRef.current) {
-            const calculatedPageSize =
-                Math.floor(listContainerRef.current.clientHeight / LIST_ITEM_HEIGHT_IN_PIXELS) + 1;
+            const visibleRowsCount = Math.floor(listContainerRef.current.clientHeight / GRID_ROW_HEIGHT_IN_PIXELS) + 1;
+            const calculatedPageSize = visibleRowsCount * GRID_COLUMNS_COUNT;
             setPageSize(Math.max(calculatedPageSize, DEFAULT_LOAD_ITEMS_COUNT));
         }
     };
@@ -571,6 +572,7 @@ export const ProgramsPageContent = () => {
                     hasMore={isSearchResultView ? false : isHasMorePrograms}
                     isLoading={isProgramsLoading || isCategoriesLoading || isSearchProgramLoading}
                     emptyStateMessage={COMMON_TEXT_ADMIN.LIST.NOT_FOUND}
+                    listClassName="programs-page-grid"
                 />
             </div>
 

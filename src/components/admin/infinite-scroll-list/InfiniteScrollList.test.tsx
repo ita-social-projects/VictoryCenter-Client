@@ -65,6 +65,30 @@ describe('InfiniteScrollList', () => {
         expect(screen.getByTestId('item-3')).toBeInTheDocument();
     });
 
+    it('applies listClassName to the scroll container', () => {
+        renderComponent({ listClassName: 'custom-grid' });
+
+        expect(getScrollContainer()).toHaveClass('infinite-scroll-list', 'custom-grid');
+    });
+
+    it('renders only the base class when listClassName is not provided', () => {
+        renderComponent();
+
+        expect(getScrollContainer()).toHaveAttribute('class', 'infinite-scroll-list');
+    });
+
+    it('adds the empty modifier when there are no items and not loading', () => {
+        renderComponent({ items: [], isLoading: false });
+
+        expect(getScrollContainer()).toHaveClass('infinite-scroll-list--empty');
+    });
+
+    it('does not add the empty modifier while loading', () => {
+        renderComponent({ items: [], isLoading: true });
+
+        expect(getScrollContainer()).not.toHaveClass('infinite-scroll-list--empty');
+    });
+
     it('renders empty state when no items and not loading', () => {
         renderComponent({ items: [], isLoading: false });
 

@@ -146,8 +146,9 @@ jest.mock('@/components/admin/infinite-scroll-list/InfiniteScrollList', () => ({
         hasMore,
         onLoadMore,
         emptyStateMessage,
+        listClassName,
     }: InfiniteScrollListProps<HippotherapyProgram>) => (
-        <div data-testid="infinite-scroll-list">
+        <div data-testid="infinite-scroll-list" className={listClassName}>
             {isLoading && <div data-testid="loader">Loading</div>}
             {!isLoading && items.length === 0 && <div data-testid="empty">{emptyStateMessage}</div>}
             {items.map((item) => (
@@ -951,6 +952,33 @@ describe('ProgramsPageContent', () => {
         });
 
         await applyPublishedFilterAndExpectFetch();
+    });
+
+    it('renders programs in a grid list', async () => {
+        await renderAndWaitForPrograms();
+
+        expect(screen.getByTestId('infinite-scroll-list')).toHaveClass('programs-page-grid');
+    });
+
+    it('requests enough programs to fill two grid columns', async () => {
+        const clientHeightSpy = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(900);
+
+        try {
+            render(<ProgramsPageContent />);
+
+            await waitFor(() => {
+                expect(mockProgramsApi.fetchPrograms).toHaveBeenCalledWith(
+                    expect.any(Object),
+                    expect.any(Number),
+                    0,
+                    8,
+                    undefined,
+                    undefined,
+                );
+            });
+        } finally {
+            clientHeightSpy.mockRestore();
+        }
     });
 
     it('calls modal handlers for add, edit, and delete actions', async () => {

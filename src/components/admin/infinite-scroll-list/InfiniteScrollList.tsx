@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactComponent as ArrowUpIcon } from '@/assets/icons/arrow-up.svg';
 import { ReactComponent as NotFoundIcon } from '@/assets/icons/not-found.svg';
 import { InlineLoader } from '@/components/common/inline-loader/InlineLoader';
+import classNames from 'classnames';
 import './InfiniteScrollList.scss';
 
 const BOTTOM_REACH_THRESHOLD_IN_PIXELS = 5;
@@ -14,6 +15,7 @@ export interface InfiniteScrollListProps<T> {
     isLoading: boolean;
     emptyStateMessage: string;
     emptyStateAction?: React.ReactNode;
+    listClassName?: string;
 }
 
 export const InfiniteScrollList = <T,>({
@@ -24,6 +26,7 @@ export const InfiniteScrollList = <T,>({
     isLoading,
     emptyStateMessage,
     emptyStateAction,
+    listClassName,
 }: InfiniteScrollListProps<T>) => {
     const [isMoveToTopVisible, setIsMoveToTopVisible] = useState<boolean>(false);
     const listContainerRef = useRef<HTMLDivElement>(null);
@@ -86,7 +89,9 @@ export const InfiniteScrollList = <T,>({
                 ref={listContainerRef}
                 onScroll={handleOnScroll}
                 data-testid="infinite-scroll-list"
-                className="infinite-scroll-list"
+                className={classNames('infinite-scroll-list', listClassName, {
+                    'infinite-scroll-list--empty': items.length === 0 && !isLoading,
+                })}
             >
                 {content}
                 {isLoading && (

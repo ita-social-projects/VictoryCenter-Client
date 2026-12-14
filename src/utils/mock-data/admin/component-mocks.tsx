@@ -20,7 +20,7 @@ export const ButtonMock = ({ children, onClick, disabled, type = 'button' }: any
     </button>
 );
 
-const ModalBase = ({ isOpen, children }: any) => (isOpen ? <div role="dialog">{children}</div> : null);
+const ModalBase = ({ isOpen, children }: any) => (isOpen ? <dialog open>{children}</dialog> : null);
 export const ModalMock = Object.assign(ModalBase, {
     Title: ({ children }: any) => <h2>{children}</h2>,
     Content: ({ children }: any) => <div>{children}</div>,

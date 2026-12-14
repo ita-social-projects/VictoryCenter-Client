@@ -16,13 +16,13 @@ import { TranslateScientificPublicationModal } from './TranslateScientificPublic
 jest.mock('@/components/admin/localization-modal/LocalizationModal', () => ({
     LocalizationModal: ({ isOpen, title, onSave, isSubmitting, children }: any) =>
         isOpen ? (
-            <div role="dialog">
+            <dialog open>
                 <h2>{title}</h2>
                 {children}
                 <button onClick={onSave} disabled={isSubmitting}>
                     save
                 </button>
-            </div>
+            </dialog>
         ) : null,
 }));
 jest.mock('@/components/admin/translation-controls/TranslationControls', () => ({
@@ -143,6 +143,24 @@ describe('TranslateScientificPublicationModal', () => {
 
         expect(createMock).not.toHaveBeenCalled();
         expect(onTranslate).not.toHaveBeenCalled();
+    });
+
+    it('does not call the api while the description is empty', () => {
+        renderModal();
+        type(LABEL.TITLE, 'Title');
+        save();
+
+        expect(createMock).not.toHaveBeenCalled();
+        expect(onTranslate).not.toHaveBeenCalled();
+    });
+
+    it('shows the description error under the description field, not under the title', () => {
+        renderModal();
+        fireEvent.blur(screen.getByLabelText(LABEL.DESCRIPTION));
+
+        const message = SCIENTIFIC_RESEARCH_TEXT.VALIDATION.DESCRIPTION_REQUIRED;
+        expect(screen.getByLabelText(LABEL.DESCRIPTION).parentElement).toHaveTextContent(message);
+        expect(screen.getByLabelText(LABEL.TITLE).parentElement).not.toHaveTextContent(message);
     });
 
     it('shows an error and keeps the modal open when saving fails', async () => {

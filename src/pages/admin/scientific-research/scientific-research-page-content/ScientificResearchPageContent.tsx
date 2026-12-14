@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScientificPublication } from '@/types/admin/scientific-research';
-import { PaginationResult } from '@/types/admin/common';
+import { PaginationResult, VisibilityStatus } from '@/types/admin/common';
 import { PaginationRequestParams } from '@/hooks/admin/fetch/use-data-pagination-fetch/useDataPaginationFetch';
-import { VisibilityStatus } from '@/types/admin/common';
 import { InfiniteScrollList } from '@/components/admin/infinite-scroll-list/InfiniteScrollList';
 import { DraggableListItem } from '@/components/admin/draggable-list-item/DraggableListItem';
 import { AdminPanelToolbar } from '@/components/admin/admin-panel-toolbar/AdminPageToolbar';
@@ -76,20 +75,23 @@ export const ScientificResearchPageContent = () => {
     }, [publications, statusFilter, searchId]);
 
     const fetchSearchItems = useCallback(
-        async (term: string, params: PaginationRequestParams): Promise<PaginationResult<ScientificSearchItem>> => {
+        (term: string, params: PaginationRequestParams): Promise<PaginationResult<ScientificSearchItem>> => {
             const q = term.toLowerCase();
             const matches = publications
                 .filter((p) => p.title.toLowerCase().includes(q))
                 .map((p) => ({ id: p.id, title: p.title }));
             const offset = params.offset ?? 0;
-            return { items: matches.slice(offset, offset + (params.limit ?? 5)), totalItemsCount: matches.length };
+            return Promise.resolve({
+                items: matches.slice(offset, offset + (params.limit ?? 5)),
+                totalItemsCount: matches.length,
+            });
         },
         [publications],
     );
 
     const handleRetry = useCallback(() => {
         setErrorMessage(null);
-        refetch();
+        void refetch();
     }, [refetch]);
 
     const reload = useCallback(async () => {

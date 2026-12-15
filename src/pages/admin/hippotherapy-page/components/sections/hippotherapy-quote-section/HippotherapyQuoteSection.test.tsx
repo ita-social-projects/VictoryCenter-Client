@@ -58,6 +58,8 @@ describe('HippotherapyQuoteSection', () => {
         expect(screen.getByText(HIPPOTHERAPY_PAGE_TEXT.LABEL.ADDITIONAL_DESCRIPTION)).toBeInTheDocument();
         expect(screen.getByTestId(QUOTE_ID)).toHaveValue('Initial quote');
         expect(screen.getByTestId(AUTHOR_ID)).toHaveValue('Initial author');
+        expect(screen.getByTestId(QUOTE_ID)).toHaveAttribute('maxLength', '100');
+        expect(screen.getByTestId(AUTHOR_ID)).toHaveAttribute('maxLength', '50');
     });
 
     itHandlesImageField(renderComponent, defaultValue);

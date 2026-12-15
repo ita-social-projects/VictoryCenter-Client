@@ -4,7 +4,7 @@ COPY package*.json /app/
 RUN npm install
 RUN npm install --global serve
 COPY ./ ./
-ENV REACT_APP_BACKEND_URL="https://backend.victorycenter.online/api"
+ENV REACT_APP_BACKEND_URL="https://backend.victorycenter.top/api"
 ARG REACT_APP_CF_TURNSTILE_SITE_KEY
 ENV REACT_APP_CF_TURNSTILE_SITE_KEY=$REACT_APP_CF_TURNSTILE_SITE_KEY
 RUN test -n "$REACT_APP_CF_TURNSTILE_SITE_KEY" || { echo "Missing REACT_APP_CF_TURNSTILE_SITE_KEY"; exit 1; }
@@ -18,6 +18,6 @@ FROM nginxinc/nginx-unprivileged
 COPY --from=build /app/build /usr/share/nginx/html
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/conf.d
-ENV REACT_APP_BACKEND_URL="https://backend.victorycenter.online/api"
+ENV REACT_APP_BACKEND_URL="https://backend.victorycenter.top/api"
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

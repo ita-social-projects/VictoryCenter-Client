@@ -8,6 +8,10 @@ describe('normalizeExternalUrl', () => {
         ['example.com', 'https://example.com'],
         ['  example.com/path  ', 'https://example.com/path'],
         ['http://example.com', 'http://example.com'],
+        ['journal.example.org:8443/article', 'https://journal.example.org:8443/article'],
+        ['ftp://example.com', 'ftp://example.com'],
+        ['mailto:someone@example.com', 'mailto:someone@example.com'],
+        ['tel:+380501234567', 'tel:+380501234567'],
         ['https://example.com', 'https://example.com'],
         ['', ''],
         ['   ', ''],
@@ -47,13 +51,19 @@ describe('validateUrl', () => {
         expect(V.validateUrl(value)).toBeUndefined();
     });
 
-    it.each(['https://example.com', 'http://example.com/path?x=1#hash', 'example.com'])('accepts %j', (value) => {
+    it.each([
+        'https://example.com',
+        'http://example.com/path?x=1#hash',
+        'example.com',
+        'journal.example.org:8443/article',
+    ])('accepts %j', (value) => {
         expect(V.validateUrl(value)).toBeUndefined();
     });
 
     it.each([
         // eslint-disable-next-line no-script-url
         'javascript:alert(1)',
+        'data:text/html,hi',
         'mailto:someone@example.com',
         'tel:+380501234567',
         'ftp://example.com',

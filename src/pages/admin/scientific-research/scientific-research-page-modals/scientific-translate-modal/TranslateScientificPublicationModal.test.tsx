@@ -2,13 +2,11 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { SCIENTIFIC_RESEARCH_TEXT } from '@/const/admin/scientific-research';
-import { ScientificPublicationsApi } from '@/services/api/admin/scientific-research/scientific-research-api';
 import { ScientificPublicationLocalizationsApi } from '@/services/api/admin/scientific-research/scientific-research-localizations/scientific-research-localizations-api';
 import {
     createDeferred,
     createLocalization,
     createPublication,
-    createPublicationDto,
     EN_LANGUAGE,
 } from '@/utils/mock-data/admin/scientific-research';
 import { TranslateScientificPublicationModal } from './TranslateScientificPublicationModal';
@@ -39,9 +37,6 @@ jest.mock(
 );
 const mockClient = {};
 jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({ useAdminClient: () => mockClient }));
-jest.mock('@/services/api/admin/scientific-research/scientific-research-api', () => ({
-    ScientificPublicationsApi: { fetchById: jest.fn() },
-}));
 jest.mock(
     '@/services/api/admin/scientific-research/scientific-research-localizations/scientific-research-localizations-api',
     () => ({
@@ -57,31 +52,36 @@ describe('TranslateScientificPublicationModal', () => {
     const onTranslate = jest.fn();
     const createMock = ScientificPublicationLocalizationsApi.create as jest.Mock;
     const updateMock = ScientificPublicationLocalizationsApi.update as jest.Mock;
-    const fetchByIdMock = ScientificPublicationsApi.fetchById as jest.Mock;
 
     const withoutTranslation = createPublication({ id: 1 });
     const withTranslation = createPublication({ id: 1, localizations: [createLocalization()] });
 
+    const modal = (overrides: Partial<React.ComponentProps<typeof TranslateScientificPublicationModal>> = {}) => (
+        <TranslateScientificPublicationModal
+            isOpen
+            onClose={onClose}
+            publicationToTranslate={withoutTranslation}
+            onTranslate={onTranslate}
+            translatedLanguages={[EN_LANGUAGE]}
+            {...overrides}
+        />
+    );
     const renderModal = (publication: typeof withoutTranslation | null = withoutTranslation) =>
-        render(
-            <TranslateScientificPublicationModal
-                isOpen
-                onClose={onClose}
-                publicationToTranslate={publication}
-                onTranslate={onTranslate}
-                translatedLanguages={[EN_LANGUAGE]}
-            />,
-        );
+        render(modal({ publicationToTranslate: publication }));
 
     const type = (label: string, value: string) =>
         fireEvent.change(screen.getByLabelText(label), { target: { value } });
     const save = () => fireEvent.click(screen.getByText('save'));
+    const fillAndSave = () => {
+        type(LABEL.TITLE, 'Title');
+        type(LABEL.DESCRIPTION, 'Description');
+        save();
+    };
 
     beforeEach(() => {
         jest.clearAllMocks();
         createMock.mockResolvedValue(createLocalization());
         updateMock.mockResolvedValue(createLocalization());
-        fetchByIdMock.mockResolvedValue(createPublicationDto({ id: 1, title: 'Refreshed' }));
     });
 
     it('renders nothing without a publication', () => {
@@ -105,7 +105,7 @@ describe('TranslateScientificPublicationModal', () => {
         expect(screen.getByLabelText(LABEL.DESCRIPTION)).toHaveValue('English description');
     });
 
-    it('creates a new translation, refetches the publication and reports it', async () => {
+    it('creates a new translation and reports the publication without fetching it again', async () => {
         renderModal();
         type(LABEL.TITLE, '  New title  ');
         type(LABEL.DESCRIPTION, ' New description ');
@@ -119,8 +119,7 @@ describe('TranslateScientificPublicationModal', () => {
             description: 'New description',
         });
         expect(updateMock).not.toHaveBeenCalled();
-        expect(fetchByIdMock).toHaveBeenCalledWith(1, mockClient);
-        expect(onTranslate).toHaveBeenCalledWith(expect.objectContaining({ id: 1, title: 'Refreshed' }));
+        expect(onTranslate).toHaveBeenCalledWith(withoutTranslation);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
@@ -166,9 +165,7 @@ describe('TranslateScientificPublicationModal', () => {
     it('shows an error and keeps the modal open when saving fails', async () => {
         createMock.mockRejectedValue(new Error('boom'));
         renderModal();
-        type(LABEL.TITLE, 'Title');
-        type(LABEL.DESCRIPTION, 'Description');
-        save();
+        fillAndSave();
 
         expect(await screen.findByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_TRANSLATE)).toBeInTheDocument();
         expect(onTranslate).not.toHaveBeenCalled();
@@ -179,9 +176,7 @@ describe('TranslateScientificPublicationModal', () => {
         const deferred = createDeferred<ReturnType<typeof createLocalization>>();
         createMock.mockReturnValue(deferred.promise);
         renderModal();
-        type(LABEL.TITLE, 'Title');
-        type(LABEL.DESCRIPTION, 'Description');
-        save();
+        fillAndSave();
 
         await waitFor(() => expect(screen.getByText('save')).toBeDisabled());
         save();
@@ -189,5 +184,33 @@ describe('TranslateScientificPublicationModal', () => {
 
         deferred.resolve(createLocalization());
         await waitFor(() => expect(onTranslate).toHaveBeenCalledTimes(1));
+    });
+
+    describe('error state', () => {
+        const failSaving = async () => {
+            createMock.mockRejectedValue(new Error('boom'));
+            fillAndSave();
+            await screen.findByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_TRANSLATE);
+        };
+        const failMessage = () => screen.queryByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_TRANSLATE);
+
+        it('is cleared when the modal is closed and opened again', async () => {
+            const { rerender } = renderModal();
+            await failSaving();
+
+            rerender(modal({ isOpen: false }));
+            rerender(modal({ isOpen: true }));
+
+            expect(failMessage()).not.toBeInTheDocument();
+        });
+
+        it('is cleared when another publication is opened', async () => {
+            const { rerender } = renderModal();
+            await failSaving();
+
+            rerender(modal({ publicationToTranslate: createPublication({ id: 2 }) }));
+
+            expect(failMessage()).not.toBeInTheDocument();
+        });
     });
 });

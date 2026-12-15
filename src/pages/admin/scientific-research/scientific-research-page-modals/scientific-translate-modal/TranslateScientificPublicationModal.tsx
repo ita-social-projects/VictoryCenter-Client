@@ -12,8 +12,6 @@ import { SCIENTIFIC_RESEARCH_VALIDATION_FUNCTIONS as V } from '@/validation/admi
 import { LocalizationLanguage } from '@/types/common/language';
 import { VisibilityStatus } from '@/types/admin/common';
 import { ScientificPublication } from '@/types/admin/scientific-research';
-import { ScientificPublicationsApi } from '@/services/api/admin/scientific-research/scientific-research-api';
-import { mapScientificPublicationDtoToModel } from '@/utils/functions/mappers/admin/scientific-research/scientific-research-mappers';
 import { ScientificPublicationLocalizationsApi } from '@/services/api/admin/scientific-research/scientific-research-localizations/scientific-research-localizations-api';
 
 interface TranslateValues {
@@ -119,6 +117,10 @@ export const TranslateScientificPublicationModal = ({
         }
     }, [translatedLanguages, language]);
 
+    useEffect(() => {
+        setError(null);
+    }, [isOpen, publicationToTranslate, language?.id]);
+
     const existing = useMemo(
         () => publicationToTranslate?.localizations.find((l) => l.language?.id === language?.id) ?? null,
         [publicationToTranslate, language],
@@ -151,14 +153,15 @@ export const TranslateScientificPublicationModal = ({
                         ...payload,
                     });
                 }
-                const refreshed = await ScientificPublicationsApi.fetchById(publicationToTranslate.id, client);
-                onTranslate(mapScientificPublicationDtoToModel(refreshed));
-                onClose();
             } catch {
                 setError(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_TRANSLATE);
-            } finally {
                 setIsSubmitting(false);
+                return;
             }
+
+            setIsSubmitting(false);
+            onTranslate(publicationToTranslate);
+            onClose();
         },
         [client, publicationToTranslate, language, isEditMode, isSubmitting, onTranslate, onClose],
     );

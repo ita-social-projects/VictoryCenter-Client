@@ -122,12 +122,14 @@ describe('ScientificPublicationsApi', () => {
         const originalOpen = window.open;
         const originalCreate = URL.createObjectURL;
         const originalRevoke = URL.revokeObjectURL;
+        let pdfWindow: { location: { href: string }; close: jest.Mock; opener: unknown };
 
         beforeEach(() => {
             jest.useFakeTimers();
             URL.createObjectURL = jest.fn(() => 'blob:pdf');
             URL.revokeObjectURL = jest.fn();
-            window.open = jest.fn();
+            pdfWindow = { location: { href: '' }, close: jest.fn(), opener: {} };
+            window.open = jest.fn(() => pdfWindow) as unknown as typeof window.open;
             client.get.mockResolvedValue({ data: new Blob(['%PDF']) });
         });
 
@@ -138,21 +140,46 @@ describe('ScientificPublicationsApi', () => {
             URL.revokeObjectURL = originalRevoke;
         });
 
-        it('downloads the admin file as a blob, opens it and revokes the url later', async () => {
+        it('opens the window synchronously, before the download starts', () => {
+            client.get.mockReturnValue(new Promise(() => undefined));
+            void ScientificPublicationsApi.openPdfInNewTab(asClient(), 8);
+
+            expect(window.open).toHaveBeenCalledWith('', '_blank');
+            expect((window.open as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+                client.get.mock.invocationCallOrder[0],
+            );
+        });
+
+        it('detaches the opener of the new window', async () => {
+            await ScientificPublicationsApi.openPdfInNewTab(asClient(), 8);
+
+            expect(pdfWindow.opener).toBeNull();
+        });
+
+        it('downloads the admin file as a blob, navigates the window to it and revokes the url later', async () => {
             await ScientificPublicationsApi.openPdfInNewTab(asClient(), 8);
 
             expect(client.get).toHaveBeenCalledWith(`${BASE}/admin/8/file`, { responseType: 'blob' });
-            expect(window.open).toHaveBeenCalledWith('blob:pdf', '_blank', 'noopener');
+            expect(pdfWindow.location.href).toBe('blob:pdf');
             expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 
             jest.advanceTimersByTime(60_000);
             expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pdf');
         });
 
-        it('does not open a tab when the download fails', async () => {
+        it('closes the window and rethrows when the download fails', async () => {
             client.get.mockRejectedValue(new Error('404'));
+
             await expect(ScientificPublicationsApi.openPdfInNewTab(asClient(), 8)).rejects.toThrow('404');
-            expect(window.open).not.toHaveBeenCalled();
+            expect(pdfWindow.close).toHaveBeenCalledTimes(1);
+            expect(pdfWindow.location.href).toBe('');
+        });
+
+        it('throws without downloading when the browser blocks the new window', async () => {
+            window.open = jest.fn(() => null) as unknown as typeof window.open;
+
+            await expect(ScientificPublicationsApi.openPdfInNewTab(asClient(), 8)).rejects.toThrow();
+            expect(client.get).not.toHaveBeenCalled();
         });
     });
 });

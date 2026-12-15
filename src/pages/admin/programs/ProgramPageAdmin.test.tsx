@@ -27,6 +27,15 @@ describe('ProgramsPageAdmin', () => {
         expect(screen.getByText('Programs Content')).toBeInTheDocument();
     });
 
+    it('wraps the tabs and the content in one page container', () => {
+        const { container } = render(<ProgramsPageAdmin />);
+        const page = container.firstElementChild as HTMLElement;
+
+        expect(page).toHaveClass('page');
+        expect(page).toContainElement(getTab(programsTab.label));
+        expect(page).toContainElement(screen.getByTestId('programs-page-content'));
+    });
+
     it('renders the tabs with the programs tab selected by default', () => {
         render(<ProgramsPageAdmin />);
 

@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { SCIENTIFIC_RESEARCH_TEXT } from '@/const/admin/scientific-research';
 import { VisibilityStatus } from '@/types/admin/common';
 import { ToastType } from '@/types/admin/toast';
+import { TranslationStatusFilter } from '@/types/common/language';
 import { ScientificPublicationsApi } from '@/services/api/admin/scientific-research/scientific-research-api';
 import { createDeferred, createPublicationDto } from '@/utils/mock-data/admin/scientific-research';
 import { ScientificResearchPageContent } from './ScientificResearchPageContent';
@@ -16,17 +17,23 @@ jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({ useAdminClie
 jest.mock('@/contexts/admin/toast-context-provider/ToastContextProvider', () => ({
     useToast: () => ({ addToast: mockAddToast }),
 }));
-jest.mock('@/hooks/admin/use-localization-toolkit/useLocalizationToolkit', () => {
-    const toolkit = {
-        allLanguages: [],
-        translationLanguages: [],
-        selectedLanguage: { id: 1, code: 'uk', name: 'Ukrainian' },
-        onLanguageChange: jest.fn(),
-        translationStatusFilter: undefined,
-        onTranslationStatusFilterChange: jest.fn(),
-    };
-    return { useLocalizationToolkit: () => toolkit };
-});
+const mockUkLanguage = { id: 1, code: 'uk', name: 'Ukrainian' };
+const mockToolkit: any = {
+    allLanguages: [],
+    translationLanguages: [],
+    selectedLanguage: mockUkLanguage,
+    onLanguageChange: jest.fn(),
+    translationStatusFilter: undefined,
+    onTranslationStatusFilterChange: jest.fn(),
+    retryFetchLanguages: jest.fn(),
+};
+let mockSetErrorState: (message: string) => void;
+jest.mock('@/hooks/admin/use-localization-toolkit/useLocalizationToolkit', () => ({
+    useLocalizationToolkit: ({ setErrorState }: any) => {
+        mockSetErrorState = setErrorState;
+        return mockToolkit;
+    },
+}));
 jest.mock('@/services/api/admin/scientific-research/scientific-research-api', () => ({
     ScientificPublicationsApi: { fetchAll: jest.fn(), reorder: jest.fn(), openPdfInNewTab: jest.fn() },
 }));
@@ -113,6 +120,8 @@ describe('ScientificResearchPageContent', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockSearchResult = undefined;
+        mockToolkit.selectedLanguage = mockUkLanguage;
+        mockToolkit.translationStatusFilter = undefined;
         reorderMock.mockResolvedValue(undefined);
         openPdfMock.mockResolvedValue(undefined);
     });
@@ -192,6 +201,61 @@ describe('ScientificResearchPageContent', () => {
             click('select-suggestion');
 
             expect(screen.getByTestId('draggable-2')).toHaveAttribute('data-handle-hidden', 'false');
+        });
+    });
+
+    describe('drag handle', () => {
+        const getHandleFlags = () =>
+            screen.getAllByTestId(/^draggable-/).map((el) => el.getAttribute('data-handle-hidden'));
+
+        it('is visible on the full list', async () => {
+            await renderPage();
+
+            expect(getHandleFlags()).toEqual(['false', 'false', 'false']);
+        });
+
+        it.each([TranslationStatusFilter.Outdated, TranslationStatusFilter.Missing])(
+            'is hidden while the translation status filter is %s, because the fetched list is only a subset',
+            async (filter) => {
+                mockToolkit.translationStatusFilter = filter;
+                await renderPage();
+
+                expect(getHandleFlags()).toEqual(['true', 'true', 'true']);
+            },
+        );
+
+        it('stays visible when the translation status filter is "all"', async () => {
+            mockToolkit.translationStatusFilter = TranslationStatusFilter.All;
+            await renderPage();
+
+            expect(getHandleFlags()).toEqual(['false', 'false', 'false']);
+        });
+    });
+
+    describe('retry', () => {
+        const showError = () => act(() => mockSetErrorState('Languages failed'));
+
+        it('reloads the languages together with the publications when no language is available', async () => {
+            mockToolkit.selectedLanguage = null;
+            fetchAllMock.mockResolvedValue([alpha]);
+            render(<ScientificResearchPageContent />);
+            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(1));
+
+            showError();
+            click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+
+            expect(mockToolkit.retryFetchLanguages).toHaveBeenCalledTimes(1);
+            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
+        });
+
+        it('does not reload the languages when one is already selected', async () => {
+            await renderPage();
+
+            showError();
+            click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+
+            expect(mockToolkit.retryFetchLanguages).not.toHaveBeenCalled();
+            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
         });
     });
 

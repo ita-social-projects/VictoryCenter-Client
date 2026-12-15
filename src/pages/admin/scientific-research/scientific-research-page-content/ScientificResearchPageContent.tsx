@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScientificPublication } from '@/types/admin/scientific-research';
-import { PaginationResult, VisibilityStatus } from '@/types/admin/common';
+import { PaginationResult } from '@/types/admin/common';
 import { PaginationRequestParams } from '@/hooks/admin/fetch/use-data-pagination-fetch/useDataPaginationFetch';
+import { VisibilityStatus } from '@/types/admin/common';
 import { InfiniteScrollList } from '@/components/admin/infinite-scroll-list/InfiniteScrollList';
 import { DraggableListItem } from '@/components/admin/draggable-list-item/DraggableListItem';
 import { AdminPanelToolbar } from '@/components/admin/admin-panel-toolbar/AdminPageToolbar';
@@ -12,6 +13,7 @@ import { useDataFetch } from '@/hooks/common/use-data-fetch/useDataFetch';
 import { useLocalizationToolkit } from '@/hooks/admin/use-localization-toolkit/useLocalizationToolkit';
 import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
 import { ToastType } from '@/types/admin/toast';
+import { TranslationStatusFilter } from '@/types/common/language';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { SCIENTIFIC_RESEARCH_TEXT } from '@/const/admin/scientific-research';
 import { ScientificPublicationsApi } from '@/services/api/admin/scientific-research/scientific-research-api';
@@ -21,7 +23,7 @@ import {
 } from '@/utils/functions/mappers/admin/scientific-research/scientific-research-mappers';
 import { ScientificResearchListItem } from '../scientific-research-list-item/ScientificResearchListItem';
 import { ScientificResearchPageModals } from '../scientific-research-page-modals/ScientificResearchPageModals';
-import '@/pages/admin/programs/components/programs-page-content/ProgramsPageContent.scss';
+import '../../programs/programs-page-content/ProgramsPageContent.scss';
 
 interface ScientificSearchItem {
     id: number;
@@ -45,6 +47,7 @@ export const ScientificResearchPageContent = () => {
         onLanguageChange,
         translationStatusFilter,
         onTranslationStatusFilterChange,
+        retryFetchLanguages,
     } = useLocalizationToolkit({ setErrorState });
 
     const fetchPublications = useCallback(async (): Promise<ScientificPublication[]> => {
@@ -91,8 +94,15 @@ export const ScientificResearchPageContent = () => {
 
     const handleRetry = useCallback(() => {
         setErrorMessage(null);
+        if (!selectedLanguage) void retryFetchLanguages();
         void refetch();
-    }, [refetch]);
+    }, [selectedLanguage, retryFetchLanguages, refetch]);
+
+    const isTranslationFilterActive =
+        translationStatusFilter !== undefined &&
+        translationStatusFilter !== null &&
+        translationStatusFilter !== TranslationStatusFilter.All;
+    const isFilteredView = statusFilter !== undefined || isTranslationFilterActive;
 
     const reload = useCallback(async () => {
         try {
@@ -179,7 +189,7 @@ export const ScientificResearchPageContent = () => {
                     entities={publications}
                     idSelector={(p) => p.id}
                     onEntitiesReordered={handleReordered}
-                    hideDragHandle={statusFilter !== undefined}
+                    hideDragHandle={isFilteredView}
                 />
             );
         },
@@ -188,7 +198,7 @@ export const ScientificResearchPageContent = () => {
             translationLanguages,
             openModalActions,
             handleViewPdf,
-            statusFilter,
+            isFilteredView,
             publications,
             handleReordered,
         ],

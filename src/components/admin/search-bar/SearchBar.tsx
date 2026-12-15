@@ -73,6 +73,7 @@ export const SearchBar = <T,>({
 
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const suggestionsListRef = useRef<HTMLUListElement>(null);
+    const isItemSelectedRef = useRef(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const suggestionRefs = useRef<Map<string | number, React.RefObject<SearchItemWrapperRef | null>>>(new Map());
 
@@ -124,6 +125,7 @@ export const SearchBar = <T,>({
             hideTooltip();
             setDropdownVisible(false);
             setActiveIndex(-1);
+            isItemSelectedRef.current = true;
         },
         [getSearchItemLabel, onSearchItemSelect, hideTooltip],
     );
@@ -142,12 +144,13 @@ export const SearchBar = <T,>({
         hideTooltip();
         onQueryChange('');
         onClear?.();
+        isItemSelectedRef.current = false;
         setTimeout(() => inputRef.current?.focus(), 0);
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'Enter' && searchQuery.trim() === '') {
-            onClear?.();
+        if (event.key === 'Enter' && searchQuery.trim() === '' && isItemSelectedRef.current) {
+            handleClear();
             return;
         }
 

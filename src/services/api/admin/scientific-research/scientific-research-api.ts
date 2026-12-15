@@ -69,9 +69,18 @@ export const ScientificPublicationsApi = {
     },
 
     openPdfInNewTab: async (client: AxiosInstance, id: number): Promise<void> => {
-        const response = await client.get<Blob>(`${BASE}/admin/${id}/file`, { responseType: 'blob' });
-        const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-        window.open(url, '_blank', 'noopener');
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        const pdfWindow = window.open('', '_blank');
+        if (!pdfWindow) throw new Error('The browser blocked the new window');
+        pdfWindow.opener = null;
+
+        try {
+            const response = await client.get<Blob>(`${BASE}/admin/${id}/file`, { responseType: 'blob' });
+            const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+            pdfWindow.location.href = url;
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        } catch (error) {
+            pdfWindow.close();
+            throw error;
+        }
     },
 };

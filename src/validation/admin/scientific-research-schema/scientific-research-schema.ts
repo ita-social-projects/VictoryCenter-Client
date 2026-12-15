@@ -2,7 +2,7 @@ import { SCIENTIFIC_RESEARCH_TEXT, SCIENTIFIC_RESEARCH_VALIDATION } from '@/cons
 import { isSafeLinkUrl } from '@/utils/functions/link-url/link-url';
 
 const HTTP_URL = /^https?:\/\//i;
-const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const HAS_SCHEME = /^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|tel:)/i;
 const OVER_LIMIT_ERROR = ' ';
 
 const { TITLE_REQUIRED, DESCRIPTION_REQUIRED, INVALID_URL, RESOURCE_REQUIRED } = SCIENTIFIC_RESEARCH_TEXT.VALIDATION;

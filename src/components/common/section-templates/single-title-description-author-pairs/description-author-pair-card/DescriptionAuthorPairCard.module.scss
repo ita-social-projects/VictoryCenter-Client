@@ -6,7 +6,7 @@ $field-width: 366px;
 .card {
     width: var(--pair-card-width, 432px);
     min-height: var(--pair-card-height, 259px);
-    background-color: c.$light-blue-50;
+    background-color: var(--section-template-card-bg, #{c.$light-blue-50});
     border-radius: var(--card-radius, 20px);
     box-sizing: border-box;
     padding: var(--card-padding, 32px);

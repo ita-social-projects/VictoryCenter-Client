@@ -177,12 +177,11 @@
 }
 
 .blue {
-    @include utils.blue-bg-text;
+    @include utils.accent-bg-text;
     display: block;
     width: 100%;
     position: relative;
     box-sizing: border-box;
-    background-color: c.$light-blue-200;
     padding: 25px;
 
     &::before {
@@ -196,7 +195,7 @@
         bottom: 0;
         left: 100%;
         width: 100vw;
-        background-color: c.$light-blue-200;
+        background-color: c.$public-brand-accent;
     }
 }
 

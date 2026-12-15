@@ -53,8 +53,9 @@
             .white-button {
                 border-radius: 24px;
                 padding: 6px 14px;
-                border: 1px solid colors.$blue-100;
+                border: 1px solid colors.$public-brand-accent;
                 background: none;
+                color: colors.$blue-900;
                 font-size: 14px;
                 line-height: 24px;
                 letter-spacing: -0.32px;
@@ -68,21 +69,21 @@
                 }
 
                 &:hover {
-                    background: colors.$blue-50;
+                    background: colors.$public-brand-accent-30;
                     transition: 0.3s ease;
                 }
             }
 
             .black-button {
-                background: colors.$blue-900;
+                background: colors.$public-brand-accent;
                 padding: 6px 14px;
                 border-radius: 24px;
-                border: 1px solid colors.$blue-900;
+                border: 1px solid colors.$public-brand-accent;
+                color: colors.$public-brand-dark;
                 font-size: 14px;
                 line-height: 24px;
                 letter-spacing: -0.32px;
                 vertical-align: middle;
-                color: colors.$grey-50;
                 cursor: pointer;
 
                 @media (min-width: 768px) {

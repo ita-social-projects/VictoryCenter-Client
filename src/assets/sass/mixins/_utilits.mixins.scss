@@ -16,7 +16,7 @@
     }
 }
 
-@mixin link-base($color, $hoverColor, $activeColor) {
+@mixin link-base($color: colors.$blue-900, $hoverColor: colors.$grey-900, $activeColor: colors.$grey-800) {
     color: $color;
     text-decoration: none;
     pointer-events: auto;
@@ -76,11 +76,11 @@ $line-height-1440: 116px;
     font-weight: t.$fw-bold;
 }
 
-@mixin yellow-bg-text {
-    background: colors.$yellow-400;
+@mixin accent-bg-text {
+    background: colors.$public-brand-accent;
 
     &:before {
-        background: colors.$yellow-400;
+        background: colors.$public-brand-accent;
         content: '';
         width: 100vw;
         height: t.$h3-height;
@@ -101,12 +101,13 @@ $line-height-1440: 116px;
     }
 }
 
-@mixin blue-bg-text {
-    background: colors.$light-blue-200;
+@mixin secondary-bg-text {
+    background: colors.$public-brand-secondary;
+    color: colors.$public-page-background;
     z-index: 1;
 
     &:before {
-        background: colors.$light-blue-200;
+        background: colors.$public-brand-secondary;
         content: '';
         width: 100vw;
         height: t.$h3-height;
@@ -148,12 +149,13 @@ $line-height-1440: 116px;
 @mixin white-button {
     @include tagged-button;
 
-    border: 1px solid colors.$blue-100;
+    border: 1px solid colors.$public-brand-accent;
     background: none;
+    color: colors.$blue-900;
     transition: 0.3s ease;
 
     &:hover {
-        background: colors.$blue-50;
+        background: colors.$public-brand-accent-30;
         transition: 0.3s ease;
     }
 }
@@ -161,7 +163,7 @@ $line-height-1440: 116px;
 @mixin black-button {
     @include tagged-button;
 
-    background: colors.$blue-900;
-    border: 1px solid colors.$blue-900;
-    color: colors.$grey-50;
+    background: colors.$public-brand-accent;
+    border: 1px solid colors.$public-brand-accent;
+    color: colors.$public-brand-dark;
 }

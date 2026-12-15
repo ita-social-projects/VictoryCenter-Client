@@ -54,7 +54,7 @@
 }
 
 .switch input:checked + .slider {
-    background-color: colors.$light-blue-500;
+    background-color: colors.$public-brand-secondary-50;
 }
 
 .switch input:checked + .slider::before {

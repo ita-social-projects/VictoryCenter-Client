@@ -62,7 +62,7 @@
     }
 
     span:nth-child(1) {
-        background: c.$yellow-300;
+        background: c.$public-brand-accent;
         padding: 0 25px;
 
         &::before {
@@ -72,12 +72,12 @@
             right: 100%;
             width: 100vw;
             height: 100%;
-            background: c.$yellow-300;
+            background: c.$public-brand-accent;
             z-index: z-index.public(about-us-page-main-value-background);
         }
 
         @media (min-width: 1440px) {
-            background: c.$yellow-300;
+            background: c.$public-brand-accent;
             padding: 0 8px;
 
             &::after {
@@ -87,7 +87,7 @@
                 left: 100%;
                 width: 100vw;
                 height: 100%;
-                background: c.$yellow-300;
+                background: c.$public-brand-accent;
                 z-index: z-index.public(about-us-page-main-value-background);
             }
 
@@ -98,7 +98,8 @@
     }
 
     span:nth-child(2) {
-        background: c.$light-blue-200;
+        background: c.$public-brand-secondary;
+        color: c.$public-page-background;
         padding: 0 25px;
         display: inline-block;
 
@@ -109,12 +110,12 @@
             left: 100%;
             width: 100vw;
             height: 100%;
-            background: c.$light-blue-200;
+            background: c.$public-brand-secondary;
             z-index: z-index.public(about-us-page-main-value-background);
         }
 
         @media (min-width: 1440px) {
-            background: c.$light-blue-200;
+            background: c.$public-brand-secondary;
             padding: 0 8px;
             display: inline-block;
 
@@ -129,7 +130,7 @@
                 right: 100%;
                 width: 100vw;
                 height: 100%;
-                background: c.$light-blue-200;
+                background: c.$public-brand-secondary;
                 z-index: z-index.public(about-us-page-main-value-background);
             }
         }
@@ -171,7 +172,7 @@
 }
 
 .summary-line {
-    border-top: 2px solid c.$main-value-summary-text;
+    border-top: 2px solid c.$public-brand-secondary;
 }
 
 .summary-text {

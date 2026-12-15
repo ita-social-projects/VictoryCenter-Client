@@ -13,7 +13,7 @@ $desc-input-height: 115px;
 .container {
     @extend %section-container;
     width: 100%;
-    background-color: c.$white;
+    background-color: var(--section-template-bg, #{c.$white});
 }
 
 .template {

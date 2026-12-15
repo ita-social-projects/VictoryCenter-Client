@@ -81,7 +81,7 @@
     box-sizing: border-box;
     justify-content: flex-start;
     gap: 32px;
-    background: c.$light-blue-50;
+    background: var(--section-template-card-bg, #{c.$light-blue-50});
     border-radius: 16px;
     padding: 16px;
     min-height: 200px;

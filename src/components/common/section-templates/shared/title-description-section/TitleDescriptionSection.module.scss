@@ -9,7 +9,7 @@
     align-items: flex-start;
     flex-direction: row;
     gap: 16px;
-    background-color: c.$white;
+    background-color: var(--section-template-bg, #{c.$white});
 
     .title-section {
         flex: 0 0 50%;

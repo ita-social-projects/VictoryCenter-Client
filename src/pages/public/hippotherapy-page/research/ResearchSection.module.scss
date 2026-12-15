@@ -3,7 +3,7 @@
 
 .root {
     margin: 96px 16px 120px;
-    border-top: 2px solid c.$light-blue-100;
+    border-top: 2px solid c.$public-brand-secondary-50;
     display: grid;
     grid-template-columns: 1fr;
 
@@ -55,7 +55,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border-bottom: 2px solid c.$light-blue-100;
+    border-bottom: 2px solid c.$public-brand-secondary-50;
 }
 
 a.research {

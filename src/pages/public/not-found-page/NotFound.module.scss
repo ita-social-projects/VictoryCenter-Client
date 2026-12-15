@@ -1,23 +1,26 @@
+@use '@/assets/sass/variables/colors' as c;
+
 .root {
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
     gap: 111px;
-    margin: 200px 0 93px;
+    padding: 200px 0 93px;
+    background-color: c.$white;
 
     @media (min-width: 560px) {
         gap: 112px;
-        margin: 177px 0 155px;
+        padding: 177px 0 155px;
     }
 
     @media (min-width: 768px) {
         gap: 160px;
-        margin: 220px 0 244px;
+        padding: 220px 0 244px;
     }
 
     @media (min-width: 1440px) {
         gap: 161px;
-        margin: 148px 0 72px;
+        padding: 148px 0 72px;
     }
 }

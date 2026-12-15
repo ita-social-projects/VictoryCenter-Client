@@ -46,11 +46,11 @@ section {
 }
 
 .yellow {
-    @include utils.yellow-bg-text;
+    @include utils.accent-bg-text;
 }
 
 .blue {
-    @include utils.blue-bg-text;
+    @include utils.secondary-bg-text;
 }
 
 .break-text {

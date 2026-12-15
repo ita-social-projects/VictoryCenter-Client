@@ -1,8 +1,10 @@
+@use '@/assets/sass/variables/colors' as c;
+
 .container {
     display: flex;
     width: auto;
     margin: 0;
-    background-color: #fff;
+    background-color: var(--section-template-bg, #{c.$white});
     box-sizing: border-box;
     overflow: hidden;
     align-items: flex-start;

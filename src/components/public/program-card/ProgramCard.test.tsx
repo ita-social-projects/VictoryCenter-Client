@@ -21,9 +21,15 @@ jest.mock('@/const/public/routes', () => ({
     },
 }));
 
+const mockUseLocale = jest.fn(() => ({ currentLanguage: 'uk' }));
+jest.mock('@/hooks/common/use-locale/useLocale', () => ({
+    useLocale: () => mockUseLocale(),
+}));
+
 describe('ProgramCard', () => {
     beforeEach(() => {
         mockNavigate.mockClear();
+        mockUseLocale.mockReturnValue({ currentLanguage: 'uk' });
     });
     const program: PublishedProgramDto = {
         id: 1,
@@ -53,6 +59,27 @@ describe('ProgramCard', () => {
         render(<ProgramCard program={program} variant={'whoWeAre'} />);
         const img = screen.getByAltText('Program A') as HTMLImageElement;
         expect(img).toHaveAttribute('src', 'mocked-image');
+    });
+
+    it('uses the localized program name as image alt text', () => {
+        mockUseLocale.mockReturnValue({ currentLanguage: 'en' });
+        const localizedProgram = {
+            ...program,
+            localizations: [
+                {
+                    entityId: 1,
+                    localizationInfoDto: { id: 2, code: 'en' },
+                    translationStatus: 1,
+                    name: 'Program A EN',
+                    description: 'Description A EN',
+                },
+            ],
+        } as unknown as PublishedProgramDto;
+
+        render(<ProgramCard program={localizedProgram} variant={'program'} />);
+
+        expect(screen.getByAltText('Program A EN')).toBeInTheDocument();
+        expect(screen.getByText('Description A EN')).toBeInTheDocument();
     });
 
     it('renders arrow icons', () => {

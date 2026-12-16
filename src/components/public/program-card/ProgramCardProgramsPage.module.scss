@@ -6,7 +6,8 @@
     overflow: hidden;
     background-color: c.$grey-50;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
         .icon {
             height: 32px;
             width: 32px;

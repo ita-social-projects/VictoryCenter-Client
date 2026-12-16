@@ -64,7 +64,7 @@ export const ProgramCard = ({ program, variant }: ProgramCardProps) => {
             style={{ cursor: program.slug ? 'pointer' : 'default' }}
         >
             <div className={styles['image-wrapper']}>
-                <img src={getImageSrc(program.previewImage)} alt={program.name} className={styles.image} />
+                <img src={getImageSrc(program.previewImage)} alt={name} className={styles.image} />
             </div>
             <div className={styles.content}>
                 <div className={styles[`subtitle-content`]}>

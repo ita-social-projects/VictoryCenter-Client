@@ -23,7 +23,7 @@ import {
 } from '@/utils/functions/mappers/admin/scientific-research/scientific-research-mappers';
 import { ScientificResearchListItem } from '../scientific-research-list-item/ScientificResearchListItem';
 import { ScientificResearchPageModals } from '../scientific-research-page-modals/ScientificResearchPageModals';
-import '../../programs/programs-page-content/ProgramsPageContent.scss';
+import '@/pages/admin/programs/components/programs-page-content/ProgramsPageContent.scss';
 
 interface ScientificSearchItem {
     id: number;

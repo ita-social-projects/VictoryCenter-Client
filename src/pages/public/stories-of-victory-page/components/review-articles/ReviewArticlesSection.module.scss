@@ -1,18 +1,13 @@
 @use '@/assets/sass/variables/z-index';
+@use '@/assets/sass/mixins/utilits.mixins';
 
 $story-image-height: 373px;
 
 .container {
     overflow: visible;
     padding-bottom: 64px;
-    margin-right: 16px;
-    margin-left: 16px;
     box-sizing: border-box;
-
-    @media (min-width: 768px) {
-        margin-right: 56px;
-        margin-left: 56px;
-    }
+    @include utilits.page-side-margins;
 }
 
 .articles {
@@ -48,7 +43,7 @@ $story-image-height: 373px;
     @media (min-width: 768px) {
         left: -24px;
     }
-    
+
     @media (min-width: 1024px) {
         .articleCard:nth-child(n + 2) {
             display: block;

@@ -4,6 +4,7 @@ import { EventsNews } from '@/types/public/events-news';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { DEFAULT_LOCALE, LOCALES } from '@/const/common/locales';
 import { localizePath } from '@/utils/functions/localize-path/localize-path';
+import { LINK_REL, LINK_TARGET } from '@/utils/functions/link-url/link-url';
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -188,7 +189,7 @@ describe('SingleEventNews', () => {
             clickLinkButton();
 
             expect(openSpy).toHaveBeenCalledTimes(1);
-            expect(openSpy).toHaveBeenCalledWith(localizePath(detailPath, language), '_blank', 'noopener,noreferrer');
+            expect(openSpy).toHaveBeenCalledWith(localizePath(detailPath, language), LINK_TARGET, LINK_REL);
         });
 
         it('should not add a locale prefix for the default locale', () => {
@@ -196,7 +197,7 @@ describe('SingleEventNews', () => {
 
             clickLinkButton();
 
-            expect(openSpy).toHaveBeenCalledWith(detailPath, '_blank', 'noopener,noreferrer');
+            expect(openSpy).toHaveBeenCalledWith(detailPath, LINK_TARGET, LINK_REL);
         });
 
         it('should prefix the path with /en for English', () => {
@@ -205,7 +206,7 @@ describe('SingleEventNews', () => {
 
             clickLinkButton();
 
-            expect(openSpy).toHaveBeenCalledWith(`/en${detailPath}`, '_blank', 'noopener,noreferrer');
+            expect(openSpy).toHaveBeenCalledWith(`/en${detailPath}`, LINK_TARGET, LINK_REL);
         });
 
         it('should not open a new tab when slug is not provided', () => {

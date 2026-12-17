@@ -6,6 +6,9 @@ import styles from './SingleEventNews.module.scss';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { Button } from '@/components/public/ui/button/Button';
 import { useGetLocalization } from '@/hooks/common/use-get-localization/useGetLocalization';
+import { LINK_REL, LINK_TARGET } from '@/utils/functions/link-url/link-url';
+import { useLocale } from '@/hooks/common/use-locale/useLocale';
+import { localizePath } from '@/utils/functions/localize-path/localize-path';
 
 export const SingleEventNews = memo(
     ({
@@ -19,6 +22,7 @@ export const SingleEventNews = memo(
         localizations = [],
     }: EventsNews) => {
         const { t } = useTranslation('eventsNewsPage');
+        const { currentLanguage } = useLocale();
 
         const localized = useGetLocalization(localizations, {
             title: name,
@@ -32,9 +36,9 @@ export const SingleEventNews = memo(
         const finalName = localized.title;
 
         const handleClick = () => {
-            if (slug) {
-                window.open(PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.getPath(slug), '_blank', 'noopener,noreferrer');
-            }
+            if (!slug) return;
+            const path = localizePath(PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.getPath(slug), currentLanguage);
+            window.open(path, LINK_TARGET, LINK_REL);
         };
 
         return (

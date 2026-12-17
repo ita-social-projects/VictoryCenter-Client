@@ -243,9 +243,13 @@ export const EventsPageAdmin = () => {
     );
 
     const handleEventSearchClear = useCallback(() => {
+        if (!selectedSearchItem) {
+            return;
+        }
+
         setSelectedSearchItem(null);
         resetEventItemsState();
-    }, [resetEventItemsState]);
+    }, [selectedSearchItem, resetEventItemsState]);
 
     // Category handlers
     const { categoryContextMenuOptions, onContextMenuOptionSelected } = useCategoryContextMenu(openModalActions);

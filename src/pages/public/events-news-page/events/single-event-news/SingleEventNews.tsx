@@ -1,6 +1,5 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { ReactComponent as SquareArrowIcon } from '@/assets/icons/square-arrow-out-up-right.svg';
 import { EventsNews } from '@/types/public/events-news';
 import styles from './SingleEventNews.module.scss';
@@ -20,7 +19,6 @@ export const SingleEventNews = memo(
         localizations = [],
     }: EventsNews) => {
         const { t } = useTranslation('eventsNewsPage');
-        const navigate = useNavigate();
 
         const localized = useGetLocalization(localizations, {
             title: name,
@@ -35,7 +33,7 @@ export const SingleEventNews = memo(
 
         const handleClick = () => {
             if (slug) {
-                navigate(PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.getPath(slug));
+                window.open(PUBLIC_ROUTES.EVENTS_NEWS_DETAIL.getPath(slug), '_blank', 'noopener,noreferrer');
             }
         };
 

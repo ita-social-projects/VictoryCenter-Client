@@ -23,7 +23,7 @@ describe('LegacyStoriesRedirect', () => {
         ['/stories', '/publications'],
         ['/en/stories?source=legacy#articles', '/en/publications?source=legacy#articles'],
     ])('redirects %s to %s', (legacyPath, expectedPath) => {
-        const { pathname, search, hash } = new URL(legacyPath, 'https://victorycenter.online');
+        const { pathname, search, hash } = new URL(legacyPath, 'https://victorycenter.top');
         mockLocation = { pathname, search, hash };
 
         render(<LegacyStoriesRedirect />);

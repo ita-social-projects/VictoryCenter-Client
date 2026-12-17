@@ -121,7 +121,7 @@ When this skill is invoked:
 ### Base Configuration
 - **Base URL**: `REACT_APP_BACKEND_URL` from .env
 - **Development**: `/api` (proxied to backend)
-- **Production**: `https://backend.victorycenter.online/api`
+- **Production**: `https://backend.victorycenter.top/api`
 
 ### Authentication Flow
 1. User logs in via `/auth/login`

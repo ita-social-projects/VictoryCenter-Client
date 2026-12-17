@@ -163,7 +163,7 @@ describe('FeedbackComponent', () => {
 
     it('uses single-line truncation for long video titles and links and preserves full values in attributes', () => {
         const title = 'QA3455 long video title '.repeat(9).slice(0, 200);
-        const link = `https://victorycenter.online/?qa3455=${'a'.repeat(350)}`;
+        const link = `https://victorycenter.top/?qa3455=${'a'.repeat(350)}`;
 
         renderComponent({ item: { ...mockVideoItem, title, link } });
 

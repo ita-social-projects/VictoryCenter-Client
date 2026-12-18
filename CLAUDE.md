@@ -10,7 +10,7 @@ This is the **frontend-only** SPA for Victory Center - a dual-purpose applicatio
 - **Public Site**: Browse programs, team, donation info (multilingual: Ukrainian/English)
 - **Admin Panel**: JWT-authenticated CMS for content management
 
-**Live Backend**: https://backend.victorycenter.online/api
+**Live Backend**: https://backend.victorycenter.top/api
 
 ---
 
@@ -268,12 +268,12 @@ HTTPS=true
 SSL_KEY_FILE=certs/localhost-key.pem
 SSL_CRT_FILE=certs/localhost-cert.pem
 REACT_APP_BACKEND_URL=/api                              # Proxied to backend
-REACT_APP_PROXY_TARGET=https://backend.victorycenter.online/api
+REACT_APP_PROXY_TARGET=https://backend.victorycenter.top/api
 ```
 
 **Production**:
 ```
-REACT_APP_BACKEND_URL=https://backend.victorycenter.online/api
+REACT_APP_BACKEND_URL=https://backend.victorycenter.top/api
 ```
 
 ---

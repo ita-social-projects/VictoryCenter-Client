@@ -61,7 +61,7 @@ When this skill is invoked:
 This is the Victory Center project:
 - React 19 + TypeScript SPA
 - Public website + Admin CMS
-- Backend API: https://backend.victorycenter.online/api
+- Backend API: https://backend.victorycenter.top/api
 - Multilingual (Ukrainian/English)
 - JWT authentication for admin
 

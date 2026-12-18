@@ -9,7 +9,7 @@ This file provides context and instructions for AI coding agents (GitHub Copilot
 **Victory Center** is a React 19 + TypeScript SPA for a hippotherapy/rehabilitation center with:
 - **Public website** (multilingual: Ukrainian/English)
 - **Admin CMS panel** (JWT-authenticated content management)
-- **Backend API**: https://backend.victorycenter.online/api
+- **Backend API**: https://backend.victorycenter.top/api
 
 ---
 

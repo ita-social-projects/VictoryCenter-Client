@@ -25,7 +25,7 @@ const TOP_LEVEL_DOMAIN = new RegExp('^(?:\\p{L}{2,}|xn--[a-z\\d-]+)$', 'iu');
 // One label of a domain: letters, digits and inner hyphens ("exa_mple", "exa!mple", zero-width characters fail).
 const HOST_LABEL = new RegExp('^[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?$', 'u');
 const TEL_NUMBER = /^\+?\d{5,15}$/;
-const MAX_URL_LENGTH = 8192;
+export const MAX_URL_LENGTH = 8192;
 
 /** An explicit dotted-quad IPv4 address, or a domain whose labels are valid and whose top-level domain is letters. */
 const isValidHostname = (host: string): boolean => {

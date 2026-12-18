@@ -1,9 +1,14 @@
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SearchBar, SearchBarProps } from './SearchBar';
 import { SearchItemWrapperProps } from './search-item-wrapper/SearchItemWrapper';
 import { TooltipProps } from '@/components/admin/tooltip/Tooltip';
-import { UseDebouncedValueCallbackProps } from '@/hooks/common/use-debounced-value-callback/useDebouncedValueCallback';
+import { useScrollHandler } from '@/hooks/common/use-scroll-handler/useScrollHandler';
+import { useObserveElementSize } from '@/hooks/common/use-observe-element-size/useObserveElementSize';
+import { useContainerSizeFromChildren } from '@/hooks/common/use-container-size-from-children/useContainerSizeFromChildren';
+import {
+    useDebouncedValueCallback,
+    UseDebouncedValueCallbackProps,
+} from '@/hooks/common/use-debounced-value-callback/useDebouncedValueCallback';
 
 interface TestItem {
     id: number;
@@ -65,31 +70,27 @@ describe('SearchBar', () => {
         hasMore: true,
     };
 
-    beforeAll(() => {
-        Element.prototype.scrollIntoView = jest.fn();
-    });
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-
-        require('@/hooks/common/use-scroll-handler/useScrollHandler').useScrollHandler.mockReturnValue({
-            handleScroll: jest.fn(),
-        });
-        require('@/hooks/common/use-observe-element-size/useObserveElementSize').useObserveElementSize.mockReturnValue({
-            width: 300,
-        });
-        require('@/hooks/common/use-container-size-from-children/useContainerSizeFromChildren').useContainerSizeFromChildren.mockReturnValue(
-            {
-                calculatedSize: 200,
-            },
-        );
-        require('@/hooks/common/use-debounced-value-callback/useDebouncedValueCallback').useDebouncedValueCallback.mockImplementation(
+    // Hook mocks
+    const setupHookMocks = () => {
+        (useScrollHandler as jest.Mock).mockReturnValue({ handleScroll: jest.fn() });
+        (useObserveElementSize as jest.Mock).mockReturnValue({ width: 300 });
+        (useContainerSizeFromChildren as jest.Mock).mockReturnValue({ calculatedSize: 200 });
+        (useDebouncedValueCallback as jest.Mock).mockImplementation(
             ({ value, callback, isDisabled }: UseDebouncedValueCallbackProps<string>) => {
                 if (!isDisabled) {
                     callback(value);
                 }
             },
         );
+    };
+
+    beforeAll(() => {
+        Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        setupHookMocks();
     });
 
     // Render helpers
@@ -117,6 +118,10 @@ describe('SearchBar', () => {
         const suggestion = getSuggestionItem(name);
         if (suggestion) fireEvent.click(suggestion);
     };
+    const searchAndSelect = (name = 'Apple') => {
+        typeInInput(name.charAt(0).toLowerCase());
+        clickSuggestion(name);
+    };
 
     // Assertion helpers
     const expectDropdownToBeVisible = () => expect(getSuggestionsList()).toBeInTheDocument();
@@ -125,15 +130,13 @@ describe('SearchBar', () => {
     const expectSuggestionToBeActive = (name: string) => expect(getSuggestionItem(name)).toHaveClass('active');
 
     describe('Basic rendering', () => {
-        it('renders search input with default placeholder', () => {
-            renderSearchBar();
+        it.each([
+            ['default', undefined, 'Search...'],
+            ['custom', 'Search items...', 'Search items...'],
+        ])('renders search input with %s placeholder', (_label, placeholder, expected) => {
+            renderSearchBar({ placeholder });
             expect(getInput()).toBeInTheDocument();
-            expect(getInput()).toHaveAttribute('placeholder', 'Search...');
-        });
-
-        it('renders search input with custom placeholder', () => {
-            renderSearchBar({ placeholder: 'Search items...' });
-            expect(getInput()).toHaveAttribute('placeholder', 'Search items...');
+            expect(getInput()).toHaveAttribute('placeholder', expected);
         });
 
         it('renders search icon', () => {
@@ -154,70 +157,46 @@ describe('SearchBar', () => {
             expect(getClearIcon()).toBeInTheDocument();
         });
 
-        it('sets maxLength on input when maxCharactersToSearch is provided', () => {
-            renderSearchBar({ maxCharactersToSearch: 5 });
+        describe('maxCharactersToSearch', () => {
+            it('sets maxLength on input when provided', () => {
+                renderSearchBar({ maxCharactersToSearch: 5 });
+                expect(getInput()).toHaveAttribute('maxLength', '5');
+            });
 
-            const input = getInput();
-            expect(input).toHaveAttribute('maxLength', '5');
-        });
+            it('does not set maxLength on input when not provided', () => {
+                renderSearchBar();
+                expect(getInput()).not.toHaveAttribute('maxLength');
+            });
 
-        it('does not set maxLength on input when maxCharactersToSearch is not provided', () => {
-            renderSearchBar();
+            it.each([
+                [5, '123456789', '12345'],
+                [3, 'abcdef', 'abc'],
+                [10, 'abcdefghijk', 'abcdefghij'],
+                [1, 'abc', 'a'],
+            ])('limits the value to %i characters: %j -> %j', (max, typed, expected) => {
+                const onQueryChange = jest.fn();
+                renderSearchBar({ maxCharactersToSearch: max, onQueryChange });
 
-            const input = getInput();
-            expect(input).not.toHaveAttribute('maxLength');
-        });
+                typeInInput(typed);
 
-        it('limits input value length according to maxCharactersToSearch', () => {
-            renderSearchBar({ maxCharactersToSearch: 5 });
-
-            typeInInput('123456789');
-
-            expect(getInput()).toHaveValue('12345');
-        });
-
-        it('does not pass value longer than maxCharactersToSearch to onQueryChange', () => {
-            const onQueryChange = jest.fn();
-            renderSearchBar({ maxCharactersToSearch: 5, onQueryChange });
-
-            typeInInput('123456789');
-
-            expect(onQueryChange).toHaveBeenCalledWith('12345');
-        });
-
-        it('supports different maxCharactersToSearch values', () => {
-            const { rerender } = renderSearchBar({ maxCharactersToSearch: 3 });
-
-            typeInInput('abcdef');
-            expect(getInput()).toHaveValue('abc');
-
-            rerender(<SearchBar {...defaultProps} maxCharactersToSearch={10} />);
-
-            typeInInput('abcdefghijk');
-            expect(getInput()).toHaveValue('abcdefghij');
-        });
-
-        it('allows only one character when maxCharactersToSearch is 1', () => {
-            renderSearchBar({ maxCharactersToSearch: 1 });
-
-            typeInInput('abc');
-
-            expect(getInput()).toHaveValue('a');
+                expectInputValue(expected);
+                expect(onQueryChange).toHaveBeenCalledWith(expected);
+            });
         });
     });
 
     describe('Dropdown behavior', () => {
-        it('shows dropdown when typing meets minimum characters', () => {
-            renderSearchBar({ minCharactersToSearch: 2 });
-            typeInInput('ap');
-            expectDropdownToBeVisible();
-        });
-
-        it('hides dropdown when input is below minimum characters', () => {
-            renderSearchBar({ minCharactersToSearch: 2 });
-            typeInInput('a');
-            expectDropdownToBeHidden();
-        });
+        it.each([
+            ['shows', 'ap', expectDropdownToBeVisible],
+            ['hides', 'a', expectDropdownToBeHidden],
+        ])(
+            '%s dropdown when the input length is compared with minCharactersToSearch=2 (%j)',
+            (_label, typed, expectation) => {
+                renderSearchBar({ minCharactersToSearch: 2 });
+                typeInInput(typed);
+                expectation();
+            },
+        );
 
         it('shows dropdown on focus when input meets requirements', () => {
             renderSearchBar();
@@ -228,9 +207,7 @@ describe('SearchBar', () => {
         it('renders suggestions in dropdown', () => {
             renderSearchBar();
             typeInInput('a');
-            expect(getSuggestionItem('Apple')).toBeInTheDocument();
-            expect(getSuggestionItem('Banana')).toBeInTheDocument();
-            expect(getSuggestionItem('Cherry')).toBeInTheDocument();
+            mockSuggestions.forEach(({ name }) => expect(getSuggestionItem(name)).toBeInTheDocument());
         });
 
         it('shows not found message when no suggestions and not loading', () => {
@@ -288,18 +265,17 @@ describe('SearchBar', () => {
             expect(getSuggestionItem('Apple')).not.toHaveClass('active');
         });
     });
+
     describe('User interactions', () => {
         it('calls onSuggestionSelect when suggestion is clicked', () => {
             renderSearchBar();
-            typeInInput('a');
-            clickSuggestion('Apple');
+            searchAndSelect();
             expect(defaultProps.onSearchItemSelect).toHaveBeenCalledWith(mockSuggestions[0]);
         });
 
         it('updates input value when suggestion is selected', () => {
             renderSearchBar();
-            typeInInput('a');
-            clickSuggestion('Apple');
+            searchAndSelect();
             expectInputValue('Apple');
         });
 
@@ -350,6 +326,125 @@ describe('SearchBar', () => {
             typeInInput('a');
             pressKey('Escape');
             expectDropdownToBeHidden();
+        });
+    });
+
+    describe('Enter with an empty query', () => {
+        const emptyQueries = ['', '   '];
+        const onClear = jest.fn();
+        const onQueryChange = jest.fn();
+
+        const renderWithCallbacks = (overrideProps: Partial<SearchBarProps<TestItem>> = {}) =>
+            renderSearchBar({ onClear, onQueryChange, ...overrideProps });
+
+        const renderWithSelectedItem = (overrideProps: Partial<SearchBarProps<TestItem>> = {}) => {
+            const utils = renderWithCallbacks(overrideProps);
+            searchAndSelect();
+            onClear.mockClear();
+            onQueryChange.mockClear();
+            return utils;
+        };
+
+        const expectSearchNotCleared = () => {
+            expect(onClear).not.toHaveBeenCalled();
+            expect(onQueryChange).not.toHaveBeenCalled();
+        };
+
+        describe('when no search item was selected', () => {
+            it.each(emptyQueries)('does nothing when the field contains %j', (query) => {
+                renderWithCallbacks();
+                typeInInput(query);
+                onQueryChange.mockClear();
+
+                pressKey('Enter');
+
+                expectSearchNotCleared();
+            });
+
+            it('does nothing after the text was typed and erased by hand', () => {
+                renderWithCallbacks();
+                typeInInput('abc');
+                onQueryChange.mockClear();
+                typeInInput('');
+
+                pressKey('Enter');
+
+                expectSearchNotCleared();
+            });
+        });
+
+        describe('after a search item was selected', () => {
+            it.each(emptyQueries)('clears the search when the field contains %j', (query) => {
+                renderWithSelectedItem();
+                typeInInput(query);
+
+                pressKey('Enter');
+
+                expect(onClear).toHaveBeenCalledTimes(1);
+                expect(onQueryChange).toHaveBeenCalledWith('');
+                expectInputValue('');
+            });
+
+            it('resets the dropdown and the active suggestion, not only the parent', () => {
+                renderWithSelectedItem();
+                typeInInput('   ');
+                pressKey('ArrowDown');
+                expectDropdownToBeVisible();
+                expectSuggestionToBeActive('Apple');
+
+                pressKey('Enter');
+
+                expectDropdownToBeHidden();
+                expectInputValue('');
+            });
+
+            it('still clears when text was typed after the selection and then erased', () => {
+                renderWithSelectedItem();
+                typeInInput('x');
+                typeInInput('');
+
+                pressKey('Enter');
+
+                expect(onClear).toHaveBeenCalledTimes(1);
+            });
+
+            it('clears only once: the next Enter does nothing', () => {
+                renderWithSelectedItem();
+                typeInInput('');
+
+                pressKey('Enter');
+                onClear.mockClear();
+                onQueryChange.mockClear();
+                pressKey('Enter');
+
+                expectSearchNotCleared();
+            });
+
+            it('does nothing after the search was cleared with the clear button', () => {
+                renderWithSelectedItem();
+                clickClearButton();
+                onClear.mockClear();
+                onQueryChange.mockClear();
+
+                pressKey('Enter');
+
+                expectSearchNotCleared();
+            });
+
+            it('does not clear while the field still has text', () => {
+                renderWithSelectedItem();
+
+                pressKey('Enter');
+
+                expectSearchNotCleared();
+            });
+
+            it('does not fail when onClear is not provided', () => {
+                renderWithSelectedItem({ onClear: undefined });
+                typeInInput('');
+
+                expect(() => pressKey('Enter')).not.toThrow();
+            });
         });
     });
 });

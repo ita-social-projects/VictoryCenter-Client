@@ -11,4 +11,16 @@ describe('getHippotherapyTranslationConfig', () => {
             { name: 'description', isRequired: false, maxLength: 300 },
         ]);
     });
+
+    it.each([HippotherapyPageLocalizationBlock.Quote, HippotherapyPageLocalizationBlock.AnotherQuote])(
+        'limits quoteText to 100 characters and authorName to 50 characters for %s',
+        (block) => {
+            const config = getHippotherapyTranslationConfig(block);
+
+            expect(config?.fields.map(({ name, isRequired, maxLength }) => ({ name, isRequired, maxLength }))).toEqual([
+                { name: 'quoteText', isRequired: true, maxLength: 100 },
+                { name: 'authorName', isRequired: false, maxLength: 50 },
+            ]);
+        },
+    );
 });

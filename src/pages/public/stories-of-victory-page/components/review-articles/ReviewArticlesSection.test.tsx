@@ -67,12 +67,17 @@ describe('ReviewArticlesSection', () => {
         expect(articles).toHaveLength(2);
     });
 
+    it('should switch to the grid above 1024px', () => {
+        render(<ReviewArticlesSection content={[article1]} />);
+        expect(useMediaQuery).toHaveBeenCalledWith('(min-width: 1025px)');
+    });
+
     it('should not render the carousel on desktop', () => {
         render(<ReviewArticlesSection content={[article1, article2]} />);
         expect(Swiper).not.toHaveBeenCalled();
     });
 
-    describe('below 1400px', () => {
+    describe('at 1024px and below', () => {
         beforeEach(() => {
             (useMediaQuery as jest.Mock).mockReturnValue(false);
             (Swiper as jest.Mock).mockImplementation(SwiperMock);

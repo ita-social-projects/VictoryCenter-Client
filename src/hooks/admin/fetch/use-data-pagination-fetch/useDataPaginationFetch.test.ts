@@ -218,6 +218,55 @@ describe('useDataPaginationFetch', () => {
         });
     });
 
+    it('uses loadMoreLimit for fetchMore after the first page', async () => {
+        const mockFetchHandler = jest.fn((params: PaginationRequestParams) =>
+            Promise.resolve({
+                items: createTestItems(params.offset! + 1, params.offset === 0 ? 8 : 12),
+                totalItemsCount: 20,
+            }),
+        );
+        const { result } = renderPaginationHook({ fetchHandler: mockFetchHandler, pageSize: 8, loadMoreLimit: 100 });
+
+        await waitFor(() => {
+            expect(result.current.data).toHaveLength(8);
+        });
+        expect(mockFetchHandler).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0, limit: 8 }));
+        expect(result.current.hasMore).toBe(true);
+
+        await act(async () => {
+            result.current.fetchMore();
+        });
+
+        expect(mockFetchHandler).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 8, limit: 100 }));
+        expect(result.current.data).toHaveLength(20);
+        expect(result.current.hasMore).toBe(false);
+    });
+
+    it('keeps hasMore when more items remain after a loadMoreLimit fetch', async () => {
+        const mockFetchHandler = jest.fn((params: PaginationRequestParams) =>
+            Promise.resolve({
+                items: createTestItems(params.offset! + 1, params.limit!),
+                totalItemsCount: 150,
+            }),
+        );
+        const { result } = renderPaginationHook({ fetchHandler: mockFetchHandler, pageSize: 8, loadMoreLimit: 100 });
+
+        await waitFor(() => {
+            expect(result.current.data).toHaveLength(8);
+        });
+
+        await act(async () => {
+            result.current.fetchMore();
+        });
+        expect(result.current.hasMore).toBe(true);
+
+        await act(async () => {
+            result.current.fetchMore();
+        });
+        expect(mockFetchHandler).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 108, limit: 100 }));
+        expect(result.current.hasMore).toBe(false);
+    });
+
     it('filters duplicate items when getUniqueId is provided', async () => {
         const mockData = [
             [

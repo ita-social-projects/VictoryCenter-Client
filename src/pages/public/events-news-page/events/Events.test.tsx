@@ -219,11 +219,11 @@ describe('Events component', () => {
     });
 
     describe('Pagination hook configuration', () => {
-        it('should configure the hook with the page size and empty initial data', () => {
+        it('should configure the hook with the page size, load more limit and empty initial data', () => {
             render(<Events {...mockData} />);
 
             expect(getLatestHookOptions()).toEqual(
-                expect.objectContaining({ initialData: [], pageSize: eventsPerPage }),
+                expect.objectContaining({ initialData: [], pageSize: eventsPerPage, loadMoreLimit: 100 }),
             );
         });
 

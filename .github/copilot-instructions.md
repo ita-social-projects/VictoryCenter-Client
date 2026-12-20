@@ -7,7 +7,7 @@ This file provides always-on guidance for GitHub Copilot when working on the Vic
 Victory Center is a **React 19 + TypeScript SPA** for a hippotherapy/rehabilitation center with:
 - **Public site**: Multilingual website (Ukrainian/English)
 - **Admin CMS**: JWT-authenticated content management
-- **Backend API**: https://backend.victorycenter.online/api
+- **Backend API**: https://backend.victorycenter.top/api
 
 ## Tech Stack
 

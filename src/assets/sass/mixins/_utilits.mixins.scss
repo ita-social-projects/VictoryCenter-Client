@@ -4,24 +4,12 @@
 @use './typography.mixins' as type;
 @use '../variables/z-index';
 
-@mixin font-face($font-family, $file-name, $font-weight: normal, $font-style: normal) {
-    @font-face {
-        font-family: #{$font-family};
-        src:
-            url('../../fonts/#{$file-name}.woff2') format('woff2'),
-            url('../../fonts/#{$file-name}.woff') format('woff');
-        font-weight: $font-weight;
-        font-style: $font-style;
-        font-display: swap;
-    }
-}
-
 @mixin link-base($color: colors.$blue-900, $hoverColor: colors.$grey-900, $activeColor: colors.$grey-800) {
     color: $color;
     text-decoration: none;
     pointer-events: auto;
     opacity: 1;
-    font-family: fonts.$mulish-regular-font;
+    font-family: fonts.$font-primary;
 
     &:hover {
         color: $hoverColor;

@@ -1,7 +1,7 @@
 const customJestConfig = require('./jest.config.js');
 const path = require('path');
 
-const DEFAULT_DEV_PROXY_TARGET = 'https://backend.victorycenter.online';
+const DEFAULT_DEV_PROXY_TARGET = 'https://backend.victorycenter.top';
 
 module.exports = {
     webpack: {

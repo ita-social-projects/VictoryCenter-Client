@@ -51,7 +51,7 @@ export const Header = () => {
                         <nav>
                             <DropdownMenu mainText={t('ABOUT_US')} links={aboutUsLinks} />
 
-                            <DropdownMenu mainText={t('HIPPOTHERAPY')} links={programsLinks} />
+                            <DropdownMenu mainText={t('PROGRAMMES')} links={programsLinks} />
 
                             <Link to={PUBLIC_ROUTES.REPORTS.FULL}>{t('REPORTING')}</Link>
 
@@ -98,7 +98,7 @@ export const Header = () => {
                         />
 
                         <DropdownMenu
-                            mainText={t('HIPPOTHERAPY')}
+                            mainText={t('PROGRAMMES')}
                             links={programsLinks}
                             trigger="click"
                             className="mobile-menu-dropdown"

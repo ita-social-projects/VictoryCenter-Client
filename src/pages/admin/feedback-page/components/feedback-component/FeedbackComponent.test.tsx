@@ -6,7 +6,8 @@ import {
 } from '@/pages/admin/feedback-page/components/feedback-component/FeedbackComponent';
 import { FEEDBACK_REVIEW_VALIDATION, FEEDBACK_TEXT } from '@/const/admin/feedback';
 import { VisibilityStatus } from '@/types/admin/common';
-import { FeedbackHistoryDto, FeedbackReviewDto, FeedbackVideoDto } from '@/types/admin/feedback';
+import { FeedbackHistoryDto, FeedbackReviewDto, FeedbackVideoDto, MediaCoverageItemDto } from '@/types/admin/feedback';
+import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { TranslationStatus } from '@/types/common/language';
 import badgeStyles from '@/components/admin/localization-statuses/LocalizationStatuses.module.scss';
 
@@ -43,6 +44,22 @@ const mockVideoItem: FeedbackVideoDto = {
     status: VisibilityStatus.Published,
     priority: 2,
     localizations: [],
+};
+
+const mockMediaCoverageItem: MediaCoverageItemDto = {
+    id: 4,
+    image: { id: 11, url: 'https://example.com/logo.png', mimeType: 'image/png' },
+    externalUrl: 'https://news.example.com/article',
+    altText: 'Логотип видання',
+    status: VisibilityStatus.Draft,
+    priority: 3,
+    localizations: [
+        {
+            altText: 'Outlet logo',
+            language: { id: 2, code: 'en' },
+            translationStatus: TranslationStatus.Relevant,
+        },
+    ],
 };
 
 describe('FeedbackComponent', () => {
@@ -94,6 +111,45 @@ describe('FeedbackComponent', () => {
         expect(screen.getByTitle(text).parentElement).not.toHaveClass('feedback-truncate');
     });
 
+    it('renders a media coverage item with its image, alt text, external link and status', () => {
+        renderComponent({ item: mockMediaCoverageItem, showPhoto: true });
+
+        expect(screen.getByText('Логотип видання')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Логотип видання' })).toHaveAttribute(
+            'src',
+            'https://example.com/logo.png',
+        );
+
+        const link = screen.getByRole('link', { name: mockMediaCoverageItem.externalUrl });
+        expect(link).toHaveAttribute('href', mockMediaCoverageItem.externalUrl);
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noreferrer');
+        expect(screen.getByText(COMMON_TEXT_ADMIN.STATUS.DRAFT)).toBeInTheDocument();
+    });
+
+    // eslint-disable-next-line no-script-url -- verifies script URLs are not rendered as links
+    it.each(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://user:pass@news.example.com'])(
+        'shows an unsafe media coverage URL as plain text instead of a link: %s',
+        (externalUrl) => {
+            renderComponent({ item: { ...mockMediaCoverageItem, externalUrl } });
+
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+            expect(screen.getByText(externalUrl)).toBeInTheDocument();
+        },
+    );
+
+    it('shows the translated alt text for a media coverage item when English is selected', () => {
+        renderComponent({ item: mockMediaCoverageItem, language: english });
+
+        expect(screen.getByText('Outlet logo')).toBeInTheDocument();
+    });
+
+    it('does not show a publication status for non media coverage items', () => {
+        renderComponent({ item: mockVideoItem });
+
+        expect(screen.queryByText(COMMON_TEXT_ADMIN.STATUS.PUBLISHED)).not.toBeInTheDocument();
+    });
+
     it('renders video item title and a clickable link that opens in a new tab', () => {
         renderComponent({ item: mockVideoItem });
 
@@ -107,7 +163,7 @@ describe('FeedbackComponent', () => {
 
     it('uses single-line truncation for long video titles and links and preserves full values in attributes', () => {
         const title = 'QA3455 long video title '.repeat(9).slice(0, 200);
-        const link = `https://victorycenter.online/?qa3455=${'a'.repeat(350)}`;
+        const link = `https://victorycenter.top/?qa3455=${'a'.repeat(350)}`;
 
         renderComponent({ item: { ...mockVideoItem, title, link } });
 

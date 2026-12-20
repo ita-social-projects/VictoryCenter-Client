@@ -5,10 +5,13 @@ import {
     FEEDBACK_REVIEW_TRANSLATION_BLUR_VALIDATION_FUNCTIONS,
     FEEDBACK_VIDEO_TRANSLATION_VALIDATION_FUNCTIONS,
     FEEDBACK_VIDEO_TRANSLATION_BLUR_VALIDATION_FUNCTIONS,
+    MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS,
+    MEDIA_COVERAGE_TRANSLATION_BLUR_VALIDATION_FUNCTIONS,
 } from './feedback-translation-schema';
 import {
     FEEDBACK_HISTORY_VALIDATION,
     FEEDBACK_REVIEW_VALIDATION,
+    MEDIA_COVERAGE_VALIDATION,
     VIDEO_REVIEW_VALIDATION,
 } from '@/const/admin/feedback';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
@@ -154,5 +157,31 @@ describe('FEEDBACK_VIDEO_TRANSLATION_BLUR_VALIDATION_FUNCTIONS (on blur)', () =>
         expect(FEEDBACK_VIDEO_TRANSLATION_BLUR_VALIDATION_FUNCTIONS.validateTitle(longTitle)).toBe(
             COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMaxError(VIDEO_REVIEW_VALIDATION.title.max),
         );
+    });
+});
+
+describe('MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS (real-time)', () => {
+    it('returns undefined for valid or empty alt text', () => {
+        expect(MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS.validateAltText('Outlet logo')).toBeUndefined();
+        expect(MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS.validateAltText('')).toBeUndefined();
+    });
+
+    it('returns max-length error when alt text exceeds max', () => {
+        const longAltText = 'a'.repeat(MEDIA_COVERAGE_VALIDATION.altText.max + 1);
+        expect(MEDIA_COVERAGE_TRANSLATION_VALIDATION_FUNCTIONS.validateAltText(longAltText)).toBe(
+            MEDIA_COVERAGE_VALIDATION.altText.getMaxError(),
+        );
+    });
+});
+
+describe('MEDIA_COVERAGE_TRANSLATION_BLUR_VALIDATION_FUNCTIONS (on blur)', () => {
+    it('returns required error for empty alt text', () => {
+        expect(MEDIA_COVERAGE_TRANSLATION_BLUR_VALIDATION_FUNCTIONS.validateAltText('   ')).toBe(
+            MEDIA_COVERAGE_VALIDATION.altText.getRequiredError(),
+        );
+    });
+
+    it('returns undefined for valid alt text', () => {
+        expect(MEDIA_COVERAGE_TRANSLATION_BLUR_VALIDATION_FUNCTIONS.validateAltText('Outlet logo')).toBeUndefined();
     });
 });

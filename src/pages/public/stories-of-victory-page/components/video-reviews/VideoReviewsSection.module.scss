@@ -1,17 +1,12 @@
 @use '@/assets/sass/mixins/typography.mixins' as type;
 @use '@/assets/sass/variables/colors' as colors;
+@use '@/assets/sass/mixins/utilits.mixins';
 
 $card-gap: 16px;
 
 .container {
-    margin-right: 16px;
-    margin-left: 16px;
     padding-bottom: 64px;
-
-    @media (min-width: 768px) {
-        margin-right: 56px;
-        margin-left: 56px;
-    }
+    @include utilits.page-side-margins;
 }
 
 .title {

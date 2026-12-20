@@ -25,6 +25,34 @@
     pointer-events: none;
 }
 
+// Page side margins
+$page-side-margin-mobile: 16px;
+$page-side-margin-560: 64px;
+$page-side-margin-768: 56px;
+
+// A factor of -1 lets an element bleed into the page margin.
+@mixin page-side-margin($properties, $factor: 1) {
+    @each $property in $properties {
+        #{$property}: $factor * $page-side-margin-mobile;
+    }
+
+    @media (min-width: 560px) {
+        @each $property in $properties {
+            #{$property}: $factor * $page-side-margin-560;
+        }
+    }
+
+    @media (min-width: 768px) {
+        @each $property in $properties {
+            #{$property}: $factor * $page-side-margin-768;
+        }
+    }
+}
+
+@mixin page-side-margins {
+    @include page-side-margin(margin-left margin-right);
+}
+
 // Yellow-blue text highlight mixins
 $line-height-560: 54px;
 $line-height-768: 76px;

@@ -2,27 +2,18 @@
 @use '@/assets/sass/variables/typography' as t;
 @use '@/assets/sass/variables/colors' as colors;
 @use '@/assets/sass/variables/z-index';
+@use '@/assets/sass/mixins/utilits.mixins';
 
 @use '@/assets/sass/variables/colors' as c;
 
 $line-height-560: 54px;
 $line-height-768: 76px;
 
-$side-margin-mobile: 16px;
-$side-margin: 56px;
-
 .root {
     // Other modules set an unscoped `section { overflow: hidden }`, which would clip the carousel bleed.
     overflow: visible;
-    margin-left: $side-margin-mobile;
-    margin-right: $side-margin-mobile;
     padding-bottom: 120px;
-
-    @media (min-width: 560px) {
-        margin-left: $side-margin;
-        margin-right: $side-margin;
-    }
-
+    @include utilits.page-side-margins;
 }
 
 $review-lines-mobile: 9;
@@ -94,11 +85,7 @@ $card-gap: 16px;
 // The carousel bleeds into the right page margin so the next card is clipped at the viewport edge.
 .swiper {
     position: relative;
-    margin-right: -$side-margin-mobile;
-
-    @media (min-width: 560px) {
-        margin-right: -$side-margin;
-    }
+    @include utilits.page-side-margin(margin-right, -1);
 }
 
 .left {
@@ -124,7 +111,7 @@ $card-gap: 16px;
 .right {
     position: absolute;
     top: 50%;
-    right: 4px + $side-margin-mobile;
+    right: 4px + utilits.$page-side-margin-mobile;
     transform: translateY(-50%);
     z-index: z-index.$scrollable-frame-arrows;
 
@@ -133,10 +120,14 @@ $card-gap: 16px;
     }
 
     @media (min-width: 560px) {
-        right: 16px + $side-margin;
+        right: 16px + utilits.$page-side-margin-560;
+    }
+
+    @media (min-width: 768px) {
+        right: 16px + utilits.$page-side-margin-768;
     }
 
     @media (min-width: 1440px) {
-        right: 31px + $side-margin;
+        right: 31px + utilits.$page-side-margin-768;
     }
 }

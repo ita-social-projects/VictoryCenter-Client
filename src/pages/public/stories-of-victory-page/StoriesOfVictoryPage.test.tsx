@@ -3,8 +3,22 @@ import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { StoriesOfVictoryPage } from './StoriesOfVictoryPage';
+import { PublicBlockTitlesApi } from '@/services/api/public/block-titles/block-titles-api';
 import { PublicFeedbackApi } from '@/services/api/public/feedback/feedback-api';
+import { BLOCK_TITLE_KEYS } from '@/const/common/block-titles';
+import successEn from '@/locales/en/success.json';
+import successUk from '@/locales/uk/success.json';
+import { TranslationStatus } from '@/types/common/language';
 import i18n from '@/locales/i18n';
+
+let mockCurrentLanguage = 'uk';
+jest.mock('@/hooks/common/use-locale/useLocale', () => ({
+    useLocale: () => ({ currentLanguage: mockCurrentLanguage }),
+}));
+
+jest.mock('@/services/api/public/block-titles/block-titles-api', () => ({
+    PublicBlockTitlesApi: { getAll: jest.fn() },
+}));
 
 jest.mock('@/services/api/public/feedback/feedback-api', () => ({
     PublicFeedbackApi: {
@@ -33,12 +47,18 @@ jest.mock('./components/review-articles/ReviewArticlesSection', () => ({
 }));
 
 jest.mock('./components/reviews/ReviewsSection', () => ({
-    ReviewsSection: ({ content }: any) => <div data-testid="reviews-section" data-count={content?.length ?? 0} />,
+    ReviewsSection: ({ title, content }: any) => (
+        <div data-testid="reviews-section" data-count={content?.length ?? 0}>
+            {title}
+        </div>
+    ),
 }));
 
 jest.mock('./components/video-reviews/VideoReviewsSection', () => ({
-    VideoReviewsSection: ({ content }: any) => (
-        <div data-testid="video-reviews-section" data-count={content?.length ?? 0} />
+    VideoReviewsSection: ({ title, content }: any) => (
+        <div data-testid="video-reviews-section" data-count={content?.length ?? 0}>
+            {title}
+        </div>
     ),
 }));
 
@@ -47,6 +67,7 @@ jest.mock('./components/quote/FeedbackQuote', () => ({
 }));
 
 const mockApi = PublicFeedbackApi as jest.Mocked<typeof PublicFeedbackApi>;
+const mockBlockTitlesApi = PublicBlockTitlesApi as jest.Mocked<typeof PublicBlockTitlesApi>;
 
 const histories = [
     { id: 1, title: 'T1', story: 'S1', image: 'a.jpg' },
@@ -62,6 +83,8 @@ const videos = [
 describe('StoriesOfVictoryPage', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        mockCurrentLanguage = 'uk';
+        mockBlockTitlesApi.getAll.mockResolvedValue([]);
         mockApi.fetchHistories.mockResolvedValue(histories);
         mockApi.fetchReviews.mockResolvedValue(reviews);
         mockApi.fetchVideos.mockResolvedValue(videos);
@@ -119,15 +142,62 @@ describe('StoriesOfVictoryPage', () => {
         expect(screen.queryByTestId('slogan-section')).not.toBeInTheDocument();
     });
 
+    it.each([
+        ['uk', 'Відгуки', 'Відео'],
+        ['en', 'Reviews', successEn.VIDEO_SECTION.TITLE],
+    ])('shows saved titles on the %s page and defaults for missing ones', async (locale, reviewsTitle, videosTitle) => {
+        mockCurrentLanguage = locale;
+        mockBlockTitlesApi.getAll.mockResolvedValue([
+            {
+                key: BLOCK_TITLE_KEYS.PUBLICATIONS_REVIEWS,
+                title: 'Відгуки',
+                localizations: [
+                    {
+                        language: { id: 2, code: 'en' },
+                        title: 'Reviews',
+                        translationStatus: TranslationStatus.Relevant,
+                    },
+                ],
+            },
+            { key: BLOCK_TITLE_KEYS.PUBLICATIONS_VIDEO_REVIEWS, title: 'Відео', localizations: [] },
+        ]);
+
+        render(<StoriesOfVictoryPage />);
+
+        expect(await screen.findByTestId('reviews-section')).toHaveTextContent(reviewsTitle);
+        expect(screen.getByTestId('video-reviews-section')).toHaveTextContent(videosTitle);
+    });
+
+    it('shows default titles without an error when the titles request fails', async () => {
+        mockBlockTitlesApi.getAll.mockRejectedValue(new Error('titles down'));
+
+        render(<StoriesOfVictoryPage />);
+
+        expect(await screen.findByTestId('reviews-section')).toHaveTextContent(successUk.REVIEWS.TITLE);
+        expect(screen.getByTestId('video-reviews-section')).toHaveTextContent(successUk.VIDEO_SECTION.TITLE);
+        expect(screen.queryByTestId('error-message')).not.toBeInTheDocument();
+    });
+
+    it('waits for the titles so that a default does not flash before a saved title', () => {
+        mockBlockTitlesApi.getAll.mockReturnValue(new Promise(() => {}));
+
+        render(<StoriesOfVictoryPage />);
+
+        expect(screen.getByTestId('loader')).toBeInTheDocument();
+        expect(screen.queryByTestId('reviews-section')).not.toBeInTheDocument();
+    });
+
     it('passes the cancellation signal from useDataFetch to every request', async () => {
         render(<StoriesOfVictoryPage />);
         await screen.findByTestId('slogan-section');
 
-        [mockApi.fetchHistories, mockApi.fetchReviews, mockApi.fetchVideos].forEach((fetchMock) => {
-            expect(fetchMock).toHaveBeenCalledWith(
-                expect.objectContaining({ cancellationSignal: expect.any(AbortSignal) }),
-            );
-        });
+        [mockApi.fetchHistories, mockApi.fetchReviews, mockApi.fetchVideos, mockBlockTitlesApi.getAll].forEach(
+            (fetchMock) => {
+                expect(fetchMock).toHaveBeenCalledWith(
+                    expect.objectContaining({ cancellationSignal: expect.any(AbortSignal) }),
+                );
+            },
+        );
     });
 
     it('sets localized SEO metadata and restores previous values on unmount', async () => {

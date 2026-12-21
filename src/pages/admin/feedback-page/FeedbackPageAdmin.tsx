@@ -24,6 +24,8 @@ import {
     FEEDBACK_SEARCH_PAGE_SIZE,
     FEEDBACK_TEXT,
 } from '@/const/admin/feedback';
+import { BLOCK_TITLE_KEYS, BlockTitleKey } from '@/const/common/block-titles';
+import { BlockTitleEditor } from '@/components/admin/block-title-editor/BlockTitleEditor';
 import { CategoryBar } from '@/components/admin/category-bar/CategoryBar';
 import { InfiniteScrollList } from '@/components/admin/infinite-scroll-list/InfiniteScrollList';
 import { DraggableListItem } from '@/components/admin/draggable-list-item/DraggableListItem';
@@ -58,6 +60,11 @@ const SEARCH_PLACEHOLDERS: Record<FeedbackCategory, string> = {
     [FeedbackCategory.REVIEWS]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_REVIEWS,
     [FeedbackCategory.VIDEOS]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_VIDEOS,
     [FeedbackCategory.MEDIA_COVERAGE]: FEEDBACK_TEXT.PLACEHOLDER.SEARCH_MEDIA_COVERAGE,
+};
+
+const CATEGORY_BLOCK_TITLE_KEYS: Partial<Record<FeedbackCategory, BlockTitleKey>> = {
+    [FeedbackCategory.REVIEWS]: BLOCK_TITLE_KEYS.PUBLICATIONS_REVIEWS,
+    [FeedbackCategory.VIDEOS]: BLOCK_TITLE_KEYS.PUBLICATIONS_VIDEO_REVIEWS,
 };
 
 export const isFeedbackHistory = (item: FeedbackListItem): item is FeedbackHistoryDto =>
@@ -219,6 +226,7 @@ export const FeedbackPageAdmin = () => {
     }, [closeModalActions]);
 
     const searchPlaceholder = SEARCH_PLACEHOLDERS[activeCategory];
+    const blockTitleKey = CATEGORY_BLOCK_TITLE_KEYS[activeCategory];
 
     const latestRequestId = useRef<number>(0);
 
@@ -550,6 +558,14 @@ export const FeedbackPageAdmin = () => {
                     onCategorySelect={handleCategorySelect}
                     displayContextMenuButton={false}
                 />
+
+                {blockTitleKey && (
+                    <BlockTitleEditor
+                        blockKey={blockTitleKey}
+                        selectedLanguage={selectedLanguage}
+                        translationLanguages={translationLanguages}
+                    />
+                )}
 
                 {error.message && (
                     <div className="feedback-page-error-container" data-testid="feedback-error-container">

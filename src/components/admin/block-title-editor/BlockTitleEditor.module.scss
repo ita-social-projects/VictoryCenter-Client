@@ -1,0 +1,46 @@
+@use '@/assets/sass/variables/colors';
+@use '@/assets/sass/mixins/typography.mixins' as typography;
+
+.container {
+    @include typography.body-2-regular;
+
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    margin: 16px 0;
+    color: colors.$blue-900;
+}
+
+.label {
+    flex-shrink: 0;
+}
+
+.title {
+    @include typography.body-2-semibold;
+
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.error {
+    color: colors.$error;
+}
+
+.retry {
+    @include typography.body-2-regular;
+
+    padding: 0;
+    border: none;
+    background: none;
+    color: colors.$blue-900;
+    text-decoration: underline;
+    cursor: pointer;
+}

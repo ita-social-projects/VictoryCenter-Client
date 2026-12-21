@@ -1,21 +1,19 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { VideoCard } from './VideoCard';
 import { StoriesOfVictoryReviewVideo } from '@/types/public/stories-of-victory';
 import styles from './VideoReviewsSection.module.scss';
 
 interface VideoReviewsSectionProps {
+    title: string;
     content: StoriesOfVictoryReviewVideo[] | null;
 }
 
-export const VideoReviewsSection: React.FC<VideoReviewsSectionProps> = ({ content }) => {
-    const { t } = useTranslation('successPage');
-
+export const VideoReviewsSection: React.FC<VideoReviewsSectionProps> = ({ title, content }) => {
     if (!content || content.length === 0) return null;
 
     return (
         <section className={styles.container}>
-            <h4 className={styles.title}>{t('VIDEO_SECTION.TITLE')}</h4>
+            <h4 className={styles.title}>{title}</h4>
             <div className={styles.videos}>
                 {content.map((video) => (
                     <VideoCard key={video.id} video={video} />

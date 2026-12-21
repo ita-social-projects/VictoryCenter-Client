@@ -11,12 +11,6 @@ import { ScientificResearchPageContent } from './ScientificResearchPageContent';
 
 const mockClient = {};
 const mockAddToast = jest.fn();
-let mockSearchResult: any;
-
-jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({ useAdminClient: () => mockClient }));
-jest.mock('@/contexts/admin/toast-context-provider/ToastContextProvider', () => ({
-    useToast: () => ({ addToast: mockAddToast }),
-}));
 const mockUkLanguage = { id: 1, code: 'uk', name: 'Ukrainian' };
 const mockToolkit: any = {
     allLanguages: [],
@@ -28,6 +22,11 @@ const mockToolkit: any = {
     retryFetchLanguages: jest.fn(),
 };
 let mockSetErrorState: (message: string) => void;
+
+jest.mock('@/hooks/admin/use-admin-client/useAdminClient', () => ({ useAdminClient: () => mockClient }));
+jest.mock('@/contexts/admin/toast-context-provider/ToastContextProvider', () => ({
+    useToast: () => ({ addToast: mockAddToast }),
+}));
 jest.mock('@/hooks/admin/use-localization-toolkit/useLocalizationToolkit', () => ({
     useLocalizationToolkit: ({ setErrorState }: any) => {
         mockSetErrorState = setErrorState;
@@ -38,66 +37,21 @@ jest.mock('@/services/api/admin/scientific-research/scientific-research-api', ()
     ScientificPublicationsApi: { fetchAll: jest.fn(), reorder: jest.fn(), openPdfInNewTab: jest.fn() },
 }));
 jest.mock('@/components/admin/toast/toast-container/ToastContainer', () => ({ ToastContainer: () => null }));
-jest.mock('@/components/admin/admin-panel-toolbar/AdminPageToolbar', () => {
-    const { VisibilityStatus } = require('@/types/admin/common');
-    return {
-        AdminPanelToolbar: (p: any) => (
-            <div data-testid="toolbar">
-                <button onClick={p.onAddItem}>add</button>
-                <button onClick={() => p.onStatusFilterChange(VisibilityStatus.Draft)}>filter-draft</button>
-                <button onClick={() => p.onStatusFilterChange(undefined)}>filter-all</button>
-                <button
-                    onClick={async () => {
-                        mockSearchResult = await p.fetchSearchItems('alp', { offset: 0, limit: 5 });
-                    }}
-                >
-                    search
-                </button>
-                <button onClick={() => p.onSuggestionSelect(2, { id: 2, title: 'x' })}>select-suggestion</button>
-                <button onClick={p.onSearchClear}>clear-search</button>
-            </div>
-        ),
-    };
-});
+jest.mock('@/components/admin/admin-panel-toolbar/AdminPageToolbar', () => ({
+    AdminPanelToolbar: require('@/utils/mock-data/admin/scientific-research-page-mocks').ToolbarMock,
+}));
 jest.mock('@/components/admin/infinite-scroll-list/InfiniteScrollList', () => ({
-    InfiniteScrollList: ({ items, renderItem, isLoading, emptyStateMessage }: any) => (
-        <div data-testid="list">
-            {isLoading && <span>loading</span>}
-            {items.map((item: any) => renderItem(item))}
-            {!isLoading && items.length === 0 && <p>{emptyStateMessage}</p>}
-        </div>
-    ),
+    InfiniteScrollList: require('@/utils/mock-data/admin/scientific-research-page-mocks').InfiniteScrollListMock,
 }));
 jest.mock('@/components/admin/draggable-list-item/DraggableListItem', () => ({
-    DraggableListItem: ({ entity, renderEntityComponent, entities, onEntitiesReordered, hideDragHandle }: any) => (
-        <div data-testid={`draggable-${entity.id}`} data-handle-hidden={String(!!hideDragHandle)}>
-            {renderEntityComponent(entity)}
-            <button onClick={() => onEntitiesReordered([...entities].reverse())}>reorder-{entity.id}</button>
-        </div>
-    ),
+    DraggableListItem: require('@/utils/mock-data/admin/scientific-research-page-mocks').DraggableListItemMock,
 }));
 jest.mock('../scientific-research-list-item/ScientificResearchListItem', () => ({
-    ScientificResearchListItem: (p: any) => (
-        <div>
-            <span>{p.publication.title}</span>
-            <button onClick={() => p.handleOnViewPdf(p.publication)}>pdf-{p.publication.id}</button>
-            <button onClick={() => p.handleOnEdit(p.publication)}>edit-{p.publication.id}</button>
-        </div>
-    ),
+    ScientificResearchListItem: require('@/utils/mock-data/admin/scientific-research-page-mocks').ListItemMock,
 }));
-jest.mock('../scientific-research-page-modals/ScientificResearchPageModals', () => {
-    const { VisibilityStatus } = require('@/types/admin/common');
-    return {
-        ScientificResearchPageModals: (p: any) => (
-            <div data-testid="modals" data-add-open={String(p.modalsStateControl.modalState.isAddModalOpen)}>
-                <button onClick={() => p.onAdd({ id: 99, status: VisibilityStatus.Published })}>saved-published</button>
-                <button onClick={() => p.onEdit({ id: 99, status: VisibilityStatus.Draft })}>saved-draft</button>
-                <button onClick={() => p.onDelete({ id: 1 })}>deleted</button>
-                <button onClick={() => p.onTranslate({ id: 1 })}>translated</button>
-            </div>
-        ),
-    };
-});
+jest.mock('../scientific-research-page-modals/ScientificResearchPageModals', () => ({
+    ScientificResearchPageModals: require('@/utils/mock-data/admin/scientific-research-page-mocks').PageModalsMock,
+}));
 
 const fetchAllMock = ScientificPublicationsApi.fetchAll as jest.Mock;
 const reorderMock = ScientificPublicationsApi.reorder as jest.Mock;
@@ -106,20 +60,38 @@ const openPdfMock = ScientificPublicationsApi.openPdfInNewTab as jest.Mock;
 const alpha = createPublicationDto({ id: 1, title: 'Alpha', priority: 1, status: VisibilityStatus.Published });
 const beta = createPublicationDto({ id: 2, title: 'Beta', priority: 2, status: VisibilityStatus.Draft });
 const gamma = createPublicationDto({ id: 3, title: 'Gamma', priority: 3, status: VisibilityStatus.Published });
+const ALL_IDS = [1, 2, 3];
 
 const renderPage = async (items = [beta, alpha, gamma]) => {
     fetchAllMock.mockResolvedValue(items);
     render(<ScientificResearchPageContent />);
     if (items.length) await screen.findByText(items[0].title);
 };
+const renderPageWithTranslationFilter = async (filter: TranslationStatusFilter) => {
+    mockToolkit.translationStatusFilter = filter;
+    await renderPage();
+};
+
 const click = (text: string) => fireEvent.click(screen.getByText(text));
-const getRenderedIds = () =>
-    screen.queryAllByTestId(/^draggable-/).map((el) => el.getAttribute('data-testid')!.replace('draggable-', ''));
+const clickAll = (...texts: string[]) => texts.forEach(click);
+const clickRetry = () => click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+const showErrorBanner = (message = 'Languages failed') => act(() => mockSetErrorState(message));
+
+const getRows = () => screen.queryAllByTestId(/^draggable-/);
+const getRenderedIds = () => getRows().map((row) => Number(row.getAttribute('data-testid')!.replace('draggable-', '')));
+const getSearchResult = () => JSON.parse(screen.getByTestId('search-result').textContent ?? 'null');
+
+const expectRenderedIds = (ids: number[]) => expect(getRenderedIds()).toEqual(ids);
+const expectHandlesHidden = (hidden: boolean) => {
+    expect(getRows().length).toBeGreaterThan(0);
+    getRows().forEach((row) => expect(row).toHaveAttribute('data-handle-hidden', String(hidden)));
+};
+const expectFetchedTimes = (times: number) => waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(times));
+const expectToast = (message: string, type: ToastType) => expect(mockAddToast).toHaveBeenCalledWith(message, type);
 
 describe('ScientificResearchPageContent', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockSearchResult = undefined;
         mockToolkit.selectedLanguage = mockUkLanguage;
         mockToolkit.translationStatusFilter = undefined;
         reorderMock.mockResolvedValue(undefined);
@@ -131,7 +103,7 @@ describe('ScientificResearchPageContent', () => {
             await renderPage();
 
             expect(fetchAllMock).toHaveBeenCalledWith(mockClient, undefined);
-            expect(getRenderedIds()).toEqual(['1', '2', '3']);
+            expectRenderedIds(ALL_IDS);
         });
 
         it('shows the loading state while the list is being fetched', async () => {
@@ -157,7 +129,7 @@ describe('ScientificResearchPageContent', () => {
             render(<ScientificResearchPageContent />);
 
             expect(await screen.findByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_FETCH)).toBeInTheDocument();
-            click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+            clickRetry();
 
             expect(await screen.findByText('Alpha')).toBeInTheDocument();
             expect(screen.queryByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_FETCH)).not.toBeInTheDocument();
@@ -165,16 +137,14 @@ describe('ScientificResearchPageContent', () => {
     });
 
     describe('filtering and search', () => {
-        it('filters by status on the client and disables reordering while filtered', async () => {
+        it('filters by status on the client and restores the list', async () => {
             await renderPage();
-            click('filter-draft');
 
-            expect(getRenderedIds()).toEqual(['2']);
-            expect(screen.getByTestId('draggable-2')).toHaveAttribute('data-handle-hidden', 'true');
+            click('filter-draft');
+            expectRenderedIds([2]);
 
             click('filter-all');
-            expect(getRenderedIds()).toEqual(['1', '2', '3']);
-            expect(screen.getByTestId('draggable-1')).toHaveAttribute('data-handle-hidden', 'false');
+            expectRenderedIds(ALL_IDS);
             expect(fetchAllMock).toHaveBeenCalledTimes(1);
         });
 
@@ -182,80 +152,92 @@ describe('ScientificResearchPageContent', () => {
             await renderPage();
             click('search');
 
-            await waitFor(() => expect(mockSearchResult).toBeDefined());
-            expect(mockSearchResult).toEqual({ items: [{ id: 1, title: 'Alpha' }], totalItemsCount: 1 });
+            await waitFor(() => expect(screen.getByTestId('search-result')).not.toBeEmptyDOMElement());
+            expect(getSearchResult()).toEqual({ items: [{ id: 1, title: 'Alpha' }], totalItemsCount: 1 });
         });
 
         it('shows only the selected search result and restores the list on clear', async () => {
             await renderPage();
-            click('select-suggestion');
 
-            expect(getRenderedIds()).toEqual(['2']);
+            click('select-suggestion');
+            expectRenderedIds([2]);
 
             click('clear-search');
-            expect(getRenderedIds()).toEqual(['1', '2', '3']);
-        });
-
-        it('keeps the search result draggable', async () => {
-            await renderPage();
-            click('select-suggestion');
-
-            expect(screen.getByTestId('draggable-2')).toHaveAttribute('data-handle-hidden', 'false');
+            expectRenderedIds(ALL_IDS);
         });
     });
 
     describe('drag handle', () => {
-        const getHandleFlags = () =>
-            screen.getAllByTestId(/^draggable-/).map((el) => el.getAttribute('data-handle-hidden'));
-
         it('is visible on the full list', async () => {
             await renderPage();
 
-            expect(getHandleFlags()).toEqual(['false', 'false', 'false']);
+            expectHandlesHidden(false);
         });
 
-        it.each([TranslationStatusFilter.Outdated, TranslationStatusFilter.Missing])(
-            'is hidden while the translation status filter is %s, because the fetched list is only a subset',
-            async (filter) => {
-                mockToolkit.translationStatusFilter = filter;
-                await renderPage();
+        it.each([
+            ['a status filter is active', 'filter-draft'],
+            ['a search result is selected', 'select-suggestion'],
+        ])('is hidden while %s, because only part of the list is on screen', async (_label, action) => {
+            await renderPage();
+            click(action);
 
-                expect(getHandleFlags()).toEqual(['true', 'true', 'true']);
+            expectRenderedIds([2]);
+            expectHandlesHidden(true);
+        });
+
+        it.each([
+            ['Outdated', TranslationStatusFilter.Outdated],
+            ['Missing', TranslationStatusFilter.Missing],
+        ])(
+            'is hidden while the translation status filter is %s, because the fetched list is only a subset',
+            async (_label, filter) => {
+                await renderPageWithTranslationFilter(filter);
+
+                expectRenderedIds(ALL_IDS);
+                expectHandlesHidden(true);
             },
         );
 
         it('stays visible when the translation status filter is "all"', async () => {
-            mockToolkit.translationStatusFilter = TranslationStatusFilter.All;
-            await renderPage();
+            await renderPageWithTranslationFilter(TranslationStatusFilter.All);
 
-            expect(getHandleFlags()).toEqual(['false', 'false', 'false']);
+            expectHandlesHidden(false);
+        });
+
+        it.each([
+            ['the status filter is cleared', ['filter-draft', 'filter-all']],
+            ['the search is cleared', ['select-suggestion', 'clear-search']],
+        ])('is visible again after %s', async (_label, actions) => {
+            await renderPage();
+            clickAll(...actions);
+
+            expectRenderedIds(ALL_IDS);
+            expectHandlesHidden(false);
         });
     });
 
     describe('retry', () => {
-        const showError = () => act(() => mockSetErrorState('Languages failed'));
-
         it('reloads the languages together with the publications when no language is available', async () => {
             mockToolkit.selectedLanguage = null;
             fetchAllMock.mockResolvedValue([alpha]);
             render(<ScientificResearchPageContent />);
-            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(1));
+            await expectFetchedTimes(1);
 
-            showError();
-            click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+            showErrorBanner();
+            clickRetry();
 
             expect(mockToolkit.retryFetchLanguages).toHaveBeenCalledTimes(1);
-            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
+            await expectFetchedTimes(2);
         });
 
         it('does not reload the languages when one is already selected', async () => {
             await renderPage();
 
-            showError();
-            click(COMMON_TEXT_ADMIN.BUTTON.TRY_AGAIN);
+            showErrorBanner();
+            clickRetry();
 
             expect(mockToolkit.retryFetchLanguages).not.toHaveBeenCalled();
-            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
+            await expectFetchedTimes(2);
         });
     });
 
@@ -264,7 +246,7 @@ describe('ScientificResearchPageContent', () => {
             await renderPage();
             click('reorder-1');
 
-            expect(getRenderedIds()).toEqual(['3', '2', '1']);
+            expectRenderedIds([3, 2, 1]);
             await waitFor(() => expect(reorderMock).toHaveBeenCalledWith(mockClient, { orderedIds: [3, 2, 1] }));
         });
 
@@ -274,7 +256,7 @@ describe('ScientificResearchPageContent', () => {
             click('reorder-1');
 
             expect(await screen.findByText(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.FAIL_TO_REORDER)).toBeInTheDocument();
-            expect(getRenderedIds()).toEqual(['1', '2', '3']);
+            expectRenderedIds(ALL_IDS);
         });
     });
 
@@ -294,27 +276,24 @@ describe('ScientificResearchPageContent', () => {
             await renderPage();
             click(button);
 
-            expect(mockAddToast).toHaveBeenCalledWith(message, ToastType.Info);
-            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
+            expectToast(message, ToastType.Info);
+            await expectFetchedTimes(2);
         });
 
         it('removes a deleted publication and shows a toast', async () => {
             await renderPage();
             click('deleted');
 
-            expect(getRenderedIds()).toEqual(['2', '3']);
-            expect(mockAddToast).toHaveBeenCalledWith(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.DELETED, ToastType.Info);
+            expectRenderedIds([2, 3]);
+            expectToast(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.DELETED, ToastType.Info);
         });
 
         it('shows a toast and reloads the list after a translation is saved', async () => {
             await renderPage();
             click('translated');
 
-            expect(mockAddToast).toHaveBeenCalledWith(
-                COMMON_TEXT_ADMIN.MESSAGE.TRANSLATION_SAVED_SUCCESS,
-                ToastType.Success,
-            );
-            await waitFor(() => expect(fetchAllMock).toHaveBeenCalledTimes(2));
+            expectToast(COMMON_TEXT_ADMIN.MESSAGE.TRANSLATION_SAVED_SUCCESS, ToastType.Success);
+            await expectFetchedTimes(2);
         });
     });
 
@@ -331,9 +310,7 @@ describe('ScientificResearchPageContent', () => {
             await renderPage();
             click('pdf-1');
 
-            await waitFor(() =>
-                expect(mockAddToast).toHaveBeenCalledWith(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.VIEW_ERROR, ToastType.Error),
-            );
+            await waitFor(() => expectToast(SCIENTIFIC_RESEARCH_TEXT.MESSAGE.VIEW_ERROR, ToastType.Error));
         });
     });
 });

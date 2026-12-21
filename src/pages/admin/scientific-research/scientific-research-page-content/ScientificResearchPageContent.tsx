@@ -102,7 +102,7 @@ export const ScientificResearchPageContent = () => {
         translationStatusFilter !== undefined &&
         translationStatusFilter !== null &&
         translationStatusFilter !== TranslationStatusFilter.All;
-    const isFilteredView = statusFilter !== undefined || isTranslationFilterActive;
+    const isFilteredView = statusFilter !== undefined || isTranslationFilterActive || searchId !== undefined;
 
     const reload = useCallback(async () => {
         try {

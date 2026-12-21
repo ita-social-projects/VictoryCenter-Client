@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EventModal } from './EventModal';
 import { executeCancelCofirmationFlow, executeConfirmCloseFlow } from '@/utils/test-mocks/events-modals-mocks';
 import { EventCategoryDto } from '@/types/admin/event-category';
@@ -111,6 +111,11 @@ const expectPublishDate = (label: string) => {
 const fillTextField = (label: string, value: string) => {
     fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
 };
+
+const flushValidation = () =>
+    act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
 
 jest.mock('@/components/common/modal/Modal', () => ({
     Modal: require('@/utils/test-mocks/events-modals-mocks').MockModal,
@@ -322,6 +327,41 @@ describe('EventModal', () => {
                     mockEventValidation.title.getRequiredError(),
                 );
             });
+        });
+
+        it('does not show a new description error while typing after the first blur', async () => {
+            render(<EventModal {...defaultProps} />);
+
+            const textarea = screen.getByRole('textbox', { name: EVENTS_TEXT.FORM.LABEL.DESCRIPTION });
+
+            fireEvent.change(textarea, { target: { value: 'Valid event description' } });
+            fireEvent.blur(textarea);
+            fireEvent.change(textarea, { target: { value: '' } });
+            fireEvent.change(textarea, { target: { value: 'a' } });
+            await flushValidation();
+
+            expect(screen.queryByText(mockEventValidation.description.getMinError())).not.toBeInTheDocument();
+
+            fireEvent.blur(textarea);
+
+            expect(await screen.findByText(mockEventValidation.description.getMinError())).toBeInTheDocument();
+        });
+
+        it('does not show a required title error while the field is focused after the first blur', async () => {
+            render(<EventModal {...defaultProps} />);
+
+            const input = screen.getByRole('textbox', { name: EVENTS_TEXT.FORM.LABEL.TITLE });
+
+            fireEvent.change(input, { target: { value: 'Valid event title' } });
+            fireEvent.blur(input);
+            fireEvent.change(input, { target: { value: '' } });
+            await flushValidation();
+
+            expect(screen.queryByText(mockEventValidation.title.getRequiredError())).not.toBeInTheDocument();
+
+            fireEvent.blur(input);
+
+            expect(await screen.findByText(mockEventValidation.title.getRequiredError())).toBeInTheDocument();
         });
 
         it('enables saving as draft immediately after entering a valid title', () => {

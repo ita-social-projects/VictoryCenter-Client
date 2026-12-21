@@ -116,7 +116,7 @@ export const TEAM_CATEGORY_VALIDATION = {
         getNoSpacesError: () => 'Назва не повинна містити пробіли на початку або в кінці',
     },
     description: {
-        min: 5,
+        min: 10,
         max: 200,
         getRequiredError: () => "Поле обов'язкове",
         getMinError: () => `Не менше ${TEAM_CATEGORY_VALIDATION.description.min} символів`,

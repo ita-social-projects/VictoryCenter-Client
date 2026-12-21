@@ -492,11 +492,10 @@ export const TeamPageContent = () => {
             setCategories((prevCategories) =>
                 prevCategories.map((category) => (category.id === updatedCategory.id ? updatedCategory : category)),
             );
-            closeModalActions.closeTranslateCategoryModal();
 
             addToast(COMMON_TEXT_ADMIN.MESSAGE.TRANSLATION_SAVED_SUCCESS, ToastType.Success);
         },
-        [closeModalActions, addToast],
+        [addToast],
     );
 
     const handleSearchItemSelect = useCallback(

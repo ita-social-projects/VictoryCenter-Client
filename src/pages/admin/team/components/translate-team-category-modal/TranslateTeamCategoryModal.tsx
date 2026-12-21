@@ -12,6 +12,8 @@ import {
     TranslateTeamCategoryFormRef,
     TranslateTeamCategoryFormValues,
 } from '../translate-team-category-form/TranslateTeamCategoryForm';
+import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
+import { ToastType } from '@/types/admin/toast';
 
 interface TranslateTeamCategoryModalProps {
     isOpen: boolean;
@@ -34,6 +36,7 @@ export const TranslateTeamCategoryModal = ({
     const [isFormValid, setIsFormValid] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<TeamCategory | null>(categoryToTranslate);
+    const { addToast } = useToast();
 
     const [language, setLanguage] = useState<LocalizationLanguage | null>(() => {
         if (!translatedLanguages?.length) return null;
@@ -63,7 +66,8 @@ export const TranslateTeamCategoryModal = ({
         language: language as LocalizationLanguage,
         onSuccess: (updatedTeamCategory) => {
             onTranslateCategory(updatedTeamCategory);
-            onClose();
+            setSelectedCategory(null);
+            formRef.current?.reset();
         },
         mode,
     });
@@ -78,7 +82,11 @@ export const TranslateTeamCategoryModal = ({
     };
 
     const handleFormSubmit = async (data: TranslateTeamCategoryFormValues) => {
-        await translateTeamCategory(data);
+        try {
+            await translateTeamCategory(data);
+        } catch {
+            addToast(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
+        }
     };
 
     if (!categoryToTranslate) return null;

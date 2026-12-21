@@ -23,6 +23,7 @@ export interface TranslateTeamCategoryFormRef {
     submit: (status?: VisibilityStatus) => Promise<void>;
     isValid: () => boolean;
     isDirty: () => boolean;
+    reset: () => void;
 }
 
 export interface TranslateTeamCategoryFormProps {
@@ -79,7 +80,7 @@ export const TranslateTeamCategoryForm = forwardRef<TranslateTeamCategoryFormRef
         const activeCategory = selectedCategory !== undefined ? selectedCategory : localSelectedCategory;
 
         useEffect(() => {
-            const isDirty = JSON.stringify(formState) !== JSON.stringify(initialData);
+            const isDirty = JSON.stringify(formState) !== JSON.stringify(initialData ?? DEFAULT_FORM_STATE);
             onDirtyChange?.(isDirty);
         }, [formState, initialData, onDirtyChange]);
 

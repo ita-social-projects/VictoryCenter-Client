@@ -5,6 +5,7 @@ export interface FormManagerRef<TFormValues = any> {
     submit: (status: VisibilityStatus) => Promise<void>;
     isValid: (isPublishing?: boolean) => boolean;
     isDirty: () => boolean;
+    reset?: (data?: TFormValues | null) => void;
     getValues?: () => TFormValues;
 }
 
@@ -106,9 +107,10 @@ export function useFormManager<TFormValues, TFormErrors extends Record<string, u
             submit,
             isValid,
             isDirty,
+            reset,
             getValues: () => formState,
         }),
-        [submit, isValid, isDirty, formState],
+        [submit, isValid, isDirty, reset, formState],
     );
 
     return {

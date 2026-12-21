@@ -16,5 +16,6 @@
     "MAIN_TITLE.MIDDLE": " where healing ",
     "MAIN_TITLE.SECOND_HIGHLIGHT": "is possible",
     "FAILED_TO_LOAD_THE_PROGRAMS": "Failed to load application data. Please try again later.",
+    "NO_PROGRAMS": "There are no programs here yet.",
     "RETRY": "Try again"
 }

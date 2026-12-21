@@ -52,47 +52,49 @@ export const ProgramListItem = ({
                 <div className="program-info-description">
                     <p>{textFields?.description || program.description}</p>
                 </div>
-                <div className="program-info-status">
-                    <VisibilityStatusLabel status={program.status} />
-                </div>
             </div>
             <div className="program-actions">
-                <ButtonTooltip position="bottom" isRenderInPortal>
-                    <div className="program-actions-tooltip">
-                        <b>
-                            {program.status === VisibilityStatus.Published
-                                ? COMMON_TEXT_ADMIN.TOOLTIP.PUBLISHED_IN
-                                : COMMON_TEXT_ADMIN.TOOLTIP.DRAFTED_IN}
-                        </b>
-                        {program.categories.map((c) => (
-                            <span key={c.id}>{c.name}</span>
-                        ))}
+                <div className="program-actions-status">
+                    <VisibilityStatusLabel status={program.status} />
+                </div>
+                <div className="program-actions-controls">
+                    <ButtonTooltip position="bottom" isRenderInPortal>
+                        <div className="program-actions-tooltip">
+                            <b>
+                                {program.status === VisibilityStatus.Published
+                                    ? COMMON_TEXT_ADMIN.TOOLTIP.PUBLISHED_IN
+                                    : COMMON_TEXT_ADMIN.TOOLTIP.DRAFTED_IN}
+                            </b>
+                            {program.categories.map((c) => (
+                                <span key={c.id}>{c.name}</span>
+                            ))}
+                        </div>
+                    </ButtonTooltip>
+                    <div className="program-actions-buttons">
+                        <IconButton
+                            type="button"
+                            onClick={() => handleOnTranslateProgram(program)}
+                            className="translate-btn"
+                            aria-label="Translate"
+                            DefaultIcon={ACTION_ICONS.translate.default}
+                        />
+                        <IconButton
+                            type="button"
+                            onClick={() => handleOnEditProgram(program)}
+                            className="edit-btn"
+                            aria-label={`Edit ${program.name}`}
+                            DefaultIcon={ACTION_ICONS.edit.default}
+                            FilledIcon={ACTION_ICONS.edit.hover}
+                        />
+                        <IconButton
+                            type="button"
+                            onClick={() => handleOnDeleteProgram(program)}
+                            className="delete-btn"
+                            aria-label={`Delete ${program.name}`}
+                            DefaultIcon={ACTION_ICONS.delete.default}
+                            FilledIcon={ACTION_ICONS.delete.hover}
+                        />
                     </div>
-                </ButtonTooltip>
-                <div className="program-actions-buttons">
-                    <IconButton
-                        type="button"
-                        onClick={() => handleOnTranslateProgram(program)}
-                        className="translate-btn"
-                        aria-label="Translate"
-                        DefaultIcon={ACTION_ICONS.translate.default}
-                    />
-                    <IconButton
-                        type="button"
-                        onClick={() => handleOnEditProgram(program)}
-                        className="edit-btn"
-                        aria-label={`Edit ${program.name}`}
-                        DefaultIcon={ACTION_ICONS.edit.default}
-                        FilledIcon={ACTION_ICONS.edit.hover}
-                    />
-                    <IconButton
-                        type="button"
-                        onClick={() => handleOnDeleteProgram(program)}
-                        className="delete-btn"
-                        aria-label={`Delete ${program.name}`}
-                        DefaultIcon={ACTION_ICONS.delete.default}
-                        FilledIcon={ACTION_ICONS.delete.hover}
-                    />
                 </div>
             </div>
         </div>

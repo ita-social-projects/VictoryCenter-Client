@@ -91,6 +91,9 @@ export const ProgramsSection: React.FC = () => {
                 ) : (
                     programsByCategory?.map((item) => <ProgramCard key={item.id} program={item} variant="program" />)
                 )}
+                {!isLoading && !error && programsByCategory?.length === 0 && (
+                    <p className={styles['empty-message']}>{t('NO_PROGRAMS')}</p>
+                )}
             </div>
         </div>
     );

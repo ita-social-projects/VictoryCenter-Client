@@ -7,6 +7,7 @@ import { TeamCategory } from '@/types/admin/team-category';
 import { TranslationStatus, LocalizationLanguage } from '@/types/common/language';
 import { useTranslateTeamCategory } from '@/hooks/admin/use-translate-team-category/useTranslateTeamCategory';
 import { TranslateTeamCategoryModal } from './TranslateTeamCategoryModal';
+import { ToastType } from '@/types/admin/toast';
 
 let mockFormIsValid = true;
 let mockFormIsDirty = true;
@@ -206,7 +207,10 @@ describe('TranslateTeamCategoryModal', () => {
 
         clickSave();
 
-        await waitFor(() => expect(mockTranslateTeamCategory).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(mockTranslateTeamCategory).toHaveBeenCalled();
+            expect(mockAddToast).toHaveBeenCalledWith(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
+        });
         expect(mockFormReset).not.toHaveBeenCalled();
         expect(getForm()).toHaveAttribute('data-selected', String(CATEGORY_WITHOUT_LOCALIZATION.id));
         expect(props.onClose).not.toHaveBeenCalled();

@@ -159,6 +159,7 @@ export const TranslateHippotherapySectionForm = forwardRef<
                                 onChange={(event) => handleChange(field, event.target.value)}
                                 onBlur={() => handleBlur(field)}
                                 normalizeValue={getNormalizedInputTextWhileTyping}
+                                showCounterBelow
                             />
                         ) : (
                             <RichTextInputGroup

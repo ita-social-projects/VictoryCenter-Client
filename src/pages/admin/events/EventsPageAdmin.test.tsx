@@ -1986,6 +1986,31 @@ describe('EventsPageAdmin', () => {
         expect(screen.queryByTestId('rendered-event-1')).not.toBeInTheDocument();
     });
 
+    it('keeps the list when the search is cleared without selecting a suggestion', async () => {
+        const user = await setUpSingleEventPage();
+
+        const fetchCallsBeforeClear = mockedEventsApi.fetchEvents.mock.calls.length;
+
+        await user.click(screen.getByText('Clear Search'));
+
+        expect(screen.getByTestId('rendered-event-101')).toBeInTheDocument();
+        expect(mockedEventsApi.fetchEvents).toHaveBeenCalledTimes(fetchCallsBeforeClear);
+    });
+
+    it('keeps the filtered list when the search is cleared after the status filter has replaced the selected suggestion', async () => {
+        const user = await setUpStatusAwareEventPage();
+
+        await user.click(screen.getByText('Select Suggestion'));
+        expect(await screen.findByTestId('rendered-event-1')).toBeInTheDocument();
+
+        await enableStatusFilter(user);
+        expect(await screen.findByTestId('rendered-event-101')).toBeInTheDocument();
+
+        await user.click(screen.getByText('Clear Search'));
+
+        expect(screen.getByTestId('rendered-event-101')).toBeInTheDocument();
+    });
+
     it('refetches the current category without the status filter when the search is cleared after selecting a same-category suggestion', async () => {
         const user = await setUpStatusAwareEventPage();
 

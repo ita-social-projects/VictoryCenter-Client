@@ -96,24 +96,16 @@
 
 .primary-dark {
     background-color: c.$blue-900;
-    color: c.$grey-50;
+    box-shadow: inset 0 0 0 1px c.$public-brand-dark;
+    color: c.$public-page-background;
 
     &:not(.disabled):not(:disabled) {
-        &:hover {
-            background-color: c.$light-blue-500;
-            color: c.$white;
-        }
-
-        &:focus-visible {
-            box-shadow: inset 0 0 0 1px c.$grey-50;
-            background-color: c.$light-blue-400;
-            color: c.$white;
-        }
-
+        &:hover,
+        &:focus-visible,
         &:active {
-            box-shadow: inset 0 0 0 1px c.$grey-50;
-            background-color: c.$light-blue-400;
-            color: c.$white;
+            background-color: c.$public-brand-secondary;
+            box-shadow: inset 0 0 0 1px c.$public-page-background;
+            color: c.$public-page-background;
         }
     }
 
@@ -121,23 +113,19 @@
     &:disabled {
         background-color: c.$grey-600;
         color: c.$grey-50;
+        box-shadow: none;
     }
 }
 
 .primary-light {
     background-color: c.$yellow-500;
-    color: c.$blue-900;
+    color: c.$public-brand-dark;
 
     &:not(.disabled):not(:disabled) {
-        &:hover {
-            background-color: c.$blue-900;
-            color: c.$white;
-        }
-
+        &:hover,
         &:focus-visible,
         &:active {
-            box-shadow: inset 0 0 0 1px c.$blue-500;
-            background-color: c.$blue-700;
+            background-color: c.$public-brand-dark;
             color: c.$white;
         }
     }
@@ -150,19 +138,15 @@
 }
 
 .secondary-dark {
-    color: c.$blue-900;
-    box-shadow: inset 0 0 0 1px c.$blue-900;
+    color: c.$public-brand-dark;
+    box-shadow: inset 0 0 0 1px c.$public-brand-dark;
 
     &:not(.disabled):not(:disabled) {
-        &:hover {
-            box-shadow: inset 0 0 0 1px c.$light-blue-500;
-            color: c.$light-blue-500;
-        }
-
+        &:hover,
         &:focus-visible,
         &:active {
-            box-shadow: inset 0 0 0 1px c.$light-blue-400;
-            color: c.$light-blue-400;
+            box-shadow: inset 0 0 0 1px c.$public-brand-secondary;
+            color: c.$public-brand-secondary;
         }
     }
 
@@ -179,12 +163,8 @@
 
     &:not(.disabled):not(:disabled) {
         &:hover {
-            box-shadow: inset 0 0 0 1px c.$yellow-500;
-            color: c.$yellow-500;
-
-            .icon {
-                color: c.$grey-50;
-            }
+            box-shadow: inset 0 0 0 1px c.$public-brand-dark;
+            color: c.$public-brand-dark;
         }
 
         &:focus-visible,
@@ -206,17 +186,17 @@
 }
 
 .tertiary {
-    color: c.$blue-900;
+    color: c.$public-brand-dark;
     box-shadow: inset 0 -1px 0 0 currentColor;
 
     &:not(.disabled):not(:disabled) {
         &:hover {
-            color: c.$light-blue-600;
+            color: c.$public-brand-secondary;
         }
 
         &:focus-visible,
         &:active {
-            color: c.$blue-500;
+            color: c.$public-brand-dark;
             box-shadow: none;
         }
 

@@ -96,7 +96,7 @@
     }
 
     .highlight-yellow {
-        background-color: colors.$yellow-400;
+        background-color: colors.$public-brand-accent;
         position: relative;
 
         &::before {
@@ -106,12 +106,13 @@
             bottom: 0;
             right: 100%;
             width: 100vw;
-            background-color: colors.$yellow-400;
+            background-color: colors.$public-brand-accent;
         }
     }
 
     .highlight-blue {
-        background-color: colors.$light-blue-200;
+        background-color: colors.$public-brand-secondary;
+        color: colors.$public-page-background;
         position: relative;
         z-index: z-index.public(programs-page-intro-section-text);
 
@@ -122,7 +123,7 @@
             bottom: 0;
             left: 100%;
             width: 100vw;
-            background-color: colors.$light-blue-200;
+            background-color: colors.$public-brand-secondary;
             z-index: z-index.public(programs-page-intro-section-background);
         }
     }

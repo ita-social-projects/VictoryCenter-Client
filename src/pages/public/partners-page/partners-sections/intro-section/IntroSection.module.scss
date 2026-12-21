@@ -39,6 +39,7 @@
     text-transform: uppercase;
     margin-bottom: 0;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    color: c.$public-page-background;
 }
 
 .title-line {
@@ -62,6 +63,7 @@
     opacity: 0.9;
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
     margin-top: 2rem;
+    color: c.$public-page-background;
 }
 
 @media (max-width: 1024px) {

@@ -1,5 +1,6 @@
 @use '@/assets/sass/mixins/typography.mixins' as type;
 @use '@/assets/sass/variables/typography' as t;
+@use '@/assets/sass/variables/colors' as c;
 @import '../shared/BaseSectionTemplate.module.scss';
 
 $img-width: 1330px;
@@ -7,7 +8,7 @@ $img-height: 680px;
 
 .container {
     @extend %section-container;
-    background-color: #fff;
+    background-color: var(--section-template-bg, #{c.$white});
     display: flex;
     flex-direction: column;
 }

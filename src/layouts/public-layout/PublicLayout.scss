@@ -1,7 +1,15 @@
 @use '@/assets/sass/variables/colors';
 
+body:has(.public-layout) {
+    background-color: colors.$public-page-background;
+}
+
 .public-layout {
-    background-color: colors.$grey-50;
+    --section-template-bg: #{colors.$public-page-background};
+    --section-template-card-bg: #{colors.$public-brand-accent-70};
+    --section-template-divider: #{colors.$public-brand-secondary-50};
+    --faq-hover-color: #{colors.$public-brand-secondary};
+    background-color: colors.$public-page-background;
     max-width: 1440px;
     margin-inline: auto;
     overflow-x: clip;

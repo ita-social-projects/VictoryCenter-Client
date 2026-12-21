@@ -6,7 +6,7 @@
 .container {
     @extend %section-container;
     width: 100%;
-    background-color: c.$white;
+    background-color: var(--section-template-bg, #{c.$white});
 
     padding: 20px clamp(0px, 3vw, 16px);
     box-sizing: border-box;

@@ -34,12 +34,12 @@
         }
 
         .donateTab:hover {
-            border-bottom: 0.125rem solid colors.$grey-900;
+            border-bottom: 0.125rem solid colors.$public-brand-secondary-50;
             color: colors.$grey-900;
         }
 
         .donateTab.active {
-            border-bottom: 0.125rem solid colors.$light-blue-500;
+            border-bottom: 0.125rem solid colors.$public-brand-secondary;
             color: colors.$blue-500;
         }
     }

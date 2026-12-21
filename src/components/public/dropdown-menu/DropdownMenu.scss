@@ -23,7 +23,7 @@
         left: 0;
         top: 100%;
         width: 200%;
-        background-color: white;
+        background-color: colors.$public-page-background;
         z-index: z-index.public(dropdown-menu);
     }
 
@@ -31,6 +31,6 @@
         display: block;
         width: 100%;
         padding: 16px 8px 12px 16px;
-        border-bottom: 1px solid colors.$blue-50;
+        border-bottom: 1px solid colors.$public-brand-accent;
     }
 }

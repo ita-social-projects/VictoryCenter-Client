@@ -96,7 +96,7 @@
         gap: 5rem;
 
         a {
-            @include utilits.link-base(black, colors.$blue-300, colors.$blue-100);
+            @include utilits.link-base(colors.$blue-900, colors.$grey-900, colors.$grey-800);
 
             &.disable {
                 @include utilits.link-disabled();
@@ -153,7 +153,11 @@
         }
 
         button:hover {
-            color: colors.$blue-100;
+            color: colors.$grey-900;
+        }
+
+        button:active {
+            color: colors.$grey-800;
         }
 
         .social-media {
@@ -169,7 +173,7 @@
             background: none;
             border: none;
             padding: 0;
-            color: black;
+            color: colors.$blue-900;
             cursor: pointer;
             transition: color 0.2s;
         }
@@ -209,7 +213,7 @@
 
     @keyframes color-change {
         0% {
-            color: colors.$light-blue-300;
+            color: colors.$public-brand-accent;
         }
 
         40% {
@@ -221,7 +225,7 @@
         }
 
         100% {
-            color: colors.$light-blue-300;
+            color: colors.$public-brand-accent;
         }
     }
 }
@@ -404,7 +408,6 @@
         margin-top: 2rem;
         align-items: flex-start;
         padding: 0 1rem;
-
 
         .main-block {
             border-top: none;

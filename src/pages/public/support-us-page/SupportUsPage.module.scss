@@ -1,6 +1,6 @@
 @use '@/assets/sass/variables/colors' as c;
 
 .page {
-    background-color: c.$light-blue-50;
+    background-color: c.$public-page-background;
     min-height: 100vh;
 }

@@ -50,12 +50,12 @@
 }
 
 .highlight-yellow {
-    @include utils.yellow-bg-text;
-    box-shadow: 0.225em 0 0 colors.$yellow-400;
+    @include utils.accent-bg-text;
+    box-shadow: 0.225em 0 0 colors.$public-brand-accent;
 }
 
 .highlight-blue {
-    @include utils.blue-bg-text;
+    @include utils.secondary-bg-text;
 }
 
 .additional-info {

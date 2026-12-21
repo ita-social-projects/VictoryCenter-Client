@@ -135,7 +135,7 @@
 .button {
     @include type.body-2-semibold;
 
-    background-color: c.$white;
+    background-color: c.$public-page-background;
     color: c.$blue-900;
 
     &:hover,

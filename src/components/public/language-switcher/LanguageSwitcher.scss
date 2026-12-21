@@ -1,4 +1,8 @@
+@use '@/assets/sass/variables/colors';
+
 .language-switcher {
+    --select-options-bg: #{colors.$public-page-background};
+    --select-option-hover-bg: #{colors.$public-brand-accent-30};
     width: 3.5rem;
     &-head {
         width: 3.5rem;

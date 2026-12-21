@@ -7,7 +7,7 @@
     align-items: center;
     width: 100%;
     min-height: 300px;
-    background-color: c.$white;
+    background-color: c.$public-page-background;
     padding: 64px 16px;
 
     @media (min-width: 560px) {
@@ -23,7 +23,7 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    border-top: 2px solid c.$light-blue-100;
+    border-top: 2px solid c.$public-brand-secondary-50;
     padding-top: 24px;
     gap: 16px;
 
@@ -63,6 +63,6 @@
 }
 
 .faq-card-faq-section {
-    border-bottom-color: c.$light-blue-100;
+    border-bottom-color: c.$public-brand-secondary-50;
     width: 100%;
 }

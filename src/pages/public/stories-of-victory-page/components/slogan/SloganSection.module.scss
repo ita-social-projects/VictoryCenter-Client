@@ -61,10 +61,10 @@ section {
 }
 
 .yellow {
-    background: colors.$yellow-400;
+    background: colors.$public-brand-accent;
 
     &:before {
-        background: colors.$yellow-400;
+        background: colors.$public-brand-accent;
         content: '';
         width: 100vw;
         height: $line-height-375;
@@ -82,11 +82,12 @@ section {
 }
 
 .blue {
-    background: colors.$light-blue-200;
+    background: colors.$public-brand-secondary;
+    color: colors.$public-page-background;
     z-index: 1;
 
     &:before {
-        background: colors.$light-blue-200;
+        background: colors.$public-brand-secondary;
         content: '';
         width: 100vw;
         height: $line-height-375;

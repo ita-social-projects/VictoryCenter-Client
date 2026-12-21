@@ -23,7 +23,7 @@
 }
 
 .yellow {
-    @include utils.yellow-bg-text;
+    @include utils.accent-bg-text;
 }
 
 .no-wrap {
@@ -32,7 +32,7 @@
 
 .sign {
     padding-left: 10px;
-    background: colors.$yellow-400;
+    background: colors.$public-brand-accent;
 
     @media (min-width: 560px) {
         padding-left: 12px;
@@ -49,7 +49,7 @@
 }
 
 .blue {
-    @include utils.blue-bg-text;
+    @include utils.secondary-bg-text;
 }
 
 .break-text {

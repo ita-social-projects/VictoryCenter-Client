@@ -78,6 +78,27 @@ export const REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION = {
     },
 };
 
+const formatMetricBound = (value: number): string => String(value).replace('.', ',');
+
+export const REPORTS_PROGRAM_OUTCOMES_VALIDATION = {
+    maxDecimalPlaces: 1,
+    eventsConductedCount: { min: 0, max: 2_147_483_647 },
+    distress: { min: 0, max: 10 },
+    distressChangePercent: { min: -100, max: 999.9 },
+    percent: { min: 0, max: 100 },
+    npsScore: { min: -100, max: 100 },
+};
+
+export const REPORTS_PROGRAM_OUTCOMES_TEXT = {
+    VALIDATION: {
+        INVALID_NUMBER: 'Введіть число, наприклад 6,8',
+        INVALID_INTEGER: 'Введіть ціле число',
+        TOO_MANY_DECIMALS: 'Не більше 1 знаку після коми',
+        getRangeError: (min: number, max: number) =>
+            `Значення має бути від ${formatMetricBound(min)} до ${formatMetricBound(max)}`,
+    },
+};
+
 export const PDF_FILES_SECTION_VALIDATION = {
     max_file_size_bytes: 10 * 1024 * 1024,
     title: {

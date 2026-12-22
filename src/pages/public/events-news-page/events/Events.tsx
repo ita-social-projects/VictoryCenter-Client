@@ -21,6 +21,8 @@ export interface EventsProps extends EventsData {
 }
 
 const PAGE_SIZE = 8;
+// Max limit of the published events endpoint
+const LOAD_MORE_LIMIT = 100;
 const getEventId = (item: EventsNews) => item.id;
 
 export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
@@ -55,6 +57,7 @@ export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
         autoFetchDependencies: [currentLanguage, selectedTagId],
         getUniqueId: getEventId,
         pageSize: PAGE_SIZE,
+        loadMoreLimit: LOAD_MORE_LIMIT,
     });
 
     return (

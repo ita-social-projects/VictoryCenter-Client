@@ -28,6 +28,8 @@ export interface useDataPaginationFetchProps<TResult> {
     /** Optional function to extract unique ID from items to prevent duplicates during pagination fetch*/
     getUniqueId?: (item: TResult) => string | number;
     pageSize?: number;
+    /** Optional limit for each fetchMore call. Defaults to pageSize */
+    loadMoreLimit?: number;
 }
 
 export const useDataPaginationFetch = <TResult>({
@@ -38,19 +40,20 @@ export const useDataPaginationFetch = <TResult>({
     autoFetchDependencies = [],
     autoFetchDisabled = false,
     pageSize = 10,
+    loadMoreLimit = pageSize,
 }: useDataPaginationFetchProps<TResult>): UseDataPaginationFetchResult<TResult> => {
     const [data, setData] = useState<TResult[]>(initialData);
     const [hasMore, setHasMore] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<any | null>(null);
-    const currentPageRef = useRef(0);
+    const nextOffsetRef = useRef(0);
     const abortControllerRef = useRef<AbortController | null>(null);
 
     const resetList = useCallback(() => {
         setData([]);
         setHasMore(true);
         setError(null);
-        currentPageRef.current = 0;
+        nextOffsetRef.current = 0;
     }, []);
 
     const fetchData = useCallback(
@@ -63,14 +66,15 @@ export const useDataPaginationFetch = <TResult>({
             setError(null);
             if (isReset) {
                 setData([]);
-                currentPageRef.current = 0;
+                nextOffsetRef.current = 0;
             }
 
             try {
-                const pageToFetch = isReset ? 0 : currentPageRef.current;
+                const offset = isReset ? 0 : nextOffsetRef.current;
+                const limit = isReset ? pageSize : loadMoreLimit;
                 const paginationParams: PaginationRequestParams = {
-                    offset: pageToFetch * pageSize,
-                    limit: pageSize,
+                    offset,
+                    limit,
                     requestOptions: { cancellationSignal: newAbortController.signal },
                 };
 
@@ -79,9 +83,8 @@ export const useDataPaginationFetch = <TResult>({
                 // Check abort status before updating state
                 if (newAbortController.signal.aborted) return;
 
-                const totalFetchedPages = pageToFetch + 1;
-                const maxPossibleItems = totalFetchedPages * pageSize;
-                const newHasMore = maxPossibleItems < result.totalItemsCount;
+                const nextOffset = offset + limit;
+                const newHasMore = nextOffset < result.totalItemsCount;
 
                 setData((prev) => {
                     if (isReset) {
@@ -98,7 +101,7 @@ export const useDataPaginationFetch = <TResult>({
                 });
 
                 setHasMore(newHasMore);
-                currentPageRef.current = pageToFetch + 1;
+                nextOffsetRef.current = nextOffset;
             } catch (error: any) {
                 if (axios.isCancel?.(error) || error.name === 'CanceledError' || error.name === 'AbortError') {
                     return;
@@ -113,7 +116,7 @@ export const useDataPaginationFetch = <TResult>({
                 }
             }
         },
-        [getUniqueId, pageSize, fetchHandler],
+        [getUniqueId, pageSize, loadMoreLimit, fetchHandler],
     );
 
     const fetchMore = useCallback(() => {

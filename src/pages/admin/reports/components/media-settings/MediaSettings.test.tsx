@@ -6,10 +6,12 @@ import { useDataFetch } from '@/hooks/common/use-data-fetch/useDataFetch';
 import { ReportsApi } from '@/services/api/admin/reports/reports-api';
 import { useAdminClient } from '@/hooks/admin/use-admin-client/useAdminClient';
 import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
-import { REPORTS_TEXT } from '@/const/admin/reports';
+import { REPORTS_PROGRAM_OUTCOMES_TEXT as REPORTS_TEXT_OUTCOMES, REPORTS_TEXT } from '@/const/admin/reports';
 import { ToastType } from '@/types/admin/toast';
 import { ReportsMediaBlockProps } from '../block-component/ReportsMediaBlock';
 import { formatCollectedAmount } from '@/utils/functions/formatters/report-amount-formatters';
+import { ReportsMetricsBlockProps } from '../metrics-block/ReportsMetricsBlock';
+import { EMPTY_REPORTS_PROGRAM_OUTCOMES } from '@/utils/functions/mappers/admin/reports-mapper/reports-mapper';
 
 jest.mock('@/components/common/inline-loader/InlineLoader', () => ({
     InlineLoader: ({ size }: { size: number }) => <div data-testid="inline-loader">Loader size {size}</div>,
@@ -43,6 +45,15 @@ jest.mock('../block-component/ReportsMediaBlock', () => ({
                 <span data-testid={`amount-${props.windowTitle}`}>{props.values.totalAmount}</span>
             </div>
         );
+    },
+}));
+
+const metricsBlockProps: Record<string, ReportsMetricsBlockProps> = {};
+
+jest.mock('../metrics-block/ReportsMetricsBlock', () => ({
+    ReportsMetricsBlock: (props: any) => {
+        metricsBlockProps[props.windowTitle] = props;
+        return <div data-testid={`metrics-block-${props.windowTitle}`} />;
     },
 }));
 
@@ -100,7 +111,24 @@ describe('MediaSettings', () => {
             image: { id: 2, url: 'changed-lives-image.jpg', mimeType: 'image/jpeg' },
             imageId: 2,
         },
+        programOutcomes: {
+            eventsConductedCount: 0,
+            avgDistressBefore: 6.8,
+            avgDistressAfter: 3.4,
+            distressChangePercent: -50,
+            npsPromotersPercent: 70,
+            npsPassivesPercent: 20.5,
+            npsDetractorsPercent: 9.5,
+            npsScore: -12.5,
+        },
     };
+
+    const { EVENTS_WINDOW, DISTRESS_WINDOW, NPS_WINDOW } = REPORTS_TEXT.FORM.LABEL;
+
+    const getMetricField = (windowTitle: string, id: string) =>
+        metricsBlockProps[windowTitle].fields.find((field) => field.id === id)!;
+
+    const getPublishButton = () => screen.getByRole('button', { name: REPORTS_TEXT.BUTTON.PUBLISH });
 
     const defaultProps = {
         resetCounter: 0,
@@ -136,6 +164,7 @@ describe('MediaSettings', () => {
         jest.clearAllMocks();
         collectedFundsBlockProps = null;
         changedLivesBlockProps = null;
+        Object.keys(metricsBlockProps).forEach((key) => delete metricsBlockProps[key]);
 
         mockedUseAdminClient.mockReturnValue('mock-client');
         mockedUseToast.mockReturnValue({ addToast: mockAddToast });
@@ -326,6 +355,7 @@ describe('MediaSettings', () => {
                 data: {
                     collectedFunds: { title: '1', titleEn: '2', image: null, imageId: null },
                     changedLives: { title: '3', titleEn: '4', changedLives: 5, image: null, imageId: null },
+                    programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
                 },
             });
 
@@ -390,6 +420,139 @@ describe('MediaSettings', () => {
 
             expect(result).toBe(false);
             expect(mockAddToast).toHaveBeenCalledWith(REPORTS_TEXT.MESSAGE.FAIL_TO_UPDATE_REPORT, ToastType.Error);
+        });
+    });
+
+    describe('Programme outcomes', () => {
+        it('should render the events, distress and NPS blocks between the participants and funds blocks', () => {
+            renderComponent();
+
+            const blocks = screen.getAllByTestId(/^(media|metrics)-block-/).map((el) => el.dataset.testid);
+
+            expect(blocks).toEqual([
+                `media-block-${REPORTS_TEXT.FORM.LABEL.PARTICIPANTS_WINDOW}`,
+                `metrics-block-${EVENTS_WINDOW}`,
+                `metrics-block-${DISTRESS_WINDOW}`,
+                `metrics-block-${NPS_WINDOW}`,
+                `media-block-${REPORTS_TEXT.FORM.LABEL.COLLECTED_FUNDS_WINDOW}`,
+            ]);
+            expect(metricsBlockProps[DISTRESS_WINDOW].fields.map((field) => field.id)).toEqual([
+                'avgDistressBefore',
+                'avgDistressAfter',
+                'distressChangePercent',
+            ]);
+            expect(metricsBlockProps[NPS_WINDOW].fields.map((field) => field.id)).toEqual([
+                'npsPromotersPercent',
+                'npsPassivesPercent',
+                'npsDetractorsPercent',
+                'npsScore',
+            ]);
+        });
+
+        it('should show saved values as entered, keeping 0 and negative values', () => {
+            renderComponent();
+
+            expect(getMetricField(EVENTS_WINDOW, 'eventsConductedCount').value).toBe('0');
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').value).toBe('6,8');
+            expect(getMetricField(DISTRESS_WINDOW, 'distressChangePercent').value).toBe('-50');
+            expect(getMetricField(NPS_WINDOW, 'npsPassivesPercent').value).toBe('20,5');
+            expect(getMetricField(NPS_WINDOW, 'npsScore').value).toBe('-12,5');
+        });
+
+        it('should show empty fields when no outcomes are saved', () => {
+            mockDataFetch({
+                data: { ...defaultMediaSettingsData, programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES },
+            });
+
+            renderComponent();
+
+            const values = Object.values(metricsBlockProps).flatMap((block) => block.fields.map((f) => f.value));
+            expect(values).toHaveLength(8);
+            expect(values.every((value) => value === '')).toBe(true);
+        });
+
+        it('should submit the values as entered and send null for cleared fields', async () => {
+            mockedReportsApi.updateMediaSettings.mockResolvedValue(defaultMediaSettingsData as any);
+            const { ref } = renderComponent();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onChange('avgDistressAfter', '2,1');
+                metricsBlockProps[NPS_WINDOW].onChange('npsScore', ' ');
+            });
+            await act(async () => {
+                await ref.current?.submit();
+            });
+
+            expect(mockedReportsApi.updateMediaSettings).toHaveBeenCalledWith(
+                'mock-client',
+                expect.objectContaining({
+                    programOutcomes: {
+                        ...defaultMediaSettingsData.programOutcomes,
+                        avgDistressAfter: 2.1,
+                        npsScore: null,
+                    },
+                }),
+            );
+        });
+
+        it('should mark the form dirty when an outcome changes', () => {
+            renderComponent();
+
+            act(() => {
+                metricsBlockProps[EVENTS_WINDOW].onChange('eventsConductedCount', '12');
+            });
+
+            expect(mockOnDirtyChange).toHaveBeenCalledWith(true);
+        });
+
+        it('should show an error on blur and block publishing for an out-of-range value', () => {
+            renderComponent();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onBlur('avgDistressBefore', '11');
+            });
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').error).toBeDefined();
+            expect(getPublishButton()).toBeDisabled();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onBlur('avgDistressBefore', '9,9');
+            });
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').error).toBeUndefined();
+            expect(getPublishButton()).toBeEnabled();
+        });
+
+        it('should not call the API when an outcome is not a number', async () => {
+            const { ref } = renderComponent();
+
+            act(() => {
+                metricsBlockProps[EVENTS_WINDOW].onChange('eventsConductedCount', 'abc');
+            });
+
+            let result: boolean | undefined;
+            await act(async () => {
+                result = await ref.current?.submit();
+            });
+
+            expect(result).toBe(false);
+            expect(mockedReportsApi.updateMediaSettings).not.toHaveBeenCalled();
+            expect(getMetricField(EVENTS_WINDOW, 'eventsConductedCount').error).toBe(
+                REPORTS_TEXT_OUTCOMES.VALIDATION.INVALID_INTEGER,
+            );
+        });
+
+        it('should restore the saved outcomes when the form is reset', () => {
+            const { rerender, ref } = renderComponent();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onChange('avgDistressBefore', '1');
+            });
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').value).toBe('1');
+
+            rerender(<MediaSettings ref={ref} {...defaultProps} resetCounter={1} />);
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').value).toBe('6,8');
         });
     });
 });

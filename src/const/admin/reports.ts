@@ -10,6 +10,22 @@ export const REPORTS_TEXT = {
             COLLECTED_FUNDS: 'Зібрані кошти',
             PARTICIPANTS: 'Учасників, які пройшли програми',
             WINDOW_DESCRIPTION: 'Фото «Репрезентативне фото»',
+            EVENTS_WINDOW: 'Вікно 2: Проведені події',
+            EVENTS_DESCRIPTION: 'Ціле число, 0 або більше',
+            EVENTS_CONDUCTED: 'Проведених подій у межах програм',
+            DISTRESS_WINDOW: 'Вікно 3: Рівень дистресу (SUDS)',
+            DISTRESS_DESCRIPTION:
+                'Шкала від 0 до 10, до 1 знаку після коми. Усі значення вводяться вручну і не розраховуються автоматично.',
+            AVG_DISTRESS_BEFORE: 'Середній рівень до участі (0–10)',
+            AVG_DISTRESS_AFTER: 'Середній рівень після участі (0–10)',
+            DISTRESS_CHANGE_PERCENT: 'Зміна рівня дистресу, % (від -100 до 999,9)',
+            NPS_WINDOW: 'Вікно 4: Індекс лояльності (NPS)',
+            NPS_DESCRIPTION:
+                'Відсотки від 0 до 100, NPS-бал від -100 до 100, до 1 знаку після коми. Усі значення вводяться вручну і не розраховуються автоматично.',
+            NPS_PROMOTERS_PERCENT: 'Промоутери, %',
+            NPS_PASSIVES_PERCENT: 'Нейтральні, %',
+            NPS_DETRACTORS_PERCENT: 'Критики, %',
+            NPS_SCORE: 'NPS-бал (від -100 до 100, не відсоток)',
         },
         MAX_LENGTH: {
             TITLE: 50,

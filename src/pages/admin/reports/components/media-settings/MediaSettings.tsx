@@ -13,6 +13,7 @@ import { ReportsPublicApi } from '@/services/api/public/reports/reports-api';
 import { ReportsMediaSettings } from '@/types/admin/reports';
 import { RequestOptions } from '@/types/common/api';
 import { formatCollectedAmount } from '@/utils/functions/formatters/report-amount-formatters';
+import { EMPTY_REPORTS_PROGRAM_OUTCOMES } from '@/utils/functions/mappers/admin/reports-mapper/reports-mapper';
 import { ToastType } from '@/types/admin/toast';
 import { Button } from '@/components/admin/button/Button';
 import axios from 'axios';
@@ -138,6 +139,7 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
             initialData: {
                 collectedFunds: { title: '', titleEn: '', image: null, imageId: null },
                 changedLives: { title: '', titleEn: '', changedLives: 0, image: null, imageId: null },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             },
             fetchHandler: fetchMediaSettingsHandler,
             autoFetchDisabled: false,

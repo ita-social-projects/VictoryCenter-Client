@@ -163,7 +163,8 @@ export const EventModal = (props: EventModalProps) => {
     } = useForm<EventFormValues>({
         resolver: yupResolver(EventValidationSchema as Yup.ObjectSchema<EventFormValues>),
         defaultValues: initialFormState,
-        mode: 'onTouched',
+        mode: 'onBlur',
+        reValidateMode: 'onBlur',
         context: { isPublishing },
     });
 

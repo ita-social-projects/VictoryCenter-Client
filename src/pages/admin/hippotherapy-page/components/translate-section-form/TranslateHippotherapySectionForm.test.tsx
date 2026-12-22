@@ -213,6 +213,23 @@ describe('TranslateHippotherapySectionForm', () => {
         expect(input).toHaveValue('Valid title');
     });
 
+    it('shows the character counter of a text input below the field instead of inside it', () => {
+        const textField: HippotherapyTranslationFieldConfig = {
+            name: 'title',
+            label: 'Заголовок',
+            maxLength: 50,
+            isRequired: true,
+            type: 'text',
+        };
+
+        const { container } = render(
+            <TranslateHippotherapySectionForm fields={[textField]} fieldIdPrefix="text-test" onSubmit={jest.fn()} />,
+        );
+
+        expect(container.querySelector('.char-limit-input__counter')).not.toBeInTheDocument();
+        expect(container.querySelector('#text-test-title-character-count')).toHaveTextContent('0/50');
+    });
+
     it('renders four read-only description images beside fields configured with image indexes', () => {
         const fields: HippotherapyTranslationFieldConfig[] = Array.from({ length: 4 }, (_, imageIndex) => ({
             name: `description${imageIndex + 1}`,

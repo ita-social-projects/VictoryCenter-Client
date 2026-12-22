@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './Header.scss';
-import { ReactComponent as VictoryCenterLogo } from '@/assets/icons/logo-with-text.svg';
+import logo from '@/assets/icons/logo-equirehab.svg';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { DropdownLink, DropdownMenu } from '@/components/public/dropdown-menu/DropdownMenu';
 import { ReactComponent as BurgerIcon } from '@/assets/icons/burger.svg';
@@ -43,7 +43,7 @@ export const Header = () => {
                 <div className="header-content-container">
                     <div className="logo-container">
                         <Link to="/">
-                            <VictoryCenterLogo className="logo" />
+                            <img src={logo} alt="EquiRehab" className="logo" />
                         </Link>
                     </div>
 

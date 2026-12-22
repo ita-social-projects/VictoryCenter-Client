@@ -5,6 +5,7 @@
 @use '@/assets/sass/mixins/typography.mixins' as t;
 
 $header-height: 4rem;
+$header-height-desktop: 5.875rem;
 
 .header-block {
     position: fixed;
@@ -17,6 +18,10 @@ $header-height: 4rem;
     box-sizing: border-box;
     max-width: 1440px;
     overflow: visible;
+
+    @media (min-width: 1025px) {
+        height: $header-height-desktop;
+    }
 
     .header-content-container {
         display: flex;
@@ -36,6 +41,12 @@ $header-height: 4rem;
             .logo {
                 user-select: none;
                 cursor: pointer;
+                height: 3rem;
+                width: auto;
+
+                @media (min-width: 1025px) {
+                    height: 4.375rem;
+                }
             }
         }
 
@@ -71,6 +82,10 @@ $header-height: 4rem;
 .header-spacer {
     height: $header-height;
     width: 100%;
+
+    @media (min-width: 1025px) {
+        height: $header-height-desktop;
+    }
 }
 
 .burger-menu-icon {

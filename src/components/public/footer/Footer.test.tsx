@@ -13,12 +13,11 @@ jest.mock('@/services/api/public/company-profile/company-profile-api', () => ({
 
 let mockHiddenSections: string[] = [];
 
+jest.mock('@/assets/icons/logo-equirehab-uk.svg', () => 'logo-equirehab-uk.svg');
+jest.mock('@/assets/icons/logo-equirehab-en.svg', () => 'logo-equirehab-en.svg');
+
 jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvider', () => ({
     useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
-}));
-
-jest.mock('@/assets/icons/logo-with-text.svg', () => ({
-    ReactComponent: (props: any) => <svg {...props} data-testid="victory-logo" />,
 }));
 
 jest.mock('@/assets/icons/mail.svg', () => ({
@@ -50,7 +49,7 @@ describe('Footer', () => {
 
         render(<Footer />, { wrapper: MemoryRouter });
 
-        expect(screen.getAllByTestId('victory-logo')).toHaveLength(expectedLogoCount);
+        expect(screen.getAllByAltText('EquiRehab')).toHaveLength(expectedLogoCount);
         expect(screen.getByTestId('mail-icon')).toBeInTheDocument();
     });
 
@@ -86,6 +85,34 @@ describe('Footer', () => {
 
         const publicationsLink = screen.getByRole('link', { name: 'Publications' });
         expect(publicationsLink).toHaveAttribute('href', '/en/publications');
+
+        unmount();
+        await act(async () => {
+            await i18n.changeLanguage('uk');
+        });
+    });
+
+    it('renders the Ukrainian logo when the language is Ukrainian', () => {
+        (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+
+        render(<Footer />, { wrapper: MemoryRouter });
+
+        screen.getAllByAltText('EquiRehab').forEach((logo) => {
+            expect(logo).toHaveAttribute('src', expect.stringContaining('logo-equirehab-uk'));
+        });
+    });
+
+    it('renders the English logo when the language is English', async () => {
+        await act(async () => {
+            await i18n.changeLanguage('en');
+        });
+
+        (getPublicCompanyProfile as jest.Mock).mockRejectedValueOnce(new Error('fail'));
+        const { unmount } = render(<Footer />, { wrapper: MemoryRouter });
+
+        screen.getAllByAltText('EquiRehab').forEach((logo) => {
+            expect(logo).toHaveAttribute('src', expect.stringContaining('logo-equirehab-en'));
+        });
 
         unmount();
         await act(async () => {

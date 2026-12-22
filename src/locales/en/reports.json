@@ -1,10 +1,11 @@
 {
     "summary": {
-        "collected": "Total raised",
+        "collected": "Funds raised to support the programmes",
+        "participants": "Participants who completed the programmes",
+        "events": "Events held within the programmes",
         "expenses": "Main Expenses",
         "income": "Sources of funds",
-        "programs": "Allocation of funds by program",
-        "lives": "Lives impacted"
+        "programs": "Allocation of funds by program"
     },
     "reports": {
         "title": "Documents",

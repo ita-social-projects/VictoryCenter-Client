@@ -6,10 +6,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { LOGIN_CONST } from '@/const/admin/login';
 
-jest.mock('@/assets/icons/logo-with-text.svg', () => ({
-    ReactComponent: (props: any) => <svg {...props} data-testid="logo-icon" />,
-}));
-
 jest.mock('@/assets/icons/eye-opened.svg', () => ({
     ReactComponent: (props: any) => <svg {...props} data-testid="eye-opened-icon" />,
 }));
@@ -45,7 +41,7 @@ describe('<LoginForm />', () => {
             </MemoryRouter>,
         );
 
-        expect(screen.getByTestId('logo-icon')).toBeInTheDocument();
+        expect(screen.getByAltText('EquiRehab')).toBeInTheDocument();
 
         expect(screen.getByText(LOGIN_CONST.FORM.TITLE)).toBeInTheDocument();
 

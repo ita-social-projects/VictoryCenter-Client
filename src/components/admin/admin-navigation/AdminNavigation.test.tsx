@@ -34,10 +34,6 @@ jest.mock('@/assets/icons/exit-icon.svg', () => ({
     ReactComponent: (props: any) => <svg data-testid="exit-icon" {...props} />,
 }));
 
-jest.mock('@/assets/icons/logo-with-text.svg', () => ({
-    ReactComponent: (props: any) => <svg data-testid="logo" {...props} />,
-}));
-
 jest.mock('@/components/admin/button/Button', () => ({
     Button: ({ children, onClick, className, disabled }: any) => (
         <button type="button" onClick={onClick} className={className} disabled={disabled}>
@@ -73,7 +69,7 @@ describe('AdminNavigation', () => {
     it('renders logo, navigation links and exit button', () => {
         render(<AdminNavigation />);
 
-        expect(screen.getByTestId('logo')).toBeInTheDocument();
+        expect(screen.getByAltText('EquiRehab')).toBeInTheDocument();
 
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.TEAM_MEMBERS })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: COMMON_TEXT_ADMIN.TAB.PROGRAMS })).toBeInTheDocument();

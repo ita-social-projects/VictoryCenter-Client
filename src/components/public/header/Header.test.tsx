@@ -307,6 +307,16 @@ describe('Header', () => {
         expect(screen.getByText(headerUk['HIPPOTHERAPY'])).toBeInTheDocument();
     });
 
+    it('renders the programs dropdown title as "Programs" in English', () => {
+        mockHeaderLocale = 'en';
+        mockCurrentLanguage = 'en';
+
+        render(<Header />, { wrapper: MemoryRouter });
+
+        expect(screen.getAllByText('Programs')).toHaveLength(2);
+        expect(screen.queryByText('Programmes')).not.toBeInTheDocument();
+    });
+
     it('passes correct aboutUs links to first DropdownMenu', () => {
         render(<Header />, { wrapper: MemoryRouter });
 

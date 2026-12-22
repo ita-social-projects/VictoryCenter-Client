@@ -1,6 +1,7 @@
 import { act, render, screen, fireEvent, createEvent } from '@testing-library/react';
 import { InputWithCharacterLimit, InputWithCharacterLimitProps } from './InputWithCharacterLimit';
 import { getNormalizedInputTextWhileTyping } from '@/utils/functions/formatters/text-formatters';
+import { useState } from 'react';
 
 describe('InputWithCharacterLimit', () => {
     const defaultProps: InputWithCharacterLimitProps = {
@@ -317,5 +318,27 @@ describe('InputWithCharacterLimit', () => {
         expect(input).toHaveValue('test test');
         expect(input.selectionStart).toBe(5);
         expect(input.selectionEnd).toBe(5);
+    });
+
+    it('applies the limit after removing extra spaces', () => {
+        const Harness = () => {
+            const [value, setValue] = useState('');
+
+            return (
+                <InputWithCharacterLimit
+                    id="title"
+                    name="title"
+                    maxLength={5}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    normalizeValue={getNormalizedInputTextWhileTyping}
+                />
+            );
+        };
+        render(<Harness />);
+
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: '  life.  ' } });
+
+        expect(screen.getByRole('textbox')).toHaveValue('life.');
     });
 });

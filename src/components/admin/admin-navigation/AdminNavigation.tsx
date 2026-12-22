@@ -1,6 +1,6 @@
 import { Button } from '@/components/admin/button/Button';
 import { ReactComponent as ExitIcon } from '@/assets/icons/exit-icon.svg';
-import { ReactComponent as Logo } from '@/assets/icons/logo-with-text.svg';
+import logo from '@/assets/icons/logo-equirehab.svg';
 import { useAdminContext } from '@/contexts/admin/admin-context-provider/AdminContextProvider';
 import { useAdminNavigationGuard } from '@/contexts/admin/admin-navigation-guard-provider/AdminNavigationGuardProvider';
 import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
@@ -90,7 +90,7 @@ export const AdminNavigation = () => {
         <div className="admin-navigation">
             <div>
                 <div className="admin-logo">
-                    <Logo />
+                    <img src={logo} alt="EquiRehab" />
                 </div>
                 <div className="admin-pages">
                     <nav>

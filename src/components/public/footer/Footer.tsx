@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ReactComponent as VictoryCenterLogo } from '@/assets/icons/logo-with-text.svg';
+import logoUk from '@/assets/icons/logo-equirehab-uk.svg';
+import logoEn from '@/assets/icons/logo-equirehab-en.svg';
 import { ReactComponent as MailIcon } from '@/assets/icons/mail.svg';
 import { PUBLIC_ROUTES } from '@/const/public/routes';
 import { PLATFORM_LABEL } from '@/const/public/platform-labels';
@@ -15,6 +16,7 @@ import './Footer.scss';
 
 export const Footer = () => {
     const { t, i18n } = useTranslation('footer');
+    const footerLogo = i18n.language?.startsWith('en') ? logoEn : logoUk;
     const isHistoryVisible = useSectionVisible('History');
     const isEventsVisible = useSectionVisible('EventsAndNews');
     const [profile, setProfile] = useState<PublicCompanyProfileDto | null>(null);
@@ -64,7 +66,7 @@ export const Footer = () => {
             <div className="newsletter-block">
                 <div className="logo-container">
                     <Link to="/">
-                        <VictoryCenterLogo className="logo" />
+                        <img src={footerLogo} alt="EquiRehab" className="logo" />
                     </Link>
                 </div>
                 <h3 className="newsletter-title">{t('STAY_UP_TO_DATE_WITH_THE_NEWS')}</h3>
@@ -84,7 +86,7 @@ export const Footer = () => {
             <div className="main-block">
                 <div className="logo-container">
                     <Link to="/">
-                        <VictoryCenterLogo className="logo" />
+                        <img src={footerLogo} alt="EquiRehab" className="logo" />
                     </Link>
                 </div>
 

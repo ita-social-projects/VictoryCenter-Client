@@ -1,7 +1,7 @@
 import './LoginForm.scss';
 import React, { useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ReactComponent as Logo } from '@/assets/icons/logo-with-text.svg';
+import logo from '@/assets/icons/logo-equirehab.svg';
 import { ReactComponent as EyeOpened } from '@/assets/icons/eye-opened.svg';
 import { ReactComponent as EyeClosed } from '@/assets/icons/eye-closed.svg';
 import { Button } from '@/components/admin/button/Button';
@@ -46,7 +46,7 @@ export const LoginForm = ({ onLoginError }: LoginFormProps) => {
     return (
         <form onSubmit={handleSubmit} className="login-form" spellCheck={false} aria-busy={isSubmitting}>
             <NavLink to={PUBLIC_ROUTES.ROOT}>
-                <Logo />
+                <img src={logo} alt="EquiRehab" className="login-form-logo" />
             </NavLink>
             <h2 className="login-form-title">{LOGIN_CONST.FORM.TITLE}</h2>
             <div className="login-form-group">

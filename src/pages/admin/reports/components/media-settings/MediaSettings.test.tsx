@@ -28,7 +28,10 @@ let changedLivesBlockProps: ReportsMediaBlockProps | null = null;
 
 jest.mock('../block-component/ReportsMediaBlock', () => ({
     ReportsMediaBlock: (props: any) => {
-        if (props.windowTitle === 'Вікно 1: Зібрано коштів') {
+        if (
+            props.windowTitle ===
+            jest.requireActual('@/const/admin/reports').REPORTS_TEXT.FORM.LABEL.COLLECTED_FUNDS_WINDOW
+        ) {
             collectedFundsBlockProps = props;
         } else {
             changedLivesBlockProps = props;
@@ -219,6 +222,30 @@ describe('MediaSettings', () => {
             expect(changedLivesBlockProps).not.toBeNull();
             expect(changedLivesBlockProps!.values.title).toBe('Змінено життів');
             expect(changedLivesBlockProps!.values.totalAmount).toBe(56);
+        });
+
+        it('should render the participants block first and the collected funds block last', () => {
+            renderComponent();
+
+            const blocks = screen.getAllByTestId(/^media-block-/);
+
+            expect(blocks[0]).toHaveAttribute(
+                'data-testid',
+                `media-block-${REPORTS_TEXT.FORM.LABEL.PARTICIPANTS_WINDOW}`,
+            );
+            expect(blocks[blocks.length - 1]).toHaveAttribute(
+                'data-testid',
+                `media-block-${REPORTS_TEXT.FORM.LABEL.COLLECTED_FUNDS_WINDOW}`,
+            );
+        });
+
+        it('should use the new infographic card sizes for the images', () => {
+            renderComponent();
+
+            expect(changedLivesBlockProps!.imageWidth).toBe(600);
+            expect(changedLivesBlockProps!.imageHeight).toBe(500);
+            expect(collectedFundsBlockProps!.imageWidth).toBe(280);
+            expect(collectedFundsBlockProps!.imageHeight).toBe(890);
         });
 
         it('should display the collected funds total exactly as the public reports page does', () => {

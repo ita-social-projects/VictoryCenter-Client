@@ -5,10 +5,10 @@ export const REPORTS_TEXT = {
         LABEL: {
             TITLE: 'Заголовок',
             TITLE_EN: 'Заголовок/EN',
-            COLLECTED_FUNDS_WINDOW: 'Вікно 1: Зібрано коштів',
-            CHANGED_LIVES_WINDOW: 'Вікно 2: Змінено життів',
+            PARTICIPANTS_WINDOW: 'Вікно 1: Учасники програм',
+            COLLECTED_FUNDS_WINDOW: 'Вікно 5: Зібрано коштів',
             COLLECTED_FUNDS: 'Зібрані кошти',
-            CHANGED_LIVES: 'Змінених життів',
+            PARTICIPANTS: 'Учасників, які пройшли програми',
             WINDOW_DESCRIPTION: 'Фото «Репрезентативне фото»',
         },
         MAX_LENGTH: {
@@ -45,7 +45,7 @@ export const REPORTS_TEXT = {
 
 export const REPORTS_MEDIA_SETTINGS_COLLECTED_FUNDS_VALIDATION = {
     title: {
-        min: 2,
+        min: 10,
         max: 50,
         getRequiredError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED,
     },
@@ -53,26 +53,28 @@ export const REPORTS_MEDIA_SETTINGS_COLLECTED_FUNDS_VALIDATION = {
         max: 10,
     },
     image: {
-        width: 600,
-        height: 500,
+        width: 280,
+        height: 890,
     },
 };
 
 export const REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION = {
     title: {
-        min: 2,
+        min: 10,
         max: 50,
         getRequiredError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED,
     },
     changedLives: {
-        min: 2,
-        max: 10,
-        getMinError: () => 'Не менше 2 цифр',
-        getMaxError: () => 'Не більше 10 цифр',
+        min: 0,
+        // The backend stores the count as a 32-bit integer.
+        max: 2_147_483_647,
+        maxLength: 10,
+        getMinError: () => 'Значення не може бути відʼємним',
+        getMaxError: () => 'Не більше 2147483647',
     },
     image: {
-        width: 280,
-        height: 890,
+        width: 600,
+        height: 500,
     },
 };
 

@@ -20,7 +20,7 @@ import axios from 'axios';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useMemo } from 'react';
 import { ReportsMediaBlock } from '../block-component/ReportsMediaBlock';
 import CollectedFundsImage from '@/assets/images/collected.webp';
-import ChangedLivesImage from '@/assets/images/man-facing-horse-forehead.webp';
+import ParticipantsImage from '@/assets/images/man-facing-horse-forehead.webp';
 import styles from './MediaSettings.module.scss';
 import {
     REPORTS_COLLECTED_FUNDS_VALIDATION_FUNCTIONS,
@@ -340,6 +340,42 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                     <div>
                         <div className={styles.blocks}>
                             <ReportsMediaBlock
+                                values={formState.changedLives}
+                                titleError={errors.changedLivesTitle}
+                                titleEnError={errors.changedLivesTitleEn}
+                                totalAmountError={errors.changedLivesTotalAmount}
+                                imageError={errors.changedLivesImage}
+                                windowTitle={REPORTS_TEXT.FORM.LABEL.PARTICIPANTS_WINDOW}
+                                windowDescription={REPORTS_TEXT.FORM.LABEL.WINDOW_DESCRIPTION}
+                                descriptionTitle={REPORTS_TEXT.FORM.LABEL.PARTICIPANTS}
+                                totalAmountMaxLength={
+                                    REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.maxLength
+                                }
+                                imageWidth={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.width}
+                                imageHeight={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.height}
+                                imageUrl={ParticipantsImage}
+                                isValueEditable={true}
+                                onTitleChange={(v) => updateField('changedLives', 'title', v)}
+                                onTitleBlur={(v) => updateField('changedLives', 'title', v, 'changedLivesTitle')}
+                                onTitleEnChange={(v) => updateField('changedLives', 'titleEn', v)}
+                                onTitleEnBlur={(v) => updateField('changedLives', 'titleEn', v, 'changedLivesTitleEn')}
+                                onTotalAmountChange={(v) => {
+                                    updateField('changedLives', 'totalAmount', v);
+                                    const err = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(v);
+                                    setErrors((prev) => ({ ...prev, changedLivesTotalAmount: err }));
+                                }}
+                                onImageChange={(v) => {
+                                    setFormState((prev) => ({
+                                        ...prev,
+                                        changedLives: { ...prev.changedLives, image: v },
+                                    }));
+                                    setErrors((prev) => ({ ...prev, changedLivesImage: undefined }));
+                                }}
+                                onImageError={(err) =>
+                                    setErrors((prev) => ({ ...prev, changedLivesImage: err || undefined }))
+                                }
+                            />
+                            <ReportsMediaBlock
                                 values={collectedFundsBlockValues}
                                 titleError={errors.collectedFundsTitle}
                                 titleEnError={errors.collectedFundsTitleEn}
@@ -371,40 +407,6 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                                 }}
                                 onImageError={(err) =>
                                     setErrors((prev) => ({ ...prev, collectedFundsImage: err || undefined }))
-                                }
-                            />
-                            <ReportsMediaBlock
-                                values={formState.changedLives}
-                                titleError={errors.changedLivesTitle}
-                                titleEnError={errors.changedLivesTitleEn}
-                                totalAmountError={errors.changedLivesTotalAmount}
-                                imageError={errors.changedLivesImage}
-                                windowTitle={REPORTS_TEXT.FORM.LABEL.CHANGED_LIVES_WINDOW}
-                                windowDescription={REPORTS_TEXT.FORM.LABEL.WINDOW_DESCRIPTION}
-                                descriptionTitle={REPORTS_TEXT.FORM.LABEL.CHANGED_LIVES}
-                                totalAmountMaxLength={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max}
-                                imageWidth={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.width}
-                                imageHeight={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.height}
-                                imageUrl={ChangedLivesImage}
-                                isValueEditable={true}
-                                onTitleChange={(v) => updateField('changedLives', 'title', v)}
-                                onTitleBlur={(v) => updateField('changedLives', 'title', v, 'changedLivesTitle')}
-                                onTitleEnChange={(v) => updateField('changedLives', 'titleEn', v)}
-                                onTitleEnBlur={(v) => updateField('changedLives', 'titleEn', v, 'changedLivesTitleEn')}
-                                onTotalAmountChange={(v) => {
-                                    updateField('changedLives', 'totalAmount', v);
-                                    const err = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(v);
-                                    setErrors((prev) => ({ ...prev, changedLivesTotalAmount: err }));
-                                }}
-                                onImageChange={(v) => {
-                                    setFormState((prev) => ({
-                                        ...prev,
-                                        changedLives: { ...prev.changedLives, image: v },
-                                    }));
-                                    setErrors((prev) => ({ ...prev, changedLivesImage: undefined }));
-                                }}
-                                onImageError={(err) =>
-                                    setErrors((prev) => ({ ...prev, changedLivesImage: err || undefined }))
                                 }
                             />
                         </div>

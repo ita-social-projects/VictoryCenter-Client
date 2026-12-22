@@ -13,6 +13,8 @@ jest.mock('@/contexts/public/section-visibility-provider/SectionVisibilityProvid
     useSectionVisible: (section: string) => !mockHiddenSections.includes(section),
 }));
 
+jest.mock('@/assets/icons/logo-equirehab.svg', () => 'logo-equirehab.svg');
+
 jest.mock('@/assets/icons/chevron-up.svg', () => ({
     ReactComponent: () => <svg data-testid="chevron-up" />,
 }));
@@ -128,7 +130,7 @@ describe('Header', () => {
     it('renders the logo inside a link to "/"', () => {
         render(<Header />, { wrapper: MemoryRouter });
         expect(screen.getByRole('link', { name: 'EquiRehab' })).toHaveAttribute('href', '/');
-        expect(screen.getByAltText('EquiRehab')).toBeInTheDocument();
+        expect(screen.getByAltText('EquiRehab')).toHaveAttribute('src', 'logo-equirehab.svg');
     });
 
     it('renders nav links with correct text and href', () => {

@@ -7,17 +7,12 @@ import { TeamCategory } from '@/types/admin/team-category';
 import { TranslationStatus, LocalizationLanguage } from '@/types/common/language';
 import { useTranslateTeamCategory } from '@/hooks/admin/use-translate-team-category/useTranslateTeamCategory';
 import { TranslateTeamCategoryModal } from './TranslateTeamCategoryModal';
-import { ToastType } from '@/types/admin/toast';
 
 let mockFormIsValid = true;
 let mockFormIsDirty = true;
 let mockAutoSelectCategoryIndex = 0;
 
 const mockTranslateTeamCategory = jest.fn();
-const mockAddToast = jest.fn();
-jest.mock('@/contexts/admin/toast-context-provider/ToastContextProvider', () => ({
-    useToast: () => ({ addToast: mockAddToast }),
-}));
 const mockFormReset = jest.fn();
 const mockFormValues = {
     name: 'Translated category name',
@@ -134,7 +129,8 @@ const renderModal = (overrides: Partial<ModalProps> = {}) => {
 };
 
 const getForm = () => screen.getByTestId('translate-team-category-form');
-const clickSave = () => fireEvent.click(screen.getByTestId('save-localization-btn'));
+const getSaveButton = () => screen.getByTestId('save-localization-btn');
+const clickSave = () => fireEvent.click(getSaveButton());
 const clickModal = () => fireEvent.click(screen.getByTestId('modal'));
 const expectLanguage = (code: string) => expect(screen.getByTestId('selected-language')).toHaveTextContent(code);
 
@@ -198,6 +194,7 @@ describe('TranslateTeamCategoryModal', () => {
         expect(mockTranslateTeamCategory).toHaveBeenCalledWith(mockFormValues);
         expect(props.onTranslateCategory).toHaveBeenCalledWith(CATEGORY_WITH_EN_LOCALIZATION);
         expect(getForm()).toHaveAttribute('data-selected', 'none');
+        expect(getSaveButton()).toBeDisabled();
         expect(props.onClose).not.toHaveBeenCalled();
     });
 
@@ -209,11 +206,22 @@ describe('TranslateTeamCategoryModal', () => {
 
         await waitFor(() => {
             expect(mockTranslateTeamCategory).toHaveBeenCalled();
-            expect(mockAddToast).toHaveBeenCalledWith(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
         });
         expect(mockFormReset).not.toHaveBeenCalled();
         expect(getForm()).toHaveAttribute('data-selected', String(CATEGORY_WITHOUT_LOCALIZATION.id));
         expect(props.onClose).not.toHaveBeenCalled();
+    });
+
+    it('disables save and does not submit when no category is selected', () => {
+        mockAutoSelectCategoryIndex = -1;
+        renderModal();
+
+        expect(getForm()).toHaveAttribute('data-selected', 'none');
+        expect(getSaveButton()).toBeDisabled();
+
+        clickSave();
+
+        expect(mockTranslateTeamCategory).not.toHaveBeenCalled();
     });
 
     it('does not submit when the form is invalid', () => {
@@ -245,7 +253,7 @@ describe('TranslateTeamCategoryModal', () => {
         expect(screen.getByText('Translation failed')).toBeInTheDocument();
         expect(screen.getByTestId('is-submitting')).toHaveTextContent('true');
         expect(getForm()).toHaveAttribute('data-disabled', 'true');
-        expect(screen.getByTestId('save-localization-btn')).toBeDisabled();
+        expect(getSaveButton()).toBeDisabled();
     });
 
     it('changes language and stays in add mode without a localization', async () => {

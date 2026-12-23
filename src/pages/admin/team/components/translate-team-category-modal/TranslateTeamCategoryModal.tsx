@@ -12,8 +12,6 @@ import {
     TranslateTeamCategoryFormRef,
     TranslateTeamCategoryFormValues,
 } from '../translate-team-category-form/TranslateTeamCategoryForm';
-import { useToast } from '@/contexts/admin/toast-context-provider/ToastContextProvider';
-import { ToastType } from '@/types/admin/toast';
 
 interface TranslateTeamCategoryModalProps {
     isOpen: boolean;
@@ -36,7 +34,6 @@ export const TranslateTeamCategoryModal = ({
     const [isFormValid, setIsFormValid] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<TeamCategory | null>(categoryToTranslate);
-    const { addToast } = useToast();
 
     const [language, setLanguage] = useState<LocalizationLanguage | null>(() => {
         if (!translatedLanguages?.length) return null;
@@ -73,7 +70,7 @@ export const TranslateTeamCategoryModal = ({
     });
 
     const handleSaveClick = () => {
-        if (!formRef.current?.isValid()) return;
+        if (!selectedCategory || !formRef.current?.isValid()) return;
         formRef.current.submit();
     };
 
@@ -85,7 +82,7 @@ export const TranslateTeamCategoryModal = ({
         try {
             await translateTeamCategory(data);
         } catch {
-            addToast(COMMON_TEXT_ADMIN.MESSAGE.ERROR_TRY_AGAIN, ToastType.Error);
+            // useTranslateTeamCategory already stores the error and the modal shows it inline
         }
     };
 
@@ -102,7 +99,7 @@ export const TranslateTeamCategoryModal = ({
             title={modalTitle}
             onSave={handleSaveClick}
             isSubmitting={isSubmitting}
-            isFormValid={isFormValid}
+            isFormValid={isFormValid && !!selectedCategory}
             checkIsDirty={checkIsDirty}
             isDirty={isDirty}
         >

@@ -116,7 +116,7 @@ export const TEAM_CATEGORY_VALIDATION = {
         getNoSpacesError: () => 'Назва не повинна містити пробіли на початку або в кінці',
     },
     description: {
-        min: 10,
+        min: 5,
         max: 200,
         getRequiredError: () => "Поле обов'язкове",
         getMinError: () => `Не менше ${TEAM_CATEGORY_VALIDATION.description.min} символів`,
@@ -126,5 +126,16 @@ export const TEAM_CATEGORY_VALIDATION = {
     teamMembersCount: {
         getHasTeamMembersCountError: (count: number) => `Категорія містить ${count} членів команди`,
         getRelocationOrRemovalHint: () => 'Перенесіть їх в іншу категорію або видаліть, щоб продовжити',
+    },
+};
+
+export const TEAM_CATEGORY_TRANSLATION_VALIDATION = {
+    name: {
+        min: 2,
+        getMinError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(2),
+    },
+    description: {
+        min: 10,
+        getMinError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(10),
     },
 };

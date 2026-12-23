@@ -1,255 +1,283 @@
-import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React, { createRef } from 'react';
+import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { ModalMode } from '@/types/admin/common';
+import {
+    TranslateTeamCategoryForm,
+    TranslateTeamCategoryFormRef,
+    TranslateTeamCategoryFormValues,
+} from './TranslateTeamCategoryForm';
 import { TeamCategory } from '@/types/admin/team-category';
-import { TranslationStatus, LocalizationLanguage } from '@/types/common/language';
-import { useTranslateTeamCategory } from '@/hooks/admin/use-translate-team-category/useTranslateTeamCategory';
-import { TranslateTeamCategoryModal } from '@/pages/admin/team/components/translate-team-category-modal/TranslateTeamCategoryModal';
+import { VisibilityStatus } from '@/types/admin/common';
+import { TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS } from '@/validation/admin/team-category-schema/team-category-schema';
 
-let mockFormIsValid = true;
-let mockFormIsDirty = true;
-let mockAutoSelectCategoryIndex = 0;
-
-const mockTranslateTeamCategory = jest.fn();
-const mockFormReset = jest.fn();
-const mockFormValues = {
-    name: 'Translated category name',
-    description: 'Translated category description',
-};
-
-jest.mock('@/components/admin/localization-modal/LocalizationModal', () => ({
-    LocalizationModal: (props: unknown) => require('@/utils/test-mocks/test-mocks').MockLocalizationModal(props),
+jest.mock('@/validation/admin/team-category-schema/team-category-schema', () => ({
+    TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS: {
+        validateName: jest.fn(() => undefined),
+        validateDescription: jest.fn(() => undefined),
+    },
 }));
 
-jest.mock('@/components/admin/translation-controls/TranslationControls', () => ({
-    TranslationControls: ({ selectedLanguage, languages, onLanguageChange, isSubmitting }: any) => (
+const mockRenderCharacterLimitField = (
+    tag: 'input' | 'textarea',
+    { value, onChange, onBlur, disabled, name, id, error }: any,
+) => {
+    const fieldId = name ?? id;
+
+    return (
         <div>
-            <span data-testid="selected-language">{selectedLanguage?.code ?? 'none'}</span>
-            <span data-testid="is-submitting">{String(isSubmitting)}</span>
-            <button data-testid="choose-last-language" onClick={() => onLanguageChange(languages.at(-1))}>
-                choose last language
-            </button>
+            {React.createElement(tag, {
+                'data-testid': `${tag}-${fieldId}`,
+                value,
+                onChange,
+                onBlur,
+                disabled,
+            })}
+            {error && <span data-testid={`error-${fieldId}`}>{error}</span>}
         </div>
+    );
+};
+
+jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelectInputGroup', () => ({
+    SingleSelectInputGroup: ({ options, value, onChange, disabled, getOptionId, getOptionName }: any) => (
+        <select
+            data-testid="category-select"
+            value={value ? String(getOptionId(value)) : ''}
+            onChange={(e) => {
+                if (!e.target.value) {
+                    onChange?.(null);
+                    return;
+                }
+                const selectedOption = options.find((option: any) => String(getOptionId(option)) === e.target.value);
+                onChange?.(selectedOption ?? null);
+            }}
+            disabled={disabled}
+        >
+            <option value="">Select category</option>
+            {options.map((option: any) => (
+                <option key={getOptionId(option)} value={String(getOptionId(option))}>
+                    {getOptionName(option)}
+                </option>
+            ))}
+        </select>
     ),
 }));
 
-jest.mock('../translate-team-category-form/TranslateTeamCategoryForm', () => {
-    const React = require('react');
-
-    return {
-        TranslateTeamCategoryForm: React.forwardRef((props: any, ref: React.Ref<any>) => {
-            const { onSubmit, onValidationChange, onDirtyChange, onCategoryChange, categories } = props;
-
-            React.useImperativeHandle(ref, () => ({
-                submit: () => onSubmit(mockFormValues),
-                isValid: () => mockFormIsValid,
-                isDirty: () => mockFormIsDirty,
-                reset: mockFormReset,
-            }));
-
-            React.useEffect(() => {
-                onValidationChange(true);
-                onDirtyChange(mockFormIsDirty);
-                onCategoryChange(categories[mockAutoSelectCategoryIndex] ?? null);
-            }, [onValidationChange, onDirtyChange, onCategoryChange, categories]);
-
-            return (
-                <div
-                    data-testid="translate-team-category-form"
-                    data-initial={JSON.stringify(props.initialData)}
-                    data-disabled={String(Boolean(props.formDisabled))}
-                    data-selected={String(props.selectedCategory?.id ?? 'none')}
-                />
-            );
-        }),
-    };
-});
-
-jest.mock('@/hooks/admin/use-translate-team-category/useTranslateTeamCategory', () => ({
-    useTranslateTeamCategory: jest.fn(),
+jest.mock('@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup', () => ({
+    InputWithCharacterLimitGroup: (props: any) => mockRenderCharacterLimitField('input', props),
 }));
 
-const mockUseTranslateTeamCategory = jest.mocked(useTranslateTeamCategory);
+jest.mock(
+    '@/components/admin/input-groups/text-area-with-character-limit-group/TextAreaWithCharacterLimitGroup',
+    () => ({
+        TextAreaWithCharacterLimitGroup: (props: any) => mockRenderCharacterLimitField('textarea', props),
+    }),
+);
 
-const UK_LANGUAGE: LocalizationLanguage = { id: 1, code: 'uk', name: 'Ukrainian' };
-const EN_LANGUAGE: LocalizationLanguage = { id: 2, code: 'en', name: 'English' };
-const PL_LANGUAGE: LocalizationLanguage = { id: 3, code: 'pl', name: 'Polish' };
+const mockCategories: TeamCategory[] = [
+    {
+        id: 1,
+        name: 'Category 1',
+        description: 'Description 1',
+        localizations: [],
+        teamMembersCount: 2,
+    },
+    {
+        id: 2,
+        name: 'Category 2',
+        description: 'Description 2',
+        localizations: [],
+        teamMembersCount: 1,
+    },
+];
 
-const CATEGORY_WITHOUT_LOCALIZATION: TeamCategory = {
-    id: 10,
-    name: 'Category 1',
-    description: 'Description 1',
-    teamMembersCount: 2,
-    localizations: [],
+const validationMock = jest.mocked(TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS);
+
+const getCategorySelect = () => screen.getByTestId('category-select');
+const getNameInput = () => screen.getByTestId('input-name');
+const getDescriptionInput = () => screen.getByTestId('textarea-description');
+const selectCategory = (id: string) => fireEvent.change(getCategorySelect(), { target: { value: id } });
+const fillFormFields = (name: string, description: string) => {
+    fireEvent.change(getNameInput(), { target: { value: name } });
+    fireEvent.change(getDescriptionInput(), { target: { value: description } });
 };
 
-const CATEGORY_WITH_EN_LOCALIZATION: TeamCategory = {
-    id: 20,
-    name: 'Category 2',
-    description: 'Description 2',
-    teamMembersCount: 4,
-    localizations: [
-        {
-            name: 'Category EN',
-            description: 'Description EN',
-            language: { id: EN_LANGUAGE.id, code: EN_LANGUAGE.code },
-            translationStatus: TranslationStatus.Relevant,
-        },
-    ],
-};
-
-const CATEGORY_LIST = [CATEGORY_WITHOUT_LOCALIZATION, CATEGORY_WITH_EN_LOCALIZATION];
-
-type ModalProps = React.ComponentProps<typeof TranslateTeamCategoryModal>;
-
-const mockHookState = (overrides: Partial<ReturnType<typeof useTranslateTeamCategory>> = {}) =>
-    mockUseTranslateTeamCategory.mockReturnValue({
-        translateTeamCategory: mockTranslateTeamCategory,
-        isSubmitting: false,
-        error: '',
-        clearError: jest.fn(),
-        ...overrides,
-    });
-
-const renderModal = (overrides: Partial<ModalProps> = {}) => {
-    const props: ModalProps = {
-        isOpen: true,
-        onClose: jest.fn(),
-        categoryToTranslate: CATEGORY_WITHOUT_LOCALIZATION,
-        onTranslateCategory: jest.fn(),
-        translatedLanguages: [UK_LANGUAGE, EN_LANGUAGE],
-        categories: CATEGORY_LIST,
-        ...overrides,
-    };
-    const view = render(<TranslateTeamCategoryModal {...props} />);
-
-    return { props, rerenderModal: () => view.rerender(<TranslateTeamCategoryModal {...props} />) };
-};
-
-const getForm = () => screen.getByTestId('translate-team-category-form');
-const clickSave = () => fireEvent.click(screen.getByTestId('save-localization-btn'));
-const clickModal = () => fireEvent.click(screen.getByTestId('modal'));
-const expectLanguage = (code: string) => expect(screen.getByTestId('selected-language')).toHaveTextContent(code);
-
-describe('TranslateTeamCategoryModal', () => {
+describe('TranslateTeamCategoryForm', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockFormIsValid = true;
-        mockFormIsDirty = true;
-        mockAutoSelectCategoryIndex = 0;
-        mockTranslateTeamCategory.mockResolvedValue(undefined);
-        mockHookState();
+        validationMock.validateName.mockReturnValue(undefined);
+        validationMock.validateDescription.mockReturnValue(undefined);
     });
 
-    it('returns null when categoryToTranslate is null', () => {
-        renderModal({ categoryToTranslate: null });
+    const renderForm = (props: Partial<React.ComponentProps<typeof TranslateTeamCategoryForm>> = {}) => {
+        const ref = createRef<TranslateTeamCategoryFormRef>();
+        const defaultProps: React.ComponentProps<typeof TranslateTeamCategoryForm> = {
+            onSubmit: jest.fn(),
+            categories: mockCategories,
+        };
 
-        expect(screen.queryByTestId('modal')).not.toBeInTheDocument();
+        const view = render(<TranslateTeamCategoryForm ref={ref} {...defaultProps} {...props} />);
+
+        return {
+            ref,
+            onSubmit: props.onSubmit ?? defaultProps.onSubmit,
+            ...view,
+        };
+    };
+
+    it('renders category, name and description fields', () => {
+        renderForm();
+
+        expect(getCategorySelect()).toBeInTheDocument();
+        expect(getNameInput()).toBeInTheDocument();
+        expect(getDescriptionInput()).toBeInTheDocument();
     });
 
-    it.each([
-        ['the first non-default language', [UK_LANGUAGE, EN_LANGUAGE, PL_LANGUAGE], 'en'],
-        ['the default language if it is the only one', [UK_LANGUAGE], 'uk'],
-        ['nothing when there are no languages', [], 'none'],
-    ])('selects %s', (_title, translatedLanguages, expected) => {
-        renderModal({ translatedLanguages });
+    it('fills fields from initialData', () => {
+        const initialData: TranslateTeamCategoryFormValues = {
+            name: 'Existing name',
+            description: 'Existing description',
+        };
 
-        expectLanguage(expected);
+        renderForm({ initialData });
+
+        expect(getNameInput()).toHaveValue('Existing name');
+        expect(getDescriptionInput()).toHaveValue('Existing description');
     });
 
-    it('switches to edit mode and fills initial data for a translated category', async () => {
-        mockAutoSelectCategoryIndex = 1;
-        renderModal();
+    it('pre-selects the category when selectedCategory prop is provided', () => {
+        renderForm({ selectedCategory: mockCategories[1] });
+
+        expect(getCategorySelect()).toHaveValue('2');
+        expect(getNameInput()).toBeEnabled();
+        expect(getDescriptionInput()).toBeEnabled();
+    });
+
+    it('disables text inputs until category is selected', () => {
+        renderForm();
+
+        expect(getNameInput()).toBeDisabled();
+        expect(getDescriptionInput()).toBeDisabled();
+
+        selectCategory('1');
+
+        expect(getNameInput()).toBeEnabled();
+        expect(getDescriptionInput()).toBeEnabled();
+    });
+
+    it('calls onCategoryChange with selected category and null on clear', () => {
+        const onCategoryChange = jest.fn();
+
+        renderForm({ onCategoryChange });
+
+        selectCategory('2');
+        expect(onCategoryChange).toHaveBeenCalledWith(mockCategories[1]);
+
+        selectCategory('');
+        expect(onCategoryChange).toHaveBeenLastCalledWith(null);
+    });
+
+    it('updates name and description values on change', () => {
+        renderForm();
+
+        selectCategory('1');
+        fillFormFields('Translated name', 'Translated description');
+
+        expect(getNameInput()).toHaveValue('Translated name');
+        expect(getDescriptionInput()).toHaveValue('Translated description');
+    });
+
+    it('validates name and description on blur using translation validators', () => {
+        renderForm();
+
+        fireEvent.blur(getNameInput());
+        fireEvent.blur(getDescriptionInput());
+
+        expect(validationMock.validateName).toHaveBeenCalled();
+        expect(validationMock.validateDescription).toHaveBeenCalled();
+    });
+
+    it('shows validation errors returned by translation validation functions', async () => {
+        validationMock.validateName.mockReturnValue('Name error');
+        validationMock.validateDescription.mockReturnValue('Description error');
+
+        renderForm();
+
+        fireEvent.blur(getNameInput());
+        fireEvent.blur(getDescriptionInput());
 
         await waitFor(() => {
-            expect(mockUseTranslateTeamCategory).toHaveBeenLastCalledWith(
-                expect.objectContaining({ mode: ModalMode.Edit }),
-            );
+            expect(screen.getByTestId('error-name')).toHaveTextContent('Name error');
+            expect(screen.getByTestId('error-description')).toHaveTextContent('Description error');
         });
-        expect(screen.getByTestId('modal-title')).toHaveTextContent(
-            COMMON_TEXT_ADMIN.LOCALIZATION.FORM.TITLE.UPDATE_TRANSLATION,
-        );
-        expect(getForm()).toHaveAttribute(
-            'data-initial',
-            JSON.stringify({ name: 'Category EN', description: 'Description EN' }),
-        );
     });
 
-    it.each([
-        ['add', 0],
-        ['edit', 1],
-    ])('clears the form and stays open after a successful save in %s mode', async (_mode, categoryIndex) => {
-        mockAutoSelectCategoryIndex = categoryIndex;
-        mockTranslateTeamCategory.mockImplementation(async () => {
-            mockUseTranslateTeamCategory.mock.lastCall![0].onSuccess(CATEGORY_WITH_EN_LOCALIZATION);
-        });
-        const { props } = renderModal();
+    it('calls onValidationChange from form manager updates', async () => {
+        const onValidationChange = jest.fn();
 
-        clickSave();
-
-        await waitFor(() => expect(mockFormReset).toHaveBeenCalledTimes(1));
-        expect(mockTranslateTeamCategory).toHaveBeenCalledWith(mockFormValues);
-        expect(props.onTranslateCategory).toHaveBeenCalledWith(CATEGORY_WITH_EN_LOCALIZATION);
-        expect(getForm()).toHaveAttribute('data-selected', 'none');
-        expect(props.onClose).not.toHaveBeenCalled();
-    });
-
-    it('keeps the form when saving fails', async () => {
-        mockTranslateTeamCategory.mockRejectedValue(new Error('Request failed'));
-        const { props } = renderModal();
-
-        clickSave();
+        renderForm({ onValidationChange });
 
         await waitFor(() => {
-            expect(mockTranslateTeamCategory).toHaveBeenCalled();
+            expect(onValidationChange).toHaveBeenCalledWith(true);
         });
-        expect(mockFormReset).not.toHaveBeenCalled();
-        expect(getForm()).toHaveAttribute('data-selected', String(CATEGORY_WITHOUT_LOCALIZATION.id));
-        expect(props.onClose).not.toHaveBeenCalled();
     });
 
-    it('does not submit when the form is invalid', () => {
-        mockFormIsValid = false;
-        renderModal();
+    it('reports dirty state relative to initialData', async () => {
+        const onDirtyChange = jest.fn();
+        const initialData: TranslateTeamCategoryFormValues = {
+            name: 'Base name',
+            description: 'Base description',
+        };
 
-        clickSave();
+        renderForm({ initialData, onDirtyChange });
 
-        expect(mockTranslateTeamCategory).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(onDirtyChange).toHaveBeenCalledWith(false);
+        });
+
+        fireEvent.change(getNameInput(), { target: { value: 'Changed name' } });
+
+        await waitFor(() => {
+            expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+        });
     });
 
-    it('asks for confirmation only when the form is dirty', () => {
-        const { props, rerenderModal } = renderModal();
+    it('submits data via ref.submit and forwards only form data to onSubmit', async () => {
+        const onSubmit = jest.fn();
+        const { ref } = renderForm({ onSubmit });
 
-        clickModal();
-        expect(screen.getByTestId('confirmation-modal')).toBeInTheDocument();
-        expect(props.onClose).not.toHaveBeenCalled();
+        selectCategory('1');
+        fillFormFields('Final name', 'Final description');
 
-        mockFormIsDirty = false;
-        rerenderModal();
-        clickModal();
-        expect(props.onClose).toHaveBeenCalledTimes(1);
+        await ref.current?.submit(VisibilityStatus.Draft);
+
+        expect(onSubmit).toHaveBeenCalledWith({
+            name: 'Final name',
+            description: 'Final description',
+        });
     });
 
-    it('shows the error and passes the submitting state down', () => {
-        mockHookState({ isSubmitting: true, error: 'Translation failed' });
-        renderModal();
+    it('exposes isValid and isDirty through ref', () => {
+        const { ref } = renderForm();
 
-        expect(screen.getByText('Translation failed')).toBeInTheDocument();
-        expect(screen.getByTestId('is-submitting')).toHaveTextContent('true');
-        expect(getForm()).toHaveAttribute('data-disabled', 'true');
-        expect(screen.getByTestId('save-localization-btn')).toBeDisabled();
+        expect(ref.current?.isValid()).toBe(true);
+        expect(ref.current?.isDirty()).toBe(false);
     });
 
-    it('changes language and stays in add mode without a localization', async () => {
-        renderModal({ translatedLanguages: [UK_LANGUAGE, EN_LANGUAGE, PL_LANGUAGE] });
+    it('disables category selector when formDisabled is true', () => {
+        renderForm({ formDisabled: true });
 
-        fireEvent.click(screen.getByTestId('choose-last-language'));
+        expect(getCategorySelect()).toBeDisabled();
+    });
 
-        await waitFor(() => expectLanguage('pl'));
-        expect(screen.getByTestId('modal-title')).toHaveTextContent(
-            COMMON_TEXT_ADMIN.LOCALIZATION.FORM.TITLE.ADD_TRANSLATION,
-        );
+    it('prevents default form submission behavior', () => {
+        const { container } = renderForm();
+        const form = container.querySelector('#translate-category-form') as HTMLFormElement;
+
+        const event = createEvent.submit(form);
+        event.preventDefault = jest.fn();
+
+        fireEvent(form, event);
+
+        expect(event.preventDefault).toHaveBeenCalled();
     });
 });

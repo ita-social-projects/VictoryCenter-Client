@@ -523,6 +523,36 @@ describe('MediaSettings', () => {
             expect(getPublishButton()).toBeEnabled();
         });
 
+        it('should clear a field error while typing once the value becomes valid', () => {
+            renderComponent();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onBlur('avgDistressBefore', '11');
+            });
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onChange('avgDistressBefore', '12');
+            });
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').error).toBeDefined();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onChange('avgDistressBefore', '1');
+            });
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').error).toBeUndefined();
+            expect(getPublishButton()).toBeEnabled();
+        });
+
+        it('should not show an error while typing in a field that has none', () => {
+            renderComponent();
+
+            act(() => {
+                metricsBlockProps[DISTRESS_WINDOW].onChange('avgDistressBefore', '11');
+            });
+
+            expect(getMetricField(DISTRESS_WINDOW, 'avgDistressBefore').error).toBeUndefined();
+        });
+
         it('should not call the API when an outcome is not a number', async () => {
             const { ref } = renderComponent();
 

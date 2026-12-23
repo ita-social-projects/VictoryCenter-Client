@@ -34,8 +34,8 @@ export const ReportsMetricsBlock = <TId extends string>({
             <div key={field.id} className={styles.field}>
                 <InputWithCharacterLimitGroup
                     label={field.label}
-                    id={`${windowTitle}-${field.id}`}
-                    name={`${windowTitle}-${field.id}`}
+                    id={`program-outcome-${field.id}`}
+                    name={`program-outcome-${field.id}`}
                     value={field.value}
                     onChange={(e) => onChange(field.id, e.target.value)}
                     onBlur={(e) => onBlur(field.id, e.target.value)}

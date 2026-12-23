@@ -47,12 +47,13 @@ describe('ReportsMetricsBlock', () => {
         expect(screen.getByText('Шкала 0–10')).toBeInTheDocument();
         expect(screen.getByLabelText('До участі')).toHaveValue('6,8');
         expect(screen.getByLabelText('Після участі')).toHaveValue('');
+        expect(screen.getByLabelText('До участі')).toHaveAttribute('id', 'program-outcome-before');
     });
 
     it('shows the error of a field', () => {
         setupBlock();
 
-        expect(screen.getByTestId('mock-error-Вікно 3: Рівень дистресу-after')).toHaveTextContent('Помилка');
+        expect(screen.getByTestId('mock-error-program-outcome-after')).toHaveTextContent('Помилка');
         expect(screen.queryByTestId('mock-error-Вікно 3: Рівень дистресу-before')).not.toBeInTheDocument();
     });
 

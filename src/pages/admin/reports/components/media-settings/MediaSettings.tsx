@@ -372,8 +372,11 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
         const handleProgramOutcomeChange = useCallback(
             (field: ProgramOutcomeField, value: string) => {
                 setFormState((prev) => ({ ...prev, programOutcomes: { ...prev.programOutcomes, [field]: value } }));
+                setErrors((prev) =>
+                    prev[field] ? { ...prev, [field]: validateProgramOutcomeValue(field, value) } : prev,
+                );
             },
-            [setFormState],
+            [setFormState, setErrors],
         );
 
         const handleProgramOutcomeBlur = useCallback(

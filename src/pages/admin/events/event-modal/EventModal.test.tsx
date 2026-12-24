@@ -942,6 +942,23 @@ describe('EventModal', () => {
             expect(screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.OK })).toBeEnabled();
         });
 
+        it('confirms the current date when the selected day is deselected in the calendar', () => {
+            render(<EventModal {...defaultProps} />);
+            const date = { year: previousYear, monthIndex: 1, day: 1 };
+            const dateLabel = getDateLabel(date);
+            const todayLabel = getTodayLabel();
+
+            selectDayViaMonthYearSelector(date);
+            fireEvent.click(screen.getByRole('button', { name: dateLabel }));
+
+            expect(screen.getByRole('button', { name: dateLabel })).toHaveAttribute('aria-pressed', 'false');
+
+            clickOk();
+
+            expectPublishDate(todayLabel);
+            expectDatePickerClosed();
+        });
+
         it('does not allow interaction with the parent date picker while the month selector is open', () => {
             render(<EventModal {...defaultProps} />);
 

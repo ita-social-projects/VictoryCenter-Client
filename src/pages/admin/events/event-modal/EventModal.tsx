@@ -246,9 +246,7 @@ export const EventModal = (props: EventModalProps) => {
 
     const handleDatePickerConfirm = useCallback(
         (onChange: (value: string | null) => void) => () => {
-            if (activePickerLayer !== 'date-picker') {
-                if (!pendingDate) return;
-
+            if (activePickerLayer !== 'date-picker' && pendingDate) {
                 setVisibleMonth(new Date(pendingDate.getFullYear(), pendingDate.getMonth(), 1));
                 setSelectedMonth(pendingDate.getMonth());
                 setHasDeselectedDate(false);

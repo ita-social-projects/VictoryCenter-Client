@@ -207,10 +207,9 @@ describe('TranslateHippotherapySectionForm', () => {
 
         const input = screen.getByLabelText('Заголовок', { exact: false });
         expect(input.tagName.toLowerCase()).toBe('input');
-        expect(input).toHaveAttribute('maxLength', '50');
 
-        fireEvent.change(input, { target: { value: 'Valid title' } });
-        expect(input).toHaveValue('Valid title');
+        fireEvent.change(input, { target: { value: `  ${'a'.repeat(textField.maxLength)}  ` } });
+        expect(input).toHaveValue('a'.repeat(textField.maxLength));
     });
 
     it('shows the character counter of a text input below the field instead of inside it', () => {

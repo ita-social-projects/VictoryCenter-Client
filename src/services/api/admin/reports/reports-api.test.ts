@@ -7,6 +7,7 @@ import {
 } from '@/types/admin/reports';
 import { ImageApi } from '../image/image-api';
 import { Image } from '@/types/common/image';
+import { EMPTY_REPORTS_PROGRAM_OUTCOMES } from '@/utils/functions/mappers/admin/reports-mapper/reports-mapper';
 
 jest.mock('../image/image-api');
 
@@ -72,6 +73,7 @@ describe('ReportsApi', () => {
                     image: dto.changedLivesBlock.image,
                     imageId: 20,
                 },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             };
             expect(result).toEqual(expected);
         });
@@ -88,7 +90,17 @@ describe('ReportsApi', () => {
             expect(result).toEqual({
                 collectedFunds: { title: 'Title', titleEn: '', image: null, imageId: null },
                 changedLives: { title: 'Title 2', titleEn: '', changedLives: 0, image: null, imageId: null },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             });
+        });
+
+        it('should map saved program outcomes', async () => {
+            const programOutcomes = { ...EMPTY_REPORTS_PROGRAM_OUTCOMES, distressChangePercent: -39.7, npsScore: 0 };
+            mockClient.get.mockResolvedValueOnce({ data: { ...createResponseDto(), programOutcomes } });
+
+            const result = await ReportsApi.getMediaSettings(mockClient);
+
+            expect(result.programOutcomes).toEqual(programOutcomes);
         });
     });
 
@@ -172,6 +184,7 @@ describe('ReportsApi', () => {
                     image: responseDto.changedLivesBlock.image,
                     imageId: 21,
                 },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             });
         });
 
@@ -255,6 +268,34 @@ describe('ReportsApi', () => {
                 collectedFundsBlock: { title: 'Title', titleEn: 'Title UK', imageId: null },
                 changedLivesBlock: { title: 'Title 2', titleEn: 'Title 2 UK', changedLives: 0, imageId: null },
             });
+        });
+
+        it('should send program outcomes as entered when they are in the request', async () => {
+            const programOutcomes = {
+                ...EMPTY_REPORTS_PROGRAM_OUTCOMES,
+                eventsConductedCount: 0,
+                distressChangePercent: -39.7,
+                npsScore: -15.5,
+            };
+            const request: ReportsMediaSettingsUpdateRequest = {
+                collectedFunds: { title: 'Title', titleEn: 'Title UK', image: null, imageId: null },
+                changedLives: { title: 'Title 2', titleEn: 'Title 2 UK', changedLives: 0, image: null, imageId: null },
+                programOutcomes,
+            };
+
+            mockedImageApi.getUpdateImageId
+                .mockResolvedValueOnce({ finalImageId: null, imageIdToDelete: null })
+                .mockResolvedValueOnce({ finalImageId: null, imageIdToDelete: null });
+            mockClient.put.mockResolvedValueOnce({ data: { ...createResponseDto(), programOutcomes } });
+
+            const result = await ReportsApi.updateMediaSettings(mockClient, request);
+
+            expect(mockClient.put).toHaveBeenCalledWith(API_ROUTES.REPORTS.MEDIA_SETTINGS, {
+                collectedFundsBlock: { title: 'Title', titleEn: 'Title UK', imageId: null },
+                changedLivesBlock: { title: 'Title 2', titleEn: 'Title 2 UK', changedLives: 0, imageId: null },
+                programOutcomes,
+            });
+            expect(result.programOutcomes).toEqual(programOutcomes);
         });
     });
 });

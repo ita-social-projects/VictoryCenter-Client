@@ -5,11 +5,27 @@ export const REPORTS_TEXT = {
         LABEL: {
             TITLE: 'Заголовок',
             TITLE_EN: 'Заголовок/EN',
-            COLLECTED_FUNDS_WINDOW: 'Вікно 1: Зібрано коштів',
-            CHANGED_LIVES_WINDOW: 'Вікно 2: Змінено життів',
+            PARTICIPANTS_WINDOW: 'Вікно 1: Учасники програм',
+            COLLECTED_FUNDS_WINDOW: 'Вікно 5: Зібрано коштів',
             COLLECTED_FUNDS: 'Зібрані кошти',
-            CHANGED_LIVES: 'Змінених життів',
+            PARTICIPANTS: 'Учасників, які пройшли програми',
             WINDOW_DESCRIPTION: 'Фото «Репрезентативне фото»',
+            EVENTS_WINDOW: 'Вікно 2: Проведені події',
+            EVENTS_DESCRIPTION: 'Ціле число, 0 або більше',
+            EVENTS_CONDUCTED: 'Проведених подій у межах програм',
+            DISTRESS_WINDOW: 'Вікно 3: Рівень дистресу (SUDS)',
+            DISTRESS_DESCRIPTION:
+                'Шкала від 0 до 10, до 1 знаку після коми. Усі значення вводяться вручну і не розраховуються автоматично.',
+            AVG_DISTRESS_BEFORE: 'Середній рівень до участі (0–10)',
+            AVG_DISTRESS_AFTER: 'Середній рівень після участі (0–10)',
+            DISTRESS_CHANGE_PERCENT: 'Зміна рівня дистресу, % (від -100 до 999,9)',
+            NPS_WINDOW: 'Вікно 4: Індекс лояльності (NPS)',
+            NPS_DESCRIPTION:
+                'Відсотки від 0 до 100, NPS-бал від -100 до 100, до 1 знаку після коми. Усі значення вводяться вручну і не розраховуються автоматично.',
+            NPS_PROMOTERS_PERCENT: 'Промоутери, %',
+            NPS_PASSIVES_PERCENT: 'Нейтральні, %',
+            NPS_DETRACTORS_PERCENT: 'Критики, %',
+            NPS_SCORE: 'NPS-бал (від -100 до 100, не відсоток)',
         },
         MAX_LENGTH: {
             TITLE: 50,
@@ -45,7 +61,7 @@ export const REPORTS_TEXT = {
 
 export const REPORTS_MEDIA_SETTINGS_COLLECTED_FUNDS_VALIDATION = {
     title: {
-        min: 2,
+        min: 10,
         max: 50,
         getRequiredError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED,
     },
@@ -53,26 +69,49 @@ export const REPORTS_MEDIA_SETTINGS_COLLECTED_FUNDS_VALIDATION = {
         max: 10,
     },
     image: {
-        width: 600,
-        height: 500,
+        width: 280,
+        height: 890,
     },
 };
 
 export const REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION = {
     title: {
-        min: 2,
+        min: 10,
         max: 50,
         getRequiredError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.FIELD_REQUIRED,
     },
     changedLives: {
-        min: 2,
-        max: 10,
-        getMinError: () => 'Не менше 2 цифр',
-        getMaxError: () => 'Не більше 10 цифр',
+        min: 0,
+        // The backend stores the count as a 32-bit integer.
+        max: 2_147_483_647,
+        maxLength: 10,
+        getMinError: () => 'Значення не може бути відʼємним',
+        getMaxError: () => 'Не більше 2147483647',
     },
     image: {
-        width: 280,
-        height: 890,
+        width: 600,
+        height: 500,
+    },
+};
+
+const formatMetricBound = (value: number): string => String(value).replace('.', ',');
+
+export const REPORTS_PROGRAM_OUTCOMES_VALIDATION = {
+    maxDecimalPlaces: 1,
+    eventsConductedCount: { min: 0, max: 2_147_483_647 },
+    distress: { min: 0, max: 10 },
+    distressChangePercent: { min: -100, max: 999.9 },
+    percent: { min: 0, max: 100 },
+    npsScore: { min: -100, max: 100 },
+};
+
+export const REPORTS_PROGRAM_OUTCOMES_TEXT = {
+    VALIDATION: {
+        INVALID_NUMBER: 'Введіть число, наприклад 6,8',
+        INVALID_INTEGER: 'Введіть ціле число',
+        TOO_MANY_DECIMALS: 'Не більше 1 знаку після коми',
+        getRangeError: (min: number, max: number) =>
+            `Значення має бути від ${formatMetricBound(min)} до ${formatMetricBound(max)}`,
     },
 };
 

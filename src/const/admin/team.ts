@@ -128,3 +128,14 @@ export const TEAM_CATEGORY_VALIDATION = {
         getRelocationOrRemovalHint: () => 'Перенесіть їх в іншу категорію або видаліть, щоб продовжити',
     },
 };
+
+export const TEAM_CATEGORY_TRANSLATION_VALIDATION = {
+    name: {
+        min: 2,
+        getMinError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(2),
+    },
+    description: {
+        min: 10,
+        getMinError: () => COMMON_TEXT_ADMIN.VALIDATION_MESSAGE.getMinError(10),
+    },
+};

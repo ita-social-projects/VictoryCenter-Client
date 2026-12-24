@@ -5,7 +5,7 @@ import { TEAM_CATEGORY_TEXT, TEAM_CATEGORY_VALIDATION } from '@/const/admin/team
 import { useFormManager } from '@/hooks/admin/use-form-manager/useFormManager';
 import { VisibilityStatus } from '@/types/admin/common';
 import { TeamCategory } from '@/types/admin/team-category';
-import { TEAM_CATEGORY_VALIDATION_FUNCTIONS } from '@/validation/admin/team-category-schema/team-category-schema';
+import { TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS } from '@/validation/admin/team-category-schema/team-category-schema';
 import { forwardRef, useEffect, useState } from 'react';
 
 export interface TranslateTeamCategoryFormValues {
@@ -23,6 +23,7 @@ export interface TranslateTeamCategoryFormRef {
     submit: (status?: VisibilityStatus) => Promise<void>;
     isValid: () => boolean;
     isDirty: () => boolean;
+    reset: () => void;
 }
 
 export interface TranslateTeamCategoryFormProps {
@@ -46,8 +47,8 @@ const validateForm = (
     _isPublishing: boolean,
 ): TranslateTeamCategoryFormErrorState => {
     return {
-        name: TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(formState.name),
-        description: TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(formState.description),
+        name: TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateName(formState.name),
+        description: TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateDescription(formState.description),
     };
 };
 export const TranslateTeamCategoryForm = forwardRef<TranslateTeamCategoryFormRef, TranslateTeamCategoryFormProps>(
@@ -79,7 +80,7 @@ export const TranslateTeamCategoryForm = forwardRef<TranslateTeamCategoryFormRef
         const activeCategory = selectedCategory !== undefined ? selectedCategory : localSelectedCategory;
 
         useEffect(() => {
-            const isDirty = JSON.stringify(formState) !== JSON.stringify(initialData);
+            const isDirty = JSON.stringify(formState) !== JSON.stringify(initialData ?? DEFAULT_FORM_STATE);
             onDirtyChange?.(isDirty);
         }, [formState, initialData, onDirtyChange]);
 
@@ -98,7 +99,7 @@ export const TranslateTeamCategoryForm = forwardRef<TranslateTeamCategoryFormRef
             if (normalized !== formState.name) {
                 setFormState((prev) => ({ ...prev, name: normalized }));
             }
-            const error = TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(normalized);
+            const error = TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateName(normalized);
             setErrors((prev) => ({ ...prev, name: error }));
         };
 
@@ -111,7 +112,7 @@ export const TranslateTeamCategoryForm = forwardRef<TranslateTeamCategoryFormRef
             if (normalized !== formState.description) {
                 setFormState((prev) => ({ ...prev, description: normalized }));
             }
-            const error = TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(normalized);
+            const error = TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateDescription(normalized);
             setErrors((prev) => ({ ...prev, description: error }));
         };
 

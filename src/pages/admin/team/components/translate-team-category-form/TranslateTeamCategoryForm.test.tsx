@@ -8,14 +8,34 @@ import {
 } from './TranslateTeamCategoryForm';
 import { TeamCategory } from '@/types/admin/team-category';
 import { VisibilityStatus } from '@/types/admin/common';
-import { TEAM_CATEGORY_VALIDATION_FUNCTIONS } from '@/validation/admin/team-category-schema/team-category-schema';
+import { TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS } from '@/validation/admin/team-category-schema/team-category-schema';
 
 jest.mock('@/validation/admin/team-category-schema/team-category-schema', () => ({
-    TEAM_CATEGORY_VALIDATION_FUNCTIONS: {
+    TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS: {
         validateName: jest.fn(() => undefined),
         validateDescription: jest.fn(() => undefined),
     },
 }));
+
+const mockRenderCharacterLimitField = (
+    tag: 'input' | 'textarea',
+    { value, onChange, onBlur, disabled, name, id, error }: any,
+) => {
+    const fieldId = name ?? id;
+
+    return (
+        <div>
+            {React.createElement(tag, {
+                'data-testid': `${tag}-${fieldId}`,
+                value,
+                onChange,
+                onBlur,
+                disabled,
+            })}
+            {error && <span data-testid={`error-${fieldId}`}>{error}</span>}
+        </div>
+    );
+};
 
 jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelectInputGroup', () => ({
     SingleSelectInputGroup: ({ options, value, onChange, disabled, getOptionId, getOptionName }: any) => (
@@ -43,35 +63,13 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
 }));
 
 jest.mock('@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup', () => ({
-    InputWithCharacterLimitGroup: ({ value, onChange, onBlur, disabled, name, id, error }: any) => (
-        <div>
-            <input
-                data-testid={`input-${name ?? id}`}
-                value={value}
-                onChange={onChange}
-                onBlur={onBlur}
-                disabled={disabled}
-            />
-            {error && <span data-testid={`error-${name ?? id}`}>{error}</span>}
-        </div>
-    ),
+    InputWithCharacterLimitGroup: (props: any) => mockRenderCharacterLimitField('input', props),
 }));
 
 jest.mock(
     '@/components/admin/input-groups/text-area-with-character-limit-group/TextAreaWithCharacterLimitGroup',
     () => ({
-        TextAreaWithCharacterLimitGroup: ({ value, onChange, onBlur, disabled, name, id, error }: any) => (
-            <div>
-                <textarea
-                    data-testid={`textarea-${name ?? id}`}
-                    value={value}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    disabled={disabled}
-                />
-                {error && <span data-testid={`error-${name ?? id}`}>{error}</span>}
-            </div>
-        ),
+        TextAreaWithCharacterLimitGroup: (props: any) => mockRenderCharacterLimitField('textarea', props),
     }),
 );
 
@@ -92,7 +90,16 @@ const mockCategories: TeamCategory[] = [
     },
 ];
 
-const validationMock = TEAM_CATEGORY_VALIDATION_FUNCTIONS as jest.Mocked<typeof TEAM_CATEGORY_VALIDATION_FUNCTIONS>;
+const validationMock = jest.mocked(TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS);
+
+const getCategorySelect = () => screen.getByTestId('category-select');
+const getNameInput = () => screen.getByTestId('input-name');
+const getDescriptionInput = () => screen.getByTestId('textarea-description');
+const selectCategory = (id: string) => fireEvent.change(getCategorySelect(), { target: { value: id } });
+const fillFormFields = (name: string, description: string) => {
+    fireEvent.change(getNameInput(), { target: { value: name } });
+    fireEvent.change(getDescriptionInput(), { target: { value: description } });
+};
 
 describe('TranslateTeamCategoryForm', () => {
     beforeEach(() => {
@@ -120,9 +127,9 @@ describe('TranslateTeamCategoryForm', () => {
     it('renders category, name and description fields', () => {
         renderForm();
 
-        expect(screen.getByTestId('category-select')).toBeInTheDocument();
-        expect(screen.getByTestId('input-name')).toBeInTheDocument();
-        expect(screen.getByTestId('textarea-description')).toBeInTheDocument();
+        expect(getCategorySelect()).toBeInTheDocument();
+        expect(getNameInput()).toBeInTheDocument();
+        expect(getDescriptionInput()).toBeInTheDocument();
     });
 
     it('fills fields from initialData', () => {
@@ -133,28 +140,28 @@ describe('TranslateTeamCategoryForm', () => {
 
         renderForm({ initialData });
 
-        expect(screen.getByTestId('input-name')).toHaveValue('Existing name');
-        expect(screen.getByTestId('textarea-description')).toHaveValue('Existing description');
+        expect(getNameInput()).toHaveValue('Existing name');
+        expect(getDescriptionInput()).toHaveValue('Existing description');
     });
 
     it('pre-selects the category when selectedCategory prop is provided', () => {
         renderForm({ selectedCategory: mockCategories[1] });
 
-        expect(screen.getByTestId('category-select')).toHaveValue('2');
-        expect(screen.getByTestId('input-name')).toBeEnabled();
-        expect(screen.getByTestId('textarea-description')).toBeEnabled();
+        expect(getCategorySelect()).toHaveValue('2');
+        expect(getNameInput()).toBeEnabled();
+        expect(getDescriptionInput()).toBeEnabled();
     });
 
     it('disables text inputs until category is selected', () => {
         renderForm();
 
-        expect(screen.getByTestId('input-name')).toBeDisabled();
-        expect(screen.getByTestId('textarea-description')).toBeDisabled();
+        expect(getNameInput()).toBeDisabled();
+        expect(getDescriptionInput()).toBeDisabled();
 
-        fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
+        selectCategory('1');
 
-        expect(screen.getByTestId('input-name')).toBeEnabled();
-        expect(screen.getByTestId('textarea-description')).toBeEnabled();
+        expect(getNameInput()).toBeEnabled();
+        expect(getDescriptionInput()).toBeEnabled();
     });
 
     it('calls onCategoryChange with selected category and null on clear', () => {
@@ -162,44 +169,41 @@ describe('TranslateTeamCategoryForm', () => {
 
         renderForm({ onCategoryChange });
 
-        fireEvent.change(screen.getByTestId('category-select'), { target: { value: '2' } });
+        selectCategory('2');
         expect(onCategoryChange).toHaveBeenCalledWith(mockCategories[1]);
 
-        fireEvent.change(screen.getByTestId('category-select'), { target: { value: '' } });
+        selectCategory('');
         expect(onCategoryChange).toHaveBeenLastCalledWith(null);
     });
 
     it('updates name and description values on change', () => {
         renderForm();
 
-        fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('input-name'), { target: { value: 'Translated name' } });
-        fireEvent.change(screen.getByTestId('textarea-description'), {
-            target: { value: 'Translated description' },
-        });
+        selectCategory('1');
+        fillFormFields('Translated name', 'Translated description');
 
-        expect(screen.getByTestId('input-name')).toHaveValue('Translated name');
-        expect(screen.getByTestId('textarea-description')).toHaveValue('Translated description');
+        expect(getNameInput()).toHaveValue('Translated name');
+        expect(getDescriptionInput()).toHaveValue('Translated description');
     });
 
-    it('validates name and description on blur', () => {
+    it('validates name and description on blur using translation validators', () => {
         renderForm();
 
-        fireEvent.blur(screen.getByTestId('input-name'));
-        fireEvent.blur(screen.getByTestId('textarea-description'));
+        fireEvent.blur(getNameInput());
+        fireEvent.blur(getDescriptionInput());
 
         expect(validationMock.validateName).toHaveBeenCalled();
         expect(validationMock.validateDescription).toHaveBeenCalled();
     });
 
-    it('shows validation errors returned by validation functions', async () => {
+    it('shows validation errors returned by translation validation functions', async () => {
         validationMock.validateName.mockReturnValue('Name error');
         validationMock.validateDescription.mockReturnValue('Description error');
 
         renderForm();
 
-        fireEvent.blur(screen.getByTestId('input-name'));
-        fireEvent.blur(screen.getByTestId('textarea-description'));
+        fireEvent.blur(getNameInput());
+        fireEvent.blur(getDescriptionInput());
 
         await waitFor(() => {
             expect(screen.getByTestId('error-name')).toHaveTextContent('Name error');
@@ -230,7 +234,7 @@ describe('TranslateTeamCategoryForm', () => {
             expect(onDirtyChange).toHaveBeenCalledWith(false);
         });
 
-        fireEvent.change(screen.getByTestId('input-name'), { target: { value: 'Changed name' } });
+        fireEvent.change(getNameInput(), { target: { value: 'Changed name' } });
 
         await waitFor(() => {
             expect(onDirtyChange).toHaveBeenLastCalledWith(true);
@@ -241,11 +245,8 @@ describe('TranslateTeamCategoryForm', () => {
         const onSubmit = jest.fn();
         const { ref } = renderForm({ onSubmit });
 
-        fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('input-name'), { target: { value: 'Final name' } });
-        fireEvent.change(screen.getByTestId('textarea-description'), {
-            target: { value: 'Final description' },
-        });
+        selectCategory('1');
+        fillFormFields('Final name', 'Final description');
 
         await ref.current?.submit(VisibilityStatus.Draft);
 
@@ -265,7 +266,7 @@ describe('TranslateTeamCategoryForm', () => {
     it('disables category selector when formDisabled is true', () => {
         renderForm({ formDisabled: true });
 
-        expect(screen.getByTestId('category-select')).toBeDisabled();
+        expect(getCategorySelect()).toBeDisabled();
     });
 
     it('prevents default form submission behavior', () => {

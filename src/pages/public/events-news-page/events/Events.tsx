@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { LinearProgress } from '@mui/material';
@@ -25,24 +25,32 @@ const PAGE_SIZE = 8;
 const LOAD_MORE_LIMIT = 100;
 const getEventId = (item: EventsNews) => item.id;
 
-export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
-    const { t } = useTranslation('eventsNewsPage');
-    const { currentLanguage } = useLocale();
-    const safeTags = Array.isArray(tags) ? tags : [];
+interface EventsCategoryContentProps {
+    categoryId?: string;
+    currentLanguage: string;
+    isActive: boolean;
+}
 
-    const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
-    const selectedTagId = selectedTag?.id;
+const EventsCategoryContent = ({ categoryId, currentLanguage, isActive }: EventsCategoryContentProps) => {
+    const { t } = useTranslation('eventsNewsPage');
+    const [requestLanguage, setRequestLanguage] = useState(currentLanguage);
+
+    useEffect(() => {
+        if (isActive && requestLanguage !== currentLanguage) {
+            setRequestLanguage(currentLanguage);
+        }
+    }, [currentLanguage, isActive, requestLanguage]);
 
     const getEvents = useCallback(
         (params: PaginationRequestParams) =>
             EventsNewsApi.get(
-                selectedTagId,
+                categoryId,
                 params.offset,
                 params.limit ?? PAGE_SIZE,
-                currentLanguage,
+                requestLanguage,
                 params.requestOptions,
             ),
-        [selectedTagId, currentLanguage],
+        [categoryId, requestLanguage],
     );
 
     const {
@@ -54,39 +62,18 @@ export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
     } = useDataPaginationFetch<EventsNews>({
         initialData: [],
         fetchHandler: getEvents,
-        autoFetchDependencies: [currentLanguage, selectedTagId],
+        autoFetchDependencies: [requestLanguage, categoryId],
         getUniqueId: getEventId,
         pageSize: PAGE_SIZE,
         loadMoreLimit: LOAD_MORE_LIMIT,
     });
 
+    if (!isActive) {
+        return null;
+    }
+
     return (
-        <section className={styles.events}>
-            <div className={styles['menu-block']}>
-                <div className={styles['button-block']}>
-                    {safeTags.map((tag) => (
-                        <EventCategoryButton
-                            key={tag.id}
-                            tag={tag}
-                            isActive={selectedTag?.id === tag.id}
-                            onClick={() => setSelectedTag(tag)}
-                        />
-                    ))}
-
-                    <button
-                        onClick={() => setSelectedTag(null)}
-                        className={classNames({
-                            [styles['white-button']]: selectedTag !== null,
-                            [styles['black-button']]: selectedTag === null,
-                        })}
-                        data-testid="all-materials-button"
-                    >
-                        {t('ALL_MATERIALS')}
-                    </button>
-                </div>
-
-                {!isTitleHidden && title && <SafeHtml as="h2" className={styles['header-title']} html={title} />}
-            </div>
+        <>
             <div className={styles['cards-block']}>
                 {!isLoading && !error && events.length === 0 && (
                     <div className={styles['empty-message']} style={{ textAlign: 'center', padding: '2rem 0' }}>
@@ -115,6 +102,66 @@ export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
                 >
                     {t('SHOW_MORE')}
                 </Button>
+            )}
+        </>
+    );
+};
+
+export const Events = ({ title, tags, isTitleHidden }: EventsProps) => {
+    const { t } = useTranslation('eventsNewsPage');
+    const { currentLanguage } = useLocale();
+    const safeTags = Array.isArray(tags) ? tags : [];
+
+    const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
+    const [visitedTagIds, setVisitedTagIds] = useState<string[]>([]);
+
+    const selectTag = (tag: Tag) => {
+        setSelectedTag(tag);
+        setVisitedTagIds((previous) => (previous.includes(tag.id) ? previous : [...previous, tag.id]));
+    };
+
+    return (
+        <section className={styles.events}>
+            <div className={styles['menu-block']}>
+                <div className={styles['button-block']}>
+                    {safeTags.map((tag) => (
+                        <EventCategoryButton
+                            key={tag.id}
+                            tag={tag}
+                            isActive={selectedTag?.id === tag.id}
+                            onClick={() => selectTag(tag)}
+                        />
+                    ))}
+
+                    <button
+                        onClick={() => setSelectedTag(null)}
+                        className={classNames({
+                            [styles['white-button']]: selectedTag !== null,
+                            [styles['black-button']]: selectedTag === null,
+                        })}
+                        data-testid="all-materials-button"
+                    >
+                        {t('ALL_MATERIALS')}
+                    </button>
+                </div>
+
+                {!isTitleHidden && title && <SafeHtml as="h2" className={styles['header-title']} html={title} />}
+            </div>
+            <EventsCategoryContent
+                categoryId={undefined}
+                currentLanguage={currentLanguage}
+                isActive={selectedTag === null}
+            />
+            {safeTags.map(
+                (tag) =>
+                    visitedTagIds.includes(tag.id) && (
+                        <EventsCategoryContent
+                            key={`category-${tag.id}`}
+                            categoryId={tag.id}
+                            currentLanguage={currentLanguage}
+                            isActive={selectedTag?.id === tag.id}
+                        />
+                    ),
             )}
         </section>
     );

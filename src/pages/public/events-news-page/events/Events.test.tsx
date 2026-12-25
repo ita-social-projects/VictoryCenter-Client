@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { Events } from './Events';
 import { eventsNewsMock } from '@/utils/mock-data/public/event-news';
@@ -71,6 +72,17 @@ const clickShowMore = () => act(() => screen.getByText('SHOW_MORE').click());
 const getLatestHookOptions = () => {
     const { calls } = useDataPaginationFetch.mock;
     return calls[calls.length - 1][0];
+};
+
+const getCategoryHookOptions = (categoryId: string | undefined) => {
+    const { calls } = useDataPaginationFetch.mock;
+    const matchingCall = [...calls].reverse().find(([options]) => options.autoFetchDependencies[1] === categoryId);
+
+    if (!matchingCall) {
+        throw new Error(`No pagination hook call found for category "${categoryId}"`);
+    }
+
+    return matchingCall[0];
 };
 
 describe('Events component', () => {
@@ -218,6 +230,48 @@ describe('Events component', () => {
         });
     });
 
+    it('preserves the expanded state independently for each category', () => {
+        useDataPaginationFetch.mockImplementation(() => {
+            const [isExpanded, setIsExpanded] = React.useState(false);
+
+            return {
+                ...mockHookImplementation,
+                data: eventsNewsMock.slice(0, isExpanded ? eventsNewsMock.length : eventsPerPage),
+                hasMore: !isExpanded,
+                fetchMore: () => setIsExpanded(true),
+            };
+        });
+
+        render(<Events {...mockData} />);
+
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsPerPage);
+        clickShowMore();
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsNewsMock.length);
+        expect(screen.queryByText('SHOW_MORE')).not.toBeInTheDocument();
+
+        clickTag('Tag 1');
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsPerPage);
+        expect(screen.getByText('SHOW_MORE')).toBeInTheDocument();
+        clickShowMore();
+
+        clickTag('Tag 2');
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsPerPage);
+        expect(screen.getByText('SHOW_MORE')).toBeInTheDocument();
+        clickShowMore();
+
+        clickTag('Tag 1');
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsNewsMock.length);
+        expect(screen.queryByText('SHOW_MORE')).not.toBeInTheDocument();
+
+        clickTag('Tag 2');
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsNewsMock.length);
+        expect(screen.queryByText('SHOW_MORE')).not.toBeInTheDocument();
+
+        clickAllMaterials();
+        expect(screen.getAllByTestId('single-event-news')).toHaveLength(eventsNewsMock.length);
+        expect(screen.queryByText('SHOW_MORE')).not.toBeInTheDocument();
+    });
+
     describe('Pagination hook configuration', () => {
         it('should configure the hook with the page size, load more limit and empty initial data', () => {
             render(<Events {...mockData} />);
@@ -237,13 +291,13 @@ describe('Events component', () => {
 
         it('should include the selected tag id in autoFetchDependencies', () => {
             render(<Events {...mockData} />);
-            expect(getLatestHookOptions().autoFetchDependencies).toEqual([DEFAULT_LOCALE, undefined]);
+            expect(getCategoryHookOptions(undefined).autoFetchDependencies).toEqual([DEFAULT_LOCALE, undefined]);
 
             clickTag('Tag 1');
-            expect(getLatestHookOptions().autoFetchDependencies).toEqual([DEFAULT_LOCALE, '1']);
+            expect(getCategoryHookOptions('1').autoFetchDependencies).toEqual([DEFAULT_LOCALE, '1']);
 
             clickAllMaterials();
-            expect(getLatestHookOptions().autoFetchDependencies).toEqual([DEFAULT_LOCALE, undefined]);
+            expect(getCategoryHookOptions(undefined).autoFetchDependencies).toEqual([DEFAULT_LOCALE, undefined]);
         });
 
         it.each(LOCALES)('should include "%s" and the tag id in autoFetchDependencies', (language) => {
@@ -252,7 +306,7 @@ describe('Events component', () => {
 
             clickTag('Tag 1');
 
-            expect(getLatestHookOptions().autoFetchDependencies).toEqual([language, '1']);
+            expect(getCategoryHookOptions('1').autoFetchDependencies).toEqual([language, '1']);
         });
 
         it.each(LOCALES)('should refetch when the language changes from "%s"', (from) => {
@@ -288,7 +342,7 @@ describe('Events component', () => {
             render(<Events {...mockData} />);
             clickTag('Tag 1');
 
-            await callLatestFetchHandler();
+            await getCategoryHookOptions('1').fetchHandler(params);
 
             expect(mockedApiGet).toHaveBeenLastCalledWith('1', 0, eventsPerPage, DEFAULT_LOCALE, undefined);
         });
@@ -298,7 +352,7 @@ describe('Events component', () => {
             clickTag('Tag 1');
             clickAllMaterials();
 
-            await callLatestFetchHandler();
+            await getCategoryHookOptions(undefined).fetchHandler(params);
 
             expect(mockedApiGet).toHaveBeenLastCalledWith(undefined, 0, eventsPerPage, DEFAULT_LOCALE, undefined);
         });

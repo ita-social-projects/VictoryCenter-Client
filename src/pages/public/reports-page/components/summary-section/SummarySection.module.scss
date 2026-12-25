@@ -4,74 +4,68 @@
 
 .root {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-        'collected'
-        'expenses'
-        'income'
-        'programs'
-        'lives';
+        'participants'
+        'events'
+        'distress'
+        'nps'
+        'funds';
 
     @media (min-width: 768px) {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: minmax(485px, auto) minmax(320px, auto);
         grid-template-areas:
-            'collected expenses'
-            'income    programs'
-            'lives     lives';
+            'participants distress'
+            'events       nps'
+            'funds        funds';
     }
 
     @media (min-width: 1440px) {
-        grid-template-columns: 2.25fr 2fr 1fr;
+        grid-template-columns: minmax(0, 2.25fr) minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-rows: minmax(555px, auto) minmax(320px, auto);
         grid-template-areas:
-            'collected expenses lives'
-            'income    programs lives';
+            'participants distress funds'
+            'events       nps      funds';
     }
 
-    .lives {
-        grid-area: lives;
-        height: 200px;
+    .participants {
+        grid-area: participants;
+        min-height: 200px;
+        @include effects.grayscale-bg-image('../../images/collected.webp');
+    }
+
+    .events {
+        grid-area: events;
+        min-height: 200px;
+        background-color: c.$public-brand-secondary;
+    }
+
+    .funds {
+        grid-area: funds;
+        min-height: 200px;
         @include effects.grayscale-bg-image('../../images/man-facing-horse-forehead.webp');
 
         @media (min-width: 768px) {
-            height: 240px;
-            padding-bottom: 55px;
+            min-height: 240px;
         }
 
         @media (min-width: 1440px) {
-            height: auto;
-            padding: 0 0 90px 16px;
+            padding: 0 16px 28px;
         }
     }
 }
 
-.collected {
-    grid-area: collected;
-    height: 200px;
-    @include effects.grayscale-bg-image('../../images/collected.webp');
-
-    @media (min-width: 768px) {
-        height: 485px;
-    }
-
-    @media (min-width: 1440px) {
-        height: 555px;
-    }
+.distress {
+    grid-area: distress;
+    color: c.$public-brand-dark;
+    background-color: c.$public-brand-accent-70;
 }
 
-.expenses {
-    grid-area: expenses;
-    background-color: c.$light-blue-600;
-}
-
-.income {
-    grid-area: income;
-    background-color: c.$blue-500;
-    align-content: center;
-}
-
-.programs {
-    grid-area: programs;
-    background-color: c.$yellow-300;
+.nps {
+    grid-area: nps;
+    color: c.$public-brand-dark;
+    background-color: c.$public-brand-accent-30;
 }
 
 .disclaimer {
@@ -79,7 +73,7 @@
     padding: 16px;
     text-align: center;
     text-wrap: balance;
-    background-color: c.$light-blue-100;
-    color: c.$blue-900;
+    background-color: c.$public-page-background;
+    color: c.$public-brand-dark;
     @include type.body-2-bold;
 }

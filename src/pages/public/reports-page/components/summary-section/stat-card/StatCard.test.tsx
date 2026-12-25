@@ -7,8 +7,7 @@ jest.mock('./StatCard.module.scss', () => ({
     wrapper: 'wrapper-class',
     value: 'value-class',
     label: 'label-class',
-    'text-blue': 'text-blue-class',
-    'text-yellow': 'text-yellow-class',
+    compact: 'compact-class',
 }));
 
 jest.mock('react-i18next', () => ({
@@ -41,18 +40,19 @@ describe('StatCard', () => {
         expect(screen.getByText('Custom amount')).toBeInTheDocument();
     });
 
-    it('applies default blue color class', () => {
-        const { container } = render(<StatCard value={10} label="Test" />);
-        const valueElement = container.querySelector('.value-class');
+    it('applies compact class only when compact size is specified', () => {
+        const { rerender } = render(<StatCard value={10} label="Test" />);
+        expect(screen.getByText('10')).not.toHaveClass('compact-class');
 
-        expect(valueElement).toHaveClass('text-blue-class');
+        rerender(<StatCard value={10} label="Test" size="compact" />);
+        expect(screen.getByText('10')).toHaveClass('compact-class');
     });
 
-    it('applies yellow color class when specified', () => {
-        const { container } = render(<StatCard value={10} label="Test" color="yellow" />);
-        const valueElement = container.querySelector('.value-class');
+    it.each([null, undefined])('renders placeholder when value is %s', (value) => {
+        render(<StatCard value={value} label="Missing" />);
 
-        expect(valueElement).toHaveClass('text-yellow-class');
+        expect(screen.getByText('—')).toBeInTheDocument();
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
     });
 
     it('merges custom className with root styles', () => {

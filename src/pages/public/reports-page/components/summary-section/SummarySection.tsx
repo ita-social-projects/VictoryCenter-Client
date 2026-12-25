@@ -30,7 +30,14 @@ export const SummarySection = () => {
 
             if (!language) return null;
 
-            return await ReportsPublicApi.getPublishedReports(language.id);
+            const report = await ReportsPublicApi.getPublishedReports(language.id);
+
+            if (!report.outcomes) {
+                // eslint-disable-next-line no-console
+                console.error('Published report response is missing "outcomes"');
+            }
+
+            return report;
         } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
                 return null;

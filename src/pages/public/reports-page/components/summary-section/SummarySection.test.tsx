@@ -56,8 +56,13 @@ const renderLoaded = async () => {
 
 const mockUseLocale = useLocale as jest.Mock;
 
+const MISSING_OUTCOMES_MESSAGE = 'Published report response is missing "outcomes"';
+
 describe('SummarySection', () => {
+    let consoleErrorSpy: jest.SpyInstance;
+
     beforeEach(() => {
+        consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockUseLocale.mockReturnValue({ isEn: false, currentLanguage: 'uk' });
         mockLocalizationLanguagesDataFetch.mockResolvedValue([
             { id: 1, code: 'uk' },
@@ -67,6 +72,7 @@ describe('SummarySection', () => {
     });
 
     afterEach(() => {
+        consoleErrorSpy.mockRestore();
         jest.clearAllMocks();
     });
 
@@ -162,6 +168,25 @@ describe('SummarySection', () => {
 
         expect(within(getCard(container, 'participants')).getByText('—')).toBeInTheDocument();
         expect(within(getCard(container, 'events')).getByText('—')).toBeInTheDocument();
+    });
+
+    it('logs an error when outcomes are absent from the response', async () => {
+        mockGetPublishedReports.mockResolvedValue({ ...MOCK_DATA, outcomes: undefined });
+
+        await renderLoaded();
+
+        expect(consoleErrorSpy).toHaveBeenCalledWith(MISSING_OUTCOMES_MESSAGE);
+    });
+
+    it('does not log an error when outcomes are present but not entered', async () => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            outcomes: { ...MOCK_DATA.outcomes, eventsConducted: null },
+        });
+
+        await renderLoaded();
+
+        expect(consoleErrorSpy).not.toHaveBeenCalledWith(MISSING_OUTCOMES_MESSAGE);
     });
 
     it('shows only the loader while data is loading', () => {

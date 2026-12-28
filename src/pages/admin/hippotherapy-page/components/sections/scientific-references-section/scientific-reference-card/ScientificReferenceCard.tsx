@@ -123,6 +123,7 @@ export const ScientificReferenceCard = ({
                         maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.RESEARCH_CITATION_URL}
                         error={urlError}
                         disabled={disabled}
+                        showCounterBelow
                     />
                 )}
                 {!isExpanded && urlError && <InputError error={urlError} />}

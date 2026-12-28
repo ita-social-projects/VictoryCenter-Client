@@ -125,6 +125,15 @@ describe('ScientificReferenceCard', () => {
         expect(screen.getByText('URL is required')).toBeInTheDocument();
     });
 
+    it('shows the url character counter below the field instead of inside it', () => {
+        const { container } = renderComponent({ isExpanded: true, url: 'https://example.com' });
+
+        expect(container.querySelector('.char-limit-input__counter')).not.toBeInTheDocument();
+        expect(container.querySelector('#hippotherapy-research-citation-ref-1-url-character-count')).toHaveTextContent(
+            '19/1000',
+        );
+    });
+
     it('does not render the delete button when canDelete is false', () => {
         renderComponent({ canDelete: false });
 

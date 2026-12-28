@@ -120,6 +120,13 @@ export const TranslateEventCategoryForm = forwardRef<TranslateEventCategoryFormR
             }));
         };
 
+        const handleCategoryBlur = () => {
+            setErrors((prev) => ({
+                ...prev,
+                category: EVENT_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateCategory(selectedCategory),
+            }));
+        };
+
         return (
             <form
                 onSubmit={(e) => e.preventDefault()}
@@ -131,6 +138,7 @@ export const TranslateEventCategoryForm = forwardRef<TranslateEventCategoryFormR
                     label={EVENT_CATEGORY_TEXT.FORM.LABEL.CATEGORY}
                     error={errors.category}
                     isRequired
+                    onBlur={handleCategoryBlur}
                     options={categories}
                     getOptionId={(c) => c.id}
                     getOptionName={(c) => c.name}

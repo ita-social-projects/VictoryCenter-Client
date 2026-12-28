@@ -39,6 +39,7 @@ export const ReportsApi = {
                 changedLives: request.changedLives.changedLives,
                 imageId: finalImageIdChangedLives ?? null,
             },
+            ...(request.programOutcomes && { programOutcomes: request.programOutcomes }),
         };
 
         const response = await client.put<ReportsMediaSettingsDto>(API_ROUTES.REPORTS.MEDIA_SETTINGS, dto);

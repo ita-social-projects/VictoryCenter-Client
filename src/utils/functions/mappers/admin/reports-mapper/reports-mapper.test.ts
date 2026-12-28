@@ -6,6 +6,7 @@ import {
     ReportsMediaSettingsCollectedFundsDto,
     ReportsMediaSettingsChangedLivesDto,
     ReportsMediaSettingsDto,
+    ReportsProgramOutcomesDto,
     ReportProgramExpendituresRecordState,
     BatchSaveReportProgramExpendituresRecordsPayload,
     ReportFundsExpendituresRecordState,
@@ -22,6 +23,8 @@ import {
     mapReportFundsExpendituresSettingsDtoToSettings,
     mapReportFundsExpendituresSummaryDtoToSummary,
     mapReportsMediaSettingsDtoToMediaSettings,
+    mapReportsProgramOutcomesDtoToProgramOutcomes,
+    EMPTY_REPORTS_PROGRAM_OUTCOMES,
     mapReportsMediaSettingsCollectedFundsDtoToCollectedFunds,
     mapReportsMediaSettingsChangedLivesDtoToChangedLives,
     mapReportProgramExpendituresRecordToCreateDto,
@@ -181,6 +184,7 @@ describe('reports-mapper', () => {
                     image: dto.changedLivesBlock.image,
                     imageId: 2,
                 },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             });
         });
 
@@ -207,6 +211,49 @@ describe('reports-mapper', () => {
             expect(result.collectedFunds.image).toBeNull();
             expect(result.changedLives.imageId).toBeNull();
             expect(result.changedLives.image).toBeNull();
+        });
+    });
+
+    describe('mapReportsProgramOutcomesDtoToProgramOutcomes', () => {
+        it('should keep entered values as they are, including zero and negative values', () => {
+            const dto: ReportsProgramOutcomesDto = {
+                eventsConductedCount: 0,
+                avgDistressBefore: 6.8,
+                avgDistressAfter: 4.1,
+                distressChangePercent: -39.7,
+                npsPromotersPercent: 70,
+                npsPassivesPercent: 20,
+                npsDetractorsPercent: 5,
+                npsScore: -15.5,
+            };
+
+            expect(mapReportsProgramOutcomesDtoToProgramOutcomes(dto)).toEqual(dto);
+        });
+
+        it('should keep null values as null', () => {
+            const dto: ReportsProgramOutcomesDto = { ...EMPTY_REPORTS_PROGRAM_OUTCOMES, npsScore: 0 };
+
+            const result = mapReportsProgramOutcomesDtoToProgramOutcomes(dto);
+
+            expect(result.npsScore).toBe(0);
+            expect(result.eventsConductedCount).toBeNull();
+            expect(result.avgDistressBefore).toBeNull();
+        });
+
+        it.each([null, undefined])('should return all nulls when the dto is %s', (dto) => {
+            expect(mapReportsProgramOutcomesDtoToProgramOutcomes(dto)).toEqual(EMPTY_REPORTS_PROGRAM_OUTCOMES);
+        });
+
+        it('should map programOutcomes from the media settings dto', () => {
+            const dto: ReportsMediaSettingsDto = {
+                collectedFundsBlock: { title: 'CF', titleEn: 'CF', image: null, imageId: null },
+                changedLivesBlock: { title: 'CL', titleEn: 'CL', changedLives: 5, image: null, imageId: null },
+                programOutcomes: { ...EMPTY_REPORTS_PROGRAM_OUTCOMES, eventsConductedCount: 34 },
+            };
+
+            const result = mapReportsMediaSettingsDtoToMediaSettings(dto);
+
+            expect(result.programOutcomes.eventsConductedCount).toBe(34);
         });
     });
 

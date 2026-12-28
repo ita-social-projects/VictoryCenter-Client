@@ -10,16 +10,18 @@ import { useAdminClient } from '@/hooks/admin/use-admin-client/useAdminClient';
 import { useDataFetch } from '@/hooks/common/use-data-fetch/useDataFetch';
 import { ReportsApi } from '@/services/api/admin/reports/reports-api';
 import { ReportsPublicApi } from '@/services/api/public/reports/reports-api';
-import { ReportsMediaSettings } from '@/types/admin/reports';
+import { ReportsMediaSettings, ReportsProgramOutcomes } from '@/types/admin/reports';
 import { RequestOptions } from '@/types/common/api';
 import { formatCollectedAmount } from '@/utils/functions/formatters/report-amount-formatters';
+import { EMPTY_REPORTS_PROGRAM_OUTCOMES } from '@/utils/functions/mappers/admin/reports-mapper/reports-mapper';
 import { ToastType } from '@/types/admin/toast';
 import { Button } from '@/components/admin/button/Button';
 import axios from 'axios';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useMemo } from 'react';
 import { ReportsMediaBlock } from '../block-component/ReportsMediaBlock';
+import { ReportsMetricsBlock } from '../metrics-block/ReportsMetricsBlock';
 import CollectedFundsImage from '@/assets/images/collected.webp';
-import ChangedLivesImage from '@/assets/images/man-facing-horse-forehead.webp';
+import ParticipantsImage from '@/assets/images/man-facing-horse-forehead.webp';
 import styles from './MediaSettings.module.scss';
 import {
     REPORTS_COLLECTED_FUNDS_VALIDATION_FUNCTIONS,
@@ -28,6 +30,13 @@ import {
 import { Image, ImageValues } from '@/types/common/image';
 import { useFormManager } from '@/hooks/admin/use-form-manager/useFormManager';
 import { VisibilityStatus } from '@/types/admin/common';
+import {
+    ProgramOutcomeField,
+    ProgramOutcomesFormValues,
+    validateProgramOutcomes,
+    validateProgramOutcomeValue,
+} from '@/validation/admin/reports-schema/reports-program-outcomes/reports-program-outcomes-schema';
+import { formatMetricValue, parseMetricInput } from '@/utils/functions/parse-metric-input/parse-metric-input';
 
 interface MediaSettingsProps {
     resetCounter: number;
@@ -54,6 +63,7 @@ export interface MediaBlockFormValues {
 export interface MediaSettingsFormValues {
     collectedFunds: MediaBlockFormValues;
     changedLives: MediaBlockFormValues;
+    programOutcomes: ProgramOutcomesFormValues;
 }
 
 export interface MediaSettingsFormErrors {
@@ -83,7 +93,66 @@ const DEFAULT_FORM_STATE: MediaSettingsFormValues = {
         image: null,
         imageId: null,
     },
+    programOutcomes: {
+        eventsConductedCount: '',
+        avgDistressBefore: '',
+        avgDistressAfter: '',
+        distressChangePercent: '',
+        npsPromotersPercent: '',
+        npsPassivesPercent: '',
+        npsDetractorsPercent: '',
+        npsScore: '',
+    },
 };
+
+const PROGRAM_OUTCOME_FIELDS = Object.keys(DEFAULT_FORM_STATE.programOutcomes) as ProgramOutcomeField[];
+
+const mapProgramOutcomes = <TFrom, TTo>(
+    values: Record<ProgramOutcomeField, TFrom>,
+    map: (value: TFrom) => TTo,
+): Record<ProgramOutcomeField, TTo> =>
+    Object.fromEntries(PROGRAM_OUTCOME_FIELDS.map((field) => [field, map(values[field])])) as Record<
+        ProgramOutcomeField,
+        TTo
+    >;
+
+const parseProgramOutcomes = (values: ProgramOutcomesFormValues): ReportsProgramOutcomes =>
+    mapProgramOutcomes(values, (raw) => {
+        const parsed = parseMetricInput(raw);
+        if (Number.isNaN(parsed)) throw new Error('programOutcomes contains an invalid number');
+        return parsed;
+    });
+
+const PROGRAM_OUTCOME_BLOCKS: {
+    windowTitle: string;
+    description: string;
+    fields: { id: ProgramOutcomeField; label: string }[];
+}[] = [
+    {
+        windowTitle: REPORTS_TEXT.FORM.LABEL.EVENTS_WINDOW,
+        description: REPORTS_TEXT.FORM.LABEL.EVENTS_DESCRIPTION,
+        fields: [{ id: 'eventsConductedCount', label: REPORTS_TEXT.FORM.LABEL.EVENTS_CONDUCTED }],
+    },
+    {
+        windowTitle: REPORTS_TEXT.FORM.LABEL.DISTRESS_WINDOW,
+        description: REPORTS_TEXT.FORM.LABEL.DISTRESS_DESCRIPTION,
+        fields: [
+            { id: 'avgDistressBefore', label: REPORTS_TEXT.FORM.LABEL.AVG_DISTRESS_BEFORE },
+            { id: 'avgDistressAfter', label: REPORTS_TEXT.FORM.LABEL.AVG_DISTRESS_AFTER },
+            { id: 'distressChangePercent', label: REPORTS_TEXT.FORM.LABEL.DISTRESS_CHANGE_PERCENT },
+        ],
+    },
+    {
+        windowTitle: REPORTS_TEXT.FORM.LABEL.NPS_WINDOW,
+        description: REPORTS_TEXT.FORM.LABEL.NPS_DESCRIPTION,
+        fields: [
+            { id: 'npsPromotersPercent', label: REPORTS_TEXT.FORM.LABEL.NPS_PROMOTERS_PERCENT },
+            { id: 'npsPassivesPercent', label: REPORTS_TEXT.FORM.LABEL.NPS_PASSIVES_PERCENT },
+            { id: 'npsDetractorsPercent', label: REPORTS_TEXT.FORM.LABEL.NPS_DETRACTORS_PERCENT },
+            { id: 'npsScore', label: REPORTS_TEXT.FORM.LABEL.NPS_SCORE },
+        ],
+    },
+];
 
 const syncValuesFromData = (data: ReportsMediaSettings | null): MediaSettingsFormValues => {
     if (!data) return DEFAULT_FORM_STATE;
@@ -102,6 +171,7 @@ const syncValuesFromData = (data: ReportsMediaSettings | null): MediaSettingsFor
             image: data.changedLives.image ?? null,
             imageId: data.changedLives.imageId ?? null,
         },
+        programOutcomes: mapProgramOutcomes(data.programOutcomes, formatMetricValue),
     };
 };
 
@@ -119,6 +189,7 @@ const validateForm = (formState: MediaSettingsFormValues): MediaSettingsFormErro
             formState.changedLives.totalAmount,
         ),
         changedLivesImage: undefined,
+        ...validateProgramOutcomes(formState.programOutcomes),
     };
 };
 
@@ -138,6 +209,7 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
             initialData: {
                 collectedFunds: { title: '', titleEn: '', image: null, imageId: null },
                 changedLives: { title: '', titleEn: '', changedLives: 0, image: null, imageId: null },
+                programOutcomes: EMPTY_REPORTS_PROGRAM_OUTCOMES,
             },
             fetchHandler: fetchMediaSettingsHandler,
             autoFetchDisabled: false,
@@ -219,6 +291,7 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                             image: data.changedLives.image,
                             imageId: data.changedLives.imageId,
                         },
+                        programOutcomes: parseProgramOutcomes(data.programOutcomes),
                     });
 
                     addToast(COMMON_TEXT_ADMIN.MESSAGE.SUCCESSFULLY_PUBLISHED, ToastType.Success);
@@ -264,7 +337,7 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
         }, [formState, isDirty, onDirtyChange]);
 
         const updateField = useCallback(
-            <TBlock extends keyof MediaSettingsFormValues>(
+            <TBlock extends 'collectedFunds' | 'changedLives'>(
                 block: TBlock,
                 field: keyof MediaBlockFormValues,
                 value: any,
@@ -294,6 +367,24 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                 }
             },
             [formState, setFormState, setErrors],
+        );
+
+        const handleProgramOutcomeChange = useCallback(
+            (field: ProgramOutcomeField, value: string) => {
+                setFormState((prev) => ({ ...prev, programOutcomes: { ...prev.programOutcomes, [field]: value } }));
+                setErrors((prev) =>
+                    prev[field] ? { ...prev, [field]: validateProgramOutcomeValue(field, value) } : prev,
+                );
+            },
+            [setFormState, setErrors],
+        );
+
+        const handleProgramOutcomeBlur = useCallback(
+            (field: ProgramOutcomeField, value: string) => {
+                handleProgramOutcomeChange(field, value);
+                setErrors((prev) => ({ ...prev, [field]: validateProgramOutcomeValue(field, value) }));
+            },
+            [handleProgramOutcomeChange, setErrors],
         );
 
         const handlePublishProxy = useCallback(async (): Promise<boolean> => {
@@ -338,6 +429,57 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                     <div>
                         <div className={styles.blocks}>
                             <ReportsMediaBlock
+                                values={formState.changedLives}
+                                titleError={errors.changedLivesTitle}
+                                titleEnError={errors.changedLivesTitleEn}
+                                totalAmountError={errors.changedLivesTotalAmount}
+                                imageError={errors.changedLivesImage}
+                                windowTitle={REPORTS_TEXT.FORM.LABEL.PARTICIPANTS_WINDOW}
+                                windowDescription={REPORTS_TEXT.FORM.LABEL.WINDOW_DESCRIPTION}
+                                descriptionTitle={REPORTS_TEXT.FORM.LABEL.PARTICIPANTS}
+                                totalAmountMaxLength={
+                                    REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.maxLength
+                                }
+                                imageWidth={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.width}
+                                imageHeight={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.height}
+                                imageUrl={ParticipantsImage}
+                                isValueEditable={true}
+                                onTitleChange={(v) => updateField('changedLives', 'title', v)}
+                                onTitleBlur={(v) => updateField('changedLives', 'title', v, 'changedLivesTitle')}
+                                onTitleEnChange={(v) => updateField('changedLives', 'titleEn', v)}
+                                onTitleEnBlur={(v) => updateField('changedLives', 'titleEn', v, 'changedLivesTitleEn')}
+                                onTotalAmountChange={(v) => {
+                                    updateField('changedLives', 'totalAmount', v);
+                                    const err = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(v);
+                                    setErrors((prev) => ({ ...prev, changedLivesTotalAmount: err }));
+                                }}
+                                onImageChange={(v) => {
+                                    setFormState((prev) => ({
+                                        ...prev,
+                                        changedLives: { ...prev.changedLives, image: v },
+                                    }));
+                                    setErrors((prev) => ({ ...prev, changedLivesImage: undefined }));
+                                }}
+                                onImageError={(err) =>
+                                    setErrors((prev) => ({ ...prev, changedLivesImage: err || undefined }))
+                                }
+                            />
+                            {PROGRAM_OUTCOME_BLOCKS.map((block) => (
+                                <ReportsMetricsBlock
+                                    key={block.windowTitle}
+                                    windowTitle={block.windowTitle}
+                                    description={block.description}
+                                    fields={block.fields.map(({ id, label }) => ({
+                                        id,
+                                        label,
+                                        value: formState.programOutcomes[id],
+                                        error: errors[id],
+                                    }))}
+                                    onChange={handleProgramOutcomeChange}
+                                    onBlur={handleProgramOutcomeBlur}
+                                />
+                            ))}
+                            <ReportsMediaBlock
                                 values={collectedFundsBlockValues}
                                 titleError={errors.collectedFundsTitle}
                                 titleEnError={errors.collectedFundsTitleEn}
@@ -369,40 +511,6 @@ export const MediaSettings = forwardRef<MediaSettingsRef, MediaSettingsProps>(
                                 }}
                                 onImageError={(err) =>
                                     setErrors((prev) => ({ ...prev, collectedFundsImage: err || undefined }))
-                                }
-                            />
-                            <ReportsMediaBlock
-                                values={formState.changedLives}
-                                titleError={errors.changedLivesTitle}
-                                titleEnError={errors.changedLivesTitleEn}
-                                totalAmountError={errors.changedLivesTotalAmount}
-                                imageError={errors.changedLivesImage}
-                                windowTitle={REPORTS_TEXT.FORM.LABEL.CHANGED_LIVES_WINDOW}
-                                windowDescription={REPORTS_TEXT.FORM.LABEL.WINDOW_DESCRIPTION}
-                                descriptionTitle={REPORTS_TEXT.FORM.LABEL.CHANGED_LIVES}
-                                totalAmountMaxLength={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max}
-                                imageWidth={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.width}
-                                imageHeight={REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.image.height}
-                                imageUrl={ChangedLivesImage}
-                                isValueEditable={true}
-                                onTitleChange={(v) => updateField('changedLives', 'title', v)}
-                                onTitleBlur={(v) => updateField('changedLives', 'title', v, 'changedLivesTitle')}
-                                onTitleEnChange={(v) => updateField('changedLives', 'titleEn', v)}
-                                onTitleEnBlur={(v) => updateField('changedLives', 'titleEn', v, 'changedLivesTitleEn')}
-                                onTotalAmountChange={(v) => {
-                                    updateField('changedLives', 'totalAmount', v);
-                                    const err = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(v);
-                                    setErrors((prev) => ({ ...prev, changedLivesTotalAmount: err }));
-                                }}
-                                onImageChange={(v) => {
-                                    setFormState((prev) => ({
-                                        ...prev,
-                                        changedLives: { ...prev.changedLives, image: v },
-                                    }));
-                                    setErrors((prev) => ({ ...prev, changedLivesImage: undefined }));
-                                }}
-                                onImageError={(err) =>
-                                    setErrors((prev) => ({ ...prev, changedLivesImage: err || undefined }))
                                 }
                             />
                         </div>

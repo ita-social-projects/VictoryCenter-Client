@@ -1,0 +1,61 @@
+@use '@/assets/sass/mixins/typography.mixins' as type;
+
+.root {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 16px 28px;
+
+    @media (min-width: 560px) {
+        padding: 32px 32px 40px;
+    }
+
+    @media (min-width: 1440px) {
+        padding: 32px 48px;
+    }
+}
+
+.title {
+    @include type.subtitle-2-semibold;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+
+    @media (min-width: 560px) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
+.bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.score {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+}
+
+.scoreValue {
+    @include type.h4-bold;
+    white-space: nowrap;
+
+    @media (min-width: 1440px) {
+        @include type.h3-bold;
+    }
+}
+
+.scoreCaption {
+    @include type.subtitle-2-bold;
+}

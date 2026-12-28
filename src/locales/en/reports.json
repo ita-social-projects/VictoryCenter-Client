@@ -14,6 +14,13 @@
             "note": "*measured on the Subjective Units of Distress Scale (SUDS)",
             "chartDescription": "Distress level before the program: {{before}}. After the program: {{after}}.",
             "noData": "no data"
+        },
+        "nps": {
+            "title": "Willingness to recommend the programs",
+            "promoters": "Promoters",
+            "passives": "Passives",
+            "detractors": "Detractors",
+            "score": "NPS"
         }
     },
     "reports": {

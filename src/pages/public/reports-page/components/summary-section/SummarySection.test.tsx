@@ -112,6 +112,16 @@ describe('SummarySection', () => {
         expect(distressArea.getByTestId('distress-arc-before')).toHaveAttribute('stroke-dasharray', '68 100');
     });
 
+    it('passes the NPS values to the NPS chart', async () => {
+        const { container } = await renderLoaded();
+        const npsArea = within(getCard(container, 'nps'));
+
+        expect(npsArea.getByTestId('nps-bar-promoters')).toHaveStyle({ width: '70%' });
+        expect(npsArea.getByTestId('nps-bar-passives')).toHaveStyle({ width: '20%' });
+        expect(npsArea.getByTestId('nps-bar-detractors')).toHaveStyle({ width: '10%' });
+        expect(npsArea.getByText('+60')).toBeInTheDocument();
+    });
+
     it('renders collected funds in UAH by default', async () => {
         const { container } = await renderLoaded();
 

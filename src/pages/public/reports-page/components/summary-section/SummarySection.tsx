@@ -13,6 +13,7 @@ import { getLocaleSettings } from '@/const/common/locales';
 import { InlineLoader } from '@/components/common/inline-loader/InlineLoader';
 import { StatCard } from './stat-card';
 import { DistressLevelChart } from './distress-level-chart';
+import { NpsChart } from './nps-chart';
 import styles from './SummarySection.module.scss';
 
 const REPORT_CURRENCY_LABELS: Record<LocaleCurrency, string> = {
@@ -88,6 +89,7 @@ export const SummarySection = () => {
 
     const { collectedFunds, changedLives } = data.mediaSettings;
     const distress = data.outcomes?.distress;
+    const nps = data.outcomes?.nps;
 
     return (
         <section className={styles.root}>
@@ -108,7 +110,15 @@ export const SummarySection = () => {
                     numberFormat={numberFormat}
                 />
             </div>
-            <div className={styles.nps} data-testid="nps-chart-area" />
+            <div className={styles.nps} data-testid="nps-chart-area">
+                <NpsChart
+                    promotersPercent={nps?.promotersPercent}
+                    passivesPercent={nps?.passivesPercent}
+                    detractorsPercent={nps?.detractorsPercent}
+                    score={nps?.score}
+                    numberFormat={numberFormat}
+                />
+            </div>
             <StatCard
                 className={styles.funds}
                 size="compact"

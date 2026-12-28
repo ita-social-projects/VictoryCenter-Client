@@ -12,6 +12,7 @@ import { LocaleCurrency } from '@/const/common/currency';
 import { getLocaleSettings } from '@/const/common/locales';
 import { InlineLoader } from '@/components/common/inline-loader/InlineLoader';
 import { StatCard } from './stat-card';
+import { DistressLevelChart } from './distress-level-chart';
 import styles from './SummarySection.module.scss';
 
 const REPORT_CURRENCY_LABELS: Record<LocaleCurrency, string> = {
@@ -86,6 +87,7 @@ export const SummarySection = () => {
     const formattedCollectedValue = `${formatCollectedAmount(collectedAmount, numberFormat)} ${currencyLabel}`;
 
     const { collectedFunds, changedLives } = data.mediaSettings;
+    const distress = data.outcomes?.distress;
 
     return (
         <section className={styles.root}>
@@ -96,7 +98,16 @@ export const SummarySection = () => {
                 imageUrl={changedLives.imageUrl}
             />
             <StatCard className={styles.events} value={data.outcomes?.eventsConducted} label={t('summary.events')} />
-            <div className={styles.distress} data-testid="distress-chart-area" />
+            <div className={styles.distress} data-testid="distress-chart-area">
+                <DistressLevelChart
+                    before={distress?.before}
+                    after={distress?.after}
+                    changePercent={distress?.changePercent}
+                    scaleMin={distress?.scaleMin}
+                    scaleMax={distress?.scaleMax}
+                    numberFormat={numberFormat}
+                />
+            </div>
             <div className={styles.nps} data-testid="nps-chart-area" />
             <StatCard
                 className={styles.funds}

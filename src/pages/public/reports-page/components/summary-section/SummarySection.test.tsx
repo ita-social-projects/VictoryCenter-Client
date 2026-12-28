@@ -102,6 +102,16 @@ describe('SummarySection', () => {
         expect(within(getCard(container, 'events')).getByText('34')).toBeInTheDocument();
     });
 
+    it('passes the distress values to the distress chart', async () => {
+        const { container } = await renderLoaded();
+        const distressArea = within(getCard(container, 'distress'));
+
+        expect(distressArea.getByText('6,8')).toBeInTheDocument();
+        expect(distressArea.getByText('4,1')).toBeInTheDocument();
+        expect(distressArea.getByText('-39,7%')).toBeInTheDocument();
+        expect(distressArea.getByTestId('distress-arc-before')).toHaveAttribute('stroke-dasharray', '68 100');
+    });
+
     it('renders collected funds in UAH by default', async () => {
         const { container } = await renderLoaded();
 

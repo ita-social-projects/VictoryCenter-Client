@@ -11,40 +11,41 @@ describe('DistressLevelChart', () => {
         await i18n.changeLanguage('uk');
     });
 
-    afterAll(async () => {
-        await i18n.changeLanguage('uk');
-    });
+    it.each([
+        {
+            language: 'uk',
+            numberFormat: 'uk-UA',
+            title: 'Середній рівень дистресу учасників ДО та ПІСЛЯ програми',
+            texts: [
+                'Зниження середнього рівня дистресу',
+                'Середній рівень до проходження програми',
+                'Середній рівень після проходження програми',
+                '*оцінка за шкалою суб’єктивних одиниць дистресу (SUDS)',
+                '6,8',
+                '4,1',
+                '-39,7%',
+            ],
+        },
+        {
+            language: 'en',
+            numberFormat: 'en-US',
+            title: 'Average distress level of participants BEFORE and AFTER the program',
+            texts: [
+                'Reduction in the average distress level',
+                'Average level before the program',
+                'Average level after the program',
+                '*measured on the Subjective Units of Distress Scale (SUDS)',
+                '6.8',
+                '4.1',
+                '-39.7%',
+            ],
+        },
+    ])('renders texts and values in $language', async ({ language, numberFormat, title, texts }) => {
+        await i18n.changeLanguage(language);
+        renderChart({ numberFormat });
 
-    it('renders Ukrainian texts and values', () => {
-        renderChart();
-
-        expect(
-            screen.getByRole('heading', { name: 'Середній рівень дистресу учасників ДО та ПІСЛЯ програми' }),
-        ).toBeInTheDocument();
-        expect(screen.getByText('Зниження середнього рівня дистресу')).toBeInTheDocument();
-        expect(screen.getByText('Середній рівень до проходження програми')).toBeInTheDocument();
-        expect(screen.getByText('Середній рівень після проходження програми')).toBeInTheDocument();
-        expect(screen.getByText('*оцінка за шкалою суб’єктивних одиниць дистресу (SUDS)')).toBeInTheDocument();
-        expect(screen.getByText('6,8')).toBeInTheDocument();
-        expect(screen.getByText('4,1')).toBeInTheDocument();
-        expect(screen.getByText('-39,7%')).toBeInTheDocument();
-    });
-
-    it('renders English texts and values', async () => {
-        await i18n.changeLanguage('en');
-        renderChart({ numberFormat: 'en-US' });
-
-        expect(
-            screen.getByRole('heading', {
-                name: 'Average distress level of participants BEFORE and AFTER the program',
-            }),
-        ).toBeInTheDocument();
-        expect(screen.getByText('Reduction in the average distress level')).toBeInTheDocument();
-        expect(screen.getByText('Average level before the program')).toBeInTheDocument();
-        expect(screen.getByText('Average level after the program')).toBeInTheDocument();
-        expect(screen.getByText('*measured on the Subjective Units of Distress Scale (SUDS)')).toBeInTheDocument();
-        expect(screen.getByText('6.8')).toBeInTheDocument();
-        expect(screen.getByText('-39.7%')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+        texts.forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
     });
 
     it.each([

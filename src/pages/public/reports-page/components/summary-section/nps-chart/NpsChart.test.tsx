@@ -11,31 +11,25 @@ describe('NpsChart', () => {
         await i18n.changeLanguage('uk');
     });
 
-    afterAll(async () => {
-        await i18n.changeLanguage('uk');
-    });
+    it.each([
+        [
+            'uk',
+            'uk-UA',
+            'Готовність рекомендувати участь у програмах',
+            ['Промоутери', 'Нейтральні', 'Критики', 'NPS', '66,7%'],
+        ],
+        [
+            'en',
+            'en-US',
+            'Willingness to recommend the programs',
+            ['Promoters', 'Passives', 'Detractors', 'NPS', '66.7%'],
+        ],
+    ])('renders texts and number format in %s', async (language, numberFormat, title, texts) => {
+        await i18n.changeLanguage(language);
+        renderChart({ promotersPercent: 66.7, numberFormat });
 
-    it('renders Ukrainian texts', () => {
-        renderChart();
-
-        expect(
-            screen.getByRole('heading', { name: 'Готовність рекомендувати участь у програмах' }),
-        ).toBeInTheDocument();
-        expect(screen.getByText('Промоутери')).toBeInTheDocument();
-        expect(screen.getByText('Нейтральні')).toBeInTheDocument();
-        expect(screen.getByText('Критики')).toBeInTheDocument();
-        expect(screen.getByText('NPS')).toBeInTheDocument();
-    });
-
-    it('renders English texts and number format', async () => {
-        await i18n.changeLanguage('en');
-        renderChart({ promotersPercent: 66.7, numberFormat: 'en-US' });
-
-        expect(screen.getByRole('heading', { name: 'Willingness to recommend the programs' })).toBeInTheDocument();
-        expect(screen.getByText('Promoters')).toBeInTheDocument();
-        expect(screen.getByText('Passives')).toBeInTheDocument();
-        expect(screen.getByText('Detractors')).toBeInTheDocument();
-        expect(screen.getByText('66.7%')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+        texts.forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
     });
 
     it('maps each percentage to its own bar', () => {

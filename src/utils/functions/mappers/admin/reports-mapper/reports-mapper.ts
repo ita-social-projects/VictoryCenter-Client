@@ -19,6 +19,8 @@ import {
     ReportsMediaSettingsChangedLives,
     ReportsMediaSettingsChangedLivesDto,
     ReportsMediaSettingsDto,
+    ReportsProgramOutcomes,
+    ReportsProgramOutcomesDto,
     UpdateReportFundsExpendituresCategoryDto,
     UpdateReportFundsExpendituresRecordDto,
     UpdateReportFundsExpendituresSettingsDto,
@@ -34,9 +36,34 @@ import {
 import { mapLocalizationDtoToModel } from '@/utils/functions/mappers/common/localization/localization-mappers';
 import { formatNumberDecimalComma } from '@/utils/functions/formatters/format-number';
 
+export const EMPTY_REPORTS_PROGRAM_OUTCOMES: ReportsProgramOutcomes = {
+    eventsConductedCount: null,
+    avgDistressBefore: null,
+    avgDistressAfter: null,
+    distressChangePercent: null,
+    npsPromotersPercent: null,
+    npsPassivesPercent: null,
+    npsDetractorsPercent: null,
+    npsScore: null,
+};
+
+export const mapReportsProgramOutcomesDtoToProgramOutcomes = (
+    dto: ReportsProgramOutcomesDto | null | undefined,
+): ReportsProgramOutcomes => ({
+    eventsConductedCount: dto?.eventsConductedCount ?? null,
+    avgDistressBefore: dto?.avgDistressBefore ?? null,
+    avgDistressAfter: dto?.avgDistressAfter ?? null,
+    distressChangePercent: dto?.distressChangePercent ?? null,
+    npsPromotersPercent: dto?.npsPromotersPercent ?? null,
+    npsPassivesPercent: dto?.npsPassivesPercent ?? null,
+    npsDetractorsPercent: dto?.npsDetractorsPercent ?? null,
+    npsScore: dto?.npsScore ?? null,
+});
+
 export const mapReportsMediaSettingsDtoToMediaSettings = (dto: ReportsMediaSettingsDto): ReportsMediaSettings => ({
     collectedFunds: mapReportsMediaSettingsCollectedFundsDtoToCollectedFunds(dto.collectedFundsBlock),
     changedLives: mapReportsMediaSettingsChangedLivesDtoToChangedLives(dto.changedLivesBlock),
+    programOutcomes: mapReportsProgramOutcomesDtoToProgramOutcomes(dto.programOutcomes),
 });
 
 export const mapReportsMediaSettingsCollectedFundsDtoToCollectedFunds = (

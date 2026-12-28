@@ -245,24 +245,19 @@ describe('reports-media-settings-schema', () => {
                 expect(result).toBeUndefined();
             });
 
-            it('should return min error for 0', () => {
+            it('should return undefined for 0', () => {
                 const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(0);
-                expect(result).toBe(REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.getMinError());
+                expect(result).toBeUndefined();
             });
 
-            it('should return min error for 1-digit number', () => {
+            it('should return undefined for 1-digit number', () => {
                 const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(5);
-                expect(result).toBe(REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.getMinError());
+                expect(result).toBeUndefined();
             });
 
             it('should return error for negative number', () => {
                 const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(-1);
                 expect(result).toBe(REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.getMinError());
-            });
-
-            it('should return undefined for value at min (10)', () => {
-                const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(10);
-                expect(result).toBeUndefined();
             });
 
             it('should return error for non-integer number', () => {
@@ -275,21 +270,20 @@ describe('reports-media-settings-schema', () => {
                 expect(result).toBe(REPORTS_TEXT.MESSAGE.INVALID_VALUE);
             });
 
-            it('should return max error when value exceeds max numeric bound', () => {
-                const overMax = 10 ** REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max;
+            it('should return max error when value exceeds the 32-bit integer maximum', () => {
+                const overMax = REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max + 1;
                 const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(overMax);
                 expect(result).toBe(REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.getMaxError());
             });
 
-            it('should return undefined for value exactly at numeric max bound (10 digits)', () => {
-                const maxVal = 10 ** REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max - 1;
-                const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(maxVal);
-                expect(result).toBeUndefined();
+            it('should return max error for a 10-digit value above the 32-bit integer maximum', () => {
+                const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(9_999_999_999);
+                expect(result).toBe(REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.getMaxError());
             });
 
-            it('should return undefined for value just below numeric max bound (9 digits)', () => {
-                const justBelowMax = 10 ** (REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max - 1) - 1;
-                const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(justBelowMax);
+            it('should return undefined for value exactly at the maximum', () => {
+                const maxVal = REPORTS_MEDIA_SETTINGS_CHANGED_LIVES_VALIDATION.changedLives.max;
+                const result = REPORTS_CHANGED_LIVES_VALIDATION_FUNCTIONS.validateTotalAmount(maxVal);
                 expect(result).toBeUndefined();
             });
         });

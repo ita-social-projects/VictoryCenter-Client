@@ -22,9 +22,21 @@ export interface ReportsMediaSettingsChangedLivesDto {
     imageId: number | null;
 }
 
+export interface ReportsProgramOutcomesDto {
+    eventsConductedCount: number | null;
+    avgDistressBefore: number | null;
+    avgDistressAfter: number | null;
+    distressChangePercent: number | null;
+    npsPromotersPercent: number | null;
+    npsPassivesPercent: number | null;
+    npsDetractorsPercent: number | null;
+    npsScore: number | null;
+}
+
 export interface ReportsMediaSettingsDto {
     collectedFundsBlock: ReportsMediaSettingsCollectedFundsDto;
     changedLivesBlock: ReportsMediaSettingsChangedLivesDto;
+    programOutcomes?: ReportsProgramOutcomesDto | null;
 }
 
 export type ReportsMediaSettingsCollectedFunds = {
@@ -42,9 +54,12 @@ export type ReportsMediaSettingsChangedLives = {
     imageId: number | null;
 };
 
+export type ReportsProgramOutcomes = ReportsProgramOutcomesDto;
+
 export type ReportsMediaSettings = {
     collectedFunds: ReportsMediaSettingsCollectedFunds;
     changedLives: ReportsMediaSettingsChangedLives;
+    programOutcomes: ReportsProgramOutcomes;
 };
 
 // Update DTOs
@@ -64,6 +79,7 @@ export interface UpdateReportsMediaSettingsChangedLivesDto {
 export interface UpdateReportsMediaSettingsDto {
     collectedFundsBlock: UpdateReportsMediaSettingsCollectedFundsDto;
     changedLivesBlock: UpdateReportsMediaSettingsChangedLivesDto;
+    programOutcomes?: ReportsProgramOutcomesDto;
 }
 
 // Update Request
@@ -85,6 +101,7 @@ export interface ReportsMediaSettingsChangedLivesUpdateRequest {
 export interface ReportsMediaSettingsUpdateRequest {
     collectedFunds: ReportsMediaSettingsCollectedFundsUpdateRequest;
     changedLives: ReportsMediaSettingsChangedLivesUpdateRequest;
+    programOutcomes?: ReportsProgramOutcomes;
 }
 
 // Funds & Expenditures

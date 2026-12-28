@@ -1,0 +1,18 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+
+    > :first-child {
+        flex-shrink: 0;
+    }
+}
+
+.content {
+    flex: 1;
+    min-height: 0;
+
+    > :global(.programs-page-wrapper) {
+        height: 100%;
+    }
+}

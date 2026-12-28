@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
-import { HIPPOTHERAPY_PAGE_CHAR_LIMITS, HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
-import { HippotherapyPageLocalizationBlock } from '@/types/admin/hippotherapy-page';
+import { HIPPOTHERAPY_PAGE_CHAR_LIMITS as LIMITS, HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
+import { HippotherapyPageLocalizationBlock as Block } from '@/types/admin/hippotherapy-page';
 import {
     TranslateHippotherapySectionModal,
     TranslateHippotherapySectionModalProps,
@@ -24,70 +24,77 @@ jest.mock('@/components/admin/confirmation-modal/ConfirmationModal', () => ({
 
 jest.mock('@/hooks/admin/use-translate-hippotherapy-section/useTranslateHippotherapySection');
 const mockedUseTranslateHippotherapySection = useTranslateHippotherapySection as jest.Mock;
+const mockTranslateHippotherapySection = jest.fn();
 
-const englishLanguage = { id: 2, code: 'en', name: 'Англійська' };
-const frenchLanguage = { id: 3, code: 'fr', name: 'Французька' };
+const ENGLISH = { id: 2, code: 'en', name: 'Англійська' };
+const FRENCH = { id: 3, code: 'fr', name: 'Французька' };
 const VALID_TEXT = 'Valid translated quote';
+const TICKET_TITLE = 'Small steps every day lead to big changes in life.';
 
 const buildImages = (prefix: string) => [1, 2, 3, 4].map((index) => `${prefix}-${index}.webp`);
+const buildCards = () => [1, 2, 3, 4].map((id) => ({ id, description: '', image: null, imageId: null }));
 
-const quoteInput = (sectionKey = 'quoteSection') =>
-    screen.getByTestId(`mock-rich-input-hippotherapy-translation-${sectionKey}-quoteText`);
-const authorInput = (sectionKey = 'quoteSection') =>
-    screen.getByTestId(`mock-rich-input-hippotherapy-translation-${sectionKey}-authorName`);
-const titleInput = (sectionKey: string) =>
-    screen.getByTestId(`mock-rich-input-hippotherapy-translation-${sectionKey}-title`);
-const descriptionInput = (sectionKey: string) =>
-    screen.getByTestId(`mock-rich-input-hippotherapy-translation-${sectionKey}-description`);
-const saveButton = () => screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE_TRANSLATION });
-const closeButton = () => screen.getByLabelText('Close modal');
-const confirmationTitle = () => screen.getByTestId('confirmation-title').textContent;
-
-const mockPageContent = {
-    advantagesSection: {
-        cards: [1, 2, 3, 4].map((id) => ({ id, description: '', image: null, imageId: null })),
-    },
-    participantsSection: {
-        cards: [1, 2, 3, 4].map((id) => ({ id, description: '', image: null, imageId: null })),
-    },
-    ethicsSection: {
-        principles: [{ id: 1, text: '' }],
-    },
+const PAGE_CONTENT = {
+    advantagesSection: { cards: buildCards() },
+    participantsSection: { cards: buildCards() },
+    ethicsSection: { principles: [{ id: 1, text: '' }] },
     scientificReferencesSection: {
         scientificReferences: [{ localId: 'ref-1', id: 1, name: 'Ref 1', url: 'https://example.com' }],
     },
 } as any;
 
-describe('TranslateHippotherapySectionModal', () => {
-    const mockTranslateHippotherapySection = jest.fn();
+const richInput = (sectionKey: string, field: string) =>
+    screen.getByTestId(`mock-rich-input-hippotherapy-translation-${sectionKey}-${field}`);
+const quoteInput = () => richInput('quoteSection', 'quoteText');
+const authorInput = () => richInput('quoteSection', 'authorName');
+const titleByLabel = () => screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE, { exact: false });
+const descriptionByLabel = () => screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.DESCRIPTION);
+const saveButton = () => screen.getByRole('button', { name: COMMON_TEXT_ADMIN.BUTTON.SAVE_TRANSLATION });
+const closeButton = () => screen.getByLabelText('Close modal');
 
-    beforeEach(() => {
-        jest.clearAllMocks();
-        mockedUseTranslateHippotherapySection.mockReturnValue({
-            translateHippotherapySection: mockTranslateHippotherapySection,
-            isSubmitting: false,
-            error: '',
-            clearError: jest.fn(),
-        });
+const type = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } });
+const expectMaxLength = (element: HTMLElement, limit: number) =>
+    expect(element).toHaveAttribute('maxLength', String(limit));
+const expectEmptyWithLimit = (element: HTMLElement, limit: number) => {
+    expect(element).toHaveValue('');
+    expectMaxLength(element, limit);
+};
+const expectAddTitle = () =>
+    expect(screen.getByText(COMMON_TEXT_ADMIN.LOCALIZATION.FORM.TITLE.ADD_TRANSLATION)).toBeInTheDocument();
+
+const mockHookState = (overrides: { isSubmitting?: boolean; error?: string } = {}) =>
+    mockedUseTranslateHippotherapySection.mockReturnValue({
+        translateHippotherapySection: mockTranslateHippotherapySection,
+        isSubmitting: false,
+        error: '',
+        clearError: jest.fn(),
+        ...overrides,
     });
 
-    const renderModal = (props: Partial<TranslateHippotherapySectionModalProps> = {}) => {
-        const onClose = jest.fn();
-        const onTranslate = jest.fn();
-        const view = render(
-            <TranslateHippotherapySectionModal
-                isOpen
-                onClose={onClose}
-                block={HippotherapyPageLocalizationBlock.Quote}
-                pageContent={mockPageContent}
-                translatedLanguages={[englishLanguage]}
-                onTranslate={onTranslate}
-                {...props}
-            />,
-        );
-
-        return { onClose, onTranslate, ...view };
+const renderModal = (overrides: Partial<TranslateHippotherapySectionModalProps> = {}) => {
+    let props: TranslateHippotherapySectionModalProps = {
+        isOpen: true,
+        onClose: jest.fn(),
+        block: Block.Quote,
+        pageContent: PAGE_CONTENT,
+        translatedLanguages: [ENGLISH],
+        onTranslate: jest.fn(),
+        ...overrides,
     };
+    const view = render(<TranslateHippotherapySectionModal {...props} />);
+    const rerenderModal = (changes: Partial<TranslateHippotherapySectionModalProps>) => {
+        props = { ...props, ...changes };
+        view.rerender(<TranslateHippotherapySectionModal {...props} />);
+    };
+
+    return { onClose: props.onClose, rerenderModal };
+};
+
+describe('TranslateHippotherapySectionModal', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockHookState();
+    });
 
     it('renders nothing when closed', () => {
         renderModal({ isOpen: false });
@@ -96,112 +103,95 @@ describe('TranslateHippotherapySectionModal', () => {
     });
 
     it.each([
-        ['Quote', HippotherapyPageLocalizationBlock.Quote, 'quoteSection'],
-        ['AnotherQuote', HippotherapyPageLocalizationBlock.AnotherQuote, 'anotherQuoteSection'],
+        ['Quote', Block.Quote, 'quoteSection'],
+        ['AnotherQuote', Block.AnotherQuote, 'anotherQuoteSection'],
     ])('opens "Додати переклад" with empty review fields for the %s section', (_name, block, sectionKey) => {
         renderModal({ block });
 
-        expect(screen.getByText(COMMON_TEXT_ADMIN.LOCALIZATION.FORM.TITLE.ADD_TRANSLATION)).toBeInTheDocument();
-        expect(screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.DESCRIPTION)).toBe(quoteInput(sectionKey));
+        expectAddTitle();
+        expect(descriptionByLabel()).toBe(richInput(sectionKey, 'quoteText'));
         expect(screen.getByLabelText(HIPPOTHERAPY_PAGE_TEXT.LABEL.ADDITIONAL_DESCRIPTION)).toBe(
-            authorInput(sectionKey),
+            richInput(sectionKey, 'authorName'),
         );
-        expect(quoteInput(sectionKey)).toHaveValue('');
-        expect(authorInput(sectionKey)).toHaveValue('');
-        expect(quoteInput(sectionKey)).toHaveAttribute('maxLength', String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.QUOTE_TEXT));
-        expect(authorInput(sectionKey)).toHaveAttribute(
-            'maxLength',
-            String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.QUOTE_AUTHOR),
-        );
+        expectEmptyWithLimit(richInput(sectionKey, 'quoteText'), LIMITS.QUOTE_TEXT);
+        expectEmptyWithLimit(richInput(sectionKey, 'authorName'), LIMITS.QUOTE_AUTHOR);
     });
 
     it.each([
-        [
-            'Intro',
-            HippotherapyPageLocalizationBlock.Intro,
-            'introSection',
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.INTRO_TITLE,
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.INTRO_DESCRIPTION,
-        ],
-        [
-            'Description',
-            HippotherapyPageLocalizationBlock.Description,
-            'descriptionSection',
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_TITLE,
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_DESCRIPTION,
-        ],
+        ['Intro', Block.Intro, 'introSection', LIMITS.INTRO_TITLE, LIMITS.INTRO_DESCRIPTION],
+        ['Description', Block.Description, 'descriptionSection', LIMITS.TEXT_CARD_TITLE, LIMITS.TEXT_CARD_DESCRIPTION],
         [
             'Hippovention',
-            HippotherapyPageLocalizationBlock.Hippovention,
+            Block.Hippovention,
             'hippoventionSection',
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_TITLE,
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_DESCRIPTION,
+            LIMITS.TEXT_CARD_TITLE,
+            LIMITS.TEXT_CARD_DESCRIPTION,
         ],
-        [
-            'Analysis',
-            HippotherapyPageLocalizationBlock.Analysis,
-            'analysisSection',
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_TITLE,
-            HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_DESCRIPTION,
-        ],
+        ['Analysis', Block.Analysis, 'analysisSection', LIMITS.TEXT_CARD_TITLE, LIMITS.TEXT_CARD_DESCRIPTION],
     ])(
         'opens "Додати переклад" with empty fields and correct limits for %s section (Set #1)',
-        (_name, block, sectionKey, titleLimit, descLimit) => {
+        (_name, block, sectionKey, titleLimit, descriptionLimit) => {
             renderModal({ block });
 
-            expect(screen.getByText(COMMON_TEXT_ADMIN.LOCALIZATION.FORM.TITLE.ADD_TRANSLATION)).toBeInTheDocument();
-            expect(screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE)).toBe(titleInput(sectionKey));
-            expect(screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.DESCRIPTION)).toBe(descriptionInput(sectionKey));
-            expect(titleInput(sectionKey)).toHaveValue('');
-            expect(descriptionInput(sectionKey)).toHaveValue('');
-            expect(titleInput(sectionKey)).toHaveAttribute('maxLength', String(titleLimit));
-            expect(descriptionInput(sectionKey)).toHaveAttribute('maxLength', String(descLimit));
+            expectAddTitle();
+            expect(screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE)).toBe(richInput(sectionKey, 'title'));
+            expect(descriptionByLabel()).toBe(richInput(sectionKey, 'description'));
+            expectEmptyWithLimit(richInput(sectionKey, 'title'), titleLimit);
+            expectEmptyWithLimit(richInput(sectionKey, 'description'), descriptionLimit);
             expect(saveButton()).toBeDisabled();
             expect(closeButton()).toBeEnabled();
         },
     );
 
     it('enables the save button for Set #1 section when both title and description are valid', () => {
-        renderModal({ block: HippotherapyPageLocalizationBlock.Intro });
+        renderModal({ block: Block.Intro });
 
-        fireEvent.change(titleInput('introSection'), { target: { value: 'Valid Title' } });
+        type(richInput('introSection', 'title'), 'Valid Title');
         expect(saveButton()).toBeDisabled();
 
-        fireEvent.change(descriptionInput('introSection'), { target: { value: 'Valid translation description' } });
+        type(richInput('introSection', 'description'), 'Valid translation description');
         expect(saveButton()).toBeEnabled();
     });
 
-    it.each([
-        ['Advantages', HippotherapyPageLocalizationBlock.Advantages, buildImages('advantage')],
-        ['Participants', HippotherapyPageLocalizationBlock.Participants, buildImages('participant')],
-    ])(
-        'opens %s with exactly one title and four empty, required image-backed descriptions',
-        (_name, block, descriptionImages) => {
+    describe.each([
+        ['Advantages', Block.Advantages, buildImages('advantage')],
+        ['Participants', Block.Participants, buildImages('participant')],
+    ])('%s section', (_name, block, descriptionImages) => {
+        it('opens with one title and four empty, required image-backed descriptions', () => {
             renderModal({ block, descriptionImages });
 
-            const title = screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE, { exact: false });
             const descriptions = screen.getAllByLabelText(COMMON_TEXT_ADMIN.TYPE.DESCRIPTION);
 
-            expect(title).toHaveAttribute('maxLength', String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.GALLERY_TITLE));
-            expect(title).toHaveValue('');
-            expect(screen.getByText(`0/${HIPPOTHERAPY_PAGE_CHAR_LIMITS.GALLERY_TITLE}`)).toBeInTheDocument();
+            expect(titleByLabel()).toHaveValue('');
+            expect(screen.getByText(`0/${LIMITS.GALLERY_TITLE}`)).toBeInTheDocument();
             expect(descriptions).toHaveLength(4);
-            descriptions.forEach((input) => {
-                expect(input).toHaveAttribute(
-                    'maxLength',
-                    String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.GALLERY_CARD_DESCRIPTION),
-                );
-                expect(input).toHaveValue('');
-            });
+            descriptions.forEach((input) => expectEmptyWithLimit(input, LIMITS.GALLERY_CARD_DESCRIPTION));
             expect(screen.getAllByRole('img').map((image) => image.getAttribute('src'))).toEqual(descriptionImages);
             expect(saveButton()).toBeDisabled();
-        },
-    );
+        });
+
+        it('does not count edge spaces toward the title limit', () => {
+            renderModal({ block, descriptionImages });
+
+            type(titleByLabel(), `  ${TICKET_TITLE}  `);
+
+            expect(titleByLabel()).toHaveValue(TICKET_TITLE);
+            expect(screen.getByText(`${LIMITS.GALLERY_TITLE}/${LIMITS.GALLERY_TITLE}`)).toBeInTheDocument();
+        });
+
+        it('cuts a title that is longer than the limit', () => {
+            renderModal({ block, descriptionImages });
+
+            type(titleByLabel(), 'a'.repeat(LIMITS.GALLERY_TITLE + 1));
+
+            expect(titleByLabel()).toHaveValue('a'.repeat(LIMITS.GALLERY_TITLE));
+        });
+    });
 
     it('selects English by default and keeps the save button disabled on open', () => {
         renderModal();
 
-        expect(screen.getByText('Англійська')).toBeInTheDocument();
+        expect(screen.getByText(ENGLISH.name)).toBeInTheDocument();
         expect(saveButton()).toBeDisabled();
         expect(closeButton()).toBeEnabled();
     });
@@ -209,7 +199,7 @@ describe('TranslateHippotherapySectionModal', () => {
     it('enables the save button once the required field is valid', () => {
         renderModal();
 
-        fireEvent.change(quoteInput(), { target: { value: VALID_TEXT } });
+        type(quoteInput(), VALID_TEXT);
 
         expect(saveButton()).toBeEnabled();
         expect(quoteInput()).toHaveValue(VALID_TEXT);
@@ -227,21 +217,24 @@ describe('TranslateHippotherapySectionModal', () => {
     it('asks for confirmation and closes without saving when "Так" is clicked after input', () => {
         const { onClose } = renderModal();
 
-        fireEvent.change(authorInput(), { target: { value: 'Some author' } });
+        type(authorInput(), 'Some author');
         fireEvent.click(closeButton());
 
-        expect(confirmationTitle()).toBe(COMMON_TEXT_ADMIN.QUESTION.CHANGES_WILL_BE_LOST_WISH_TO_CONTINUE);
+        expect(screen.getByTestId('confirmation-title').textContent).toBe(
+            COMMON_TEXT_ADMIN.QUESTION.CHANGES_WILL_BE_LOST_WISH_TO_CONTINUE,
+        );
         expect(onClose).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByText('Так'));
 
         expect(onClose).toHaveBeenCalledTimes(1);
+        expect(mockTranslateHippotherapySection).not.toHaveBeenCalled();
     });
 
     it('keeps the modal open with the input preserved when "Ні" is clicked', () => {
         const { onClose } = renderModal();
 
-        fireEvent.change(quoteInput(), { target: { value: VALID_TEXT } });
+        type(quoteInput(), VALID_TEXT);
         fireEvent.click(closeButton());
         fireEvent.click(screen.getByText('Ні'));
 
@@ -251,129 +244,83 @@ describe('TranslateHippotherapySectionModal', () => {
     });
 
     it('selects a language once the languages load while the modal is open', async () => {
-        const { rerender } = renderModal({ translatedLanguages: [] });
+        const { rerenderModal } = renderModal({ translatedLanguages: [] });
+        expect(screen.queryByText(ENGLISH.name)).not.toBeInTheDocument();
 
-        expect(screen.queryByText('Англійська')).not.toBeInTheDocument();
+        rerenderModal({ translatedLanguages: [ENGLISH] });
 
-        rerender(
-            <TranslateHippotherapySectionModal
-                isOpen
-                onClose={jest.fn()}
-                block={HippotherapyPageLocalizationBlock.Quote}
-                pageContent={mockPageContent}
-                translatedLanguages={[englishLanguage]}
-                onTranslate={jest.fn()}
-            />,
-        );
-
-        expect(await screen.findByText('Англійська')).toBeInTheDocument();
+        expect(await screen.findByText(ENGLISH.name)).toBeInTheDocument();
     });
 
     it('restricts the language options to English only even when other languages are provided', () => {
-        renderModal({ translatedLanguages: [englishLanguage, frenchLanguage] });
+        renderModal({ translatedLanguages: [ENGLISH, FRENCH] });
 
-        expect(screen.getByText('Англійська')).toBeInTheDocument();
-        expect(screen.queryByText('Французька')).not.toBeInTheDocument();
+        expect(screen.getByText(ENGLISH.name)).toBeInTheDocument();
+        expect(screen.queryByText(FRENCH.name)).not.toBeInTheDocument();
     });
 
     it('resets the language selection to English on reopen', () => {
-        const props = {
-            onClose: jest.fn(),
-            block: HippotherapyPageLocalizationBlock.Quote,
-            pageContent: mockPageContent,
-            translatedLanguages: [englishLanguage],
-            onTranslate: jest.fn(),
-        };
-        const { rerender } = render(<TranslateHippotherapySectionModal isOpen {...props} />);
+        const { rerenderModal } = renderModal();
 
-        expect(screen.getByText('Англійська')).toBeInTheDocument();
+        rerenderModal({ isOpen: false });
+        rerenderModal({ isOpen: true });
 
-        rerender(<TranslateHippotherapySectionModal isOpen={false} {...props} />);
-        rerender(<TranslateHippotherapySectionModal isOpen {...props} />);
-
-        expect(screen.getByText('Англійська')).toBeInTheDocument();
+        expect(screen.getByText(ENGLISH.name)).toBeInTheDocument();
     });
 
-    it('opens "Додати переклад" for ScientificReferences general subBlock and enables save when valid', () => {
-        renderModal({
-            block: HippotherapyPageLocalizationBlock.ScientificReferences,
-            subBlock: 'general',
-        });
+    it('enables save for the ScientificReferences general subBlock when valid', () => {
+        renderModal({ block: Block.ScientificReferences, subBlock: 'general' });
+        const title = screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE);
 
-        const titleInput = screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.TITLE);
-        const descriptionInput = screen.getByLabelText(COMMON_TEXT_ADMIN.TYPE.DESCRIPTION);
-
-        expect(titleInput).toBeInTheDocument();
-        expect(descriptionInput).toBeInTheDocument();
-        expect(titleInput).toHaveAttribute('maxLength', String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.RESEARCH_TITLE));
-        expect(descriptionInput).toHaveAttribute(
-            'maxLength',
-            String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.RESEARCH_DESCRIPTION),
-        );
+        expectMaxLength(title, LIMITS.RESEARCH_TITLE);
+        expectMaxLength(descriptionByLabel(), LIMITS.RESEARCH_DESCRIPTION);
         expect(saveButton()).toBeDisabled();
 
-        fireEvent.change(titleInput, { target: { value: 'Valid scientific title' } });
+        type(title, 'Valid scientific title');
         expect(saveButton()).toBeDisabled();
 
-        fireEvent.change(descriptionInput, { target: { value: 'Valid scientific description' } });
+        type(descriptionByLabel(), 'Valid scientific description');
         expect(saveButton()).toBeEnabled();
     });
 
-    it('opens "Додати переклад" for ScientificReferences research subBlock and enables save when valid', () => {
+    it('enables save for the ScientificReferences research subBlock when valid', () => {
         renderModal({
-            block: HippotherapyPageLocalizationBlock.ScientificReferences,
+            block: Block.ScientificReferences,
             subBlock: 'research',
             targetResearchLocalId: 'ref-1',
         });
+        const name = screen.getByLabelText(HIPPOTHERAPY_PAGE_TEXT.LABEL.CITATION_NAME, { exact: false });
 
-        const nameInput = screen.getByLabelText(HIPPOTHERAPY_PAGE_TEXT.LABEL.CITATION_NAME, { exact: false });
-        expect(nameInput).toBeInTheDocument();
-        expect(nameInput.tagName.toLowerCase()).toBe('textarea');
-        expect(nameInput).toHaveAttribute('maxLength', String(HIPPOTHERAPY_PAGE_CHAR_LIMITS.RESEARCH_CITATION_NAME));
+        expect(name.tagName).toBe('TEXTAREA');
+        expectMaxLength(name, LIMITS.RESEARCH_CITATION_NAME);
         expect(saveButton()).toBeDisabled();
 
-        fireEvent.change(nameInput, { target: { value: 'Valid research item citation name' } });
+        type(name, 'Valid research item citation name');
         expect(saveButton()).toBeEnabled();
     });
 
     it('submits form values to translateHippotherapySection when clicking save button', async () => {
-        renderModal({ block: HippotherapyPageLocalizationBlock.Quote });
+        renderModal();
 
-        fireEvent.change(quoteInput(), { target: { value: VALID_TEXT } });
-        expect(saveButton()).toBeEnabled();
-
+        type(quoteInput(), VALID_TEXT);
         fireEvent.click(saveButton());
 
         await waitFor(() => {
             expect(mockTranslateHippotherapySection).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    quoteText: VALID_TEXT,
-                }),
+                expect.objectContaining({ quoteText: VALID_TEXT }),
             );
         });
     });
 
     it('displays error text returned from the translation hook', () => {
-        mockedUseTranslateHippotherapySection.mockReturnValue({
-            translateHippotherapySection: mockTranslateHippotherapySection,
-            isSubmitting: false,
-            error: 'Save failed error message',
-            clearError: jest.fn(),
-        });
-
+        mockHookState({ error: 'Save failed error message' });
         renderModal();
 
         expect(screen.getByText('Save failed error message')).toBeInTheDocument();
     });
 
     it('disables the save button and form inputs when isSubmitting is true', () => {
-        mockedUseTranslateHippotherapySection.mockReturnValue({
-            translateHippotherapySection: mockTranslateHippotherapySection,
-            isSubmitting: true,
-            error: '',
-            clearError: jest.fn(),
-        });
-
+        mockHookState({ isSubmitting: true });
         renderModal();
 
         expect(saveButton()).toBeDisabled();

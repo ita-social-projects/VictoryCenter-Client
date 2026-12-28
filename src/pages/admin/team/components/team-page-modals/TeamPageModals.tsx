@@ -40,6 +40,7 @@ export const TeamPageModals = ({
     onDeleteTeamCategory,
 }: TeamPageModalsProps) => {
     const { modalState, closeModalActions } = modalsStateControl;
+    const categoryToTranslate = categories.find((category) => category.id === selectedCategory?.id) ?? selectedCategory;
     return (
         <>
             {/* Team Member Modals */}
@@ -111,23 +112,23 @@ export const TeamPageModals = ({
                 categories={categories}
             />
 
-            {modalState.isCategoryToTranslate && selectedCategory && (
+            {modalState.isCategoryToTranslate && categoryToTranslate && (
                 <TranslateTeamCategoryModal
                     isOpen={modalState.isCategoryToTranslate}
                     onClose={closeModalActions.closeTranslateCategoryModal}
                     onTranslateCategory={onTranslateTeamCategory}
-                    categoryToTranslate={selectedCategory}
+                    categoryToTranslate={categoryToTranslate}
                     translatedLanguages={translatedLanguages}
                     categories={categories}
                 />
             )}
 
-            {modalState.isCategoryToEditTranslation && selectedCategory && (
+            {modalState.isCategoryToEditTranslation && categoryToTranslate && (
                 <TranslateTeamCategoryModal
                     isOpen={modalState.isCategoryToEditTranslation}
                     onClose={closeModalActions.closeEditCategoryTranslationModal}
                     onTranslateCategory={onTranslateTeamCategory}
-                    categoryToTranslate={selectedCategory}
+                    categoryToTranslate={categoryToTranslate}
                     translatedLanguages={translatedLanguages}
                     categories={categories}
                 />

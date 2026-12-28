@@ -63,13 +63,14 @@ export const TranslateTeamCategoryModal = ({
         language: language as LocalizationLanguage,
         onSuccess: (updatedTeamCategory) => {
             onTranslateCategory(updatedTeamCategory);
-            onClose();
+            setSelectedCategory(null);
+            formRef.current?.reset();
         },
         mode,
     });
 
     const handleSaveClick = () => {
-        if (!formRef.current?.isValid()) return;
+        if (!selectedCategory || !formRef.current?.isValid()) return;
         formRef.current.submit();
     };
 
@@ -78,7 +79,11 @@ export const TranslateTeamCategoryModal = ({
     };
 
     const handleFormSubmit = async (data: TranslateTeamCategoryFormValues) => {
-        await translateTeamCategory(data);
+        try {
+            await translateTeamCategory(data);
+        } catch {
+            // useTranslateTeamCategory already stores the error and the modal shows it inline
+        }
     };
 
     if (!categoryToTranslate) return null;
@@ -94,7 +99,7 @@ export const TranslateTeamCategoryModal = ({
             title={modalTitle}
             onSave={handleSaveClick}
             isSubmitting={isSubmitting}
-            isFormValid={isFormValid}
+            isFormValid={isFormValid && !!selectedCategory}
             checkIsDirty={checkIsDirty}
             isDirty={isDirty}
         >

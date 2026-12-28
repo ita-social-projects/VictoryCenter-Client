@@ -1,112 +1,119 @@
-import { TEAM_CATEGORY_VALIDATION } from '@/const/admin/team';
-import { TEAM_CATEGORY_VALIDATION_FUNCTIONS } from './team-category-schema';
+import { TEAM_CATEGORY_TRANSLATION_VALIDATION, TEAM_CATEGORY_VALIDATION } from '@/const/admin/team';
+import {
+    TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS,
+    TEAM_CATEGORY_VALIDATION_FUNCTIONS,
+} from './team-category-schema';
+
+interface FieldValidationCase {
+    field: 'name' | 'description';
+    validate: (value: string) => string | undefined;
+    min: number;
+    max: number;
+    getRequiredError: () => string;
+    getMinError: () => string;
+    getMaxError: () => string;
+    getNoSpacesError: () => string;
+}
+
+const createFieldCase = (
+    field: 'name' | 'description',
+    validate: (value: string) => string | undefined,
+    minConfig: { min: number; getMinError: () => string } = TEAM_CATEGORY_VALIDATION[field],
+): FieldValidationCase => ({
+    field,
+    validate,
+    min: minConfig.min,
+    max: TEAM_CATEGORY_VALIDATION[field].max,
+    getRequiredError: TEAM_CATEGORY_VALIDATION[field].getRequiredError,
+    getMinError: minConfig.getMinError,
+    getMaxError: TEAM_CATEGORY_VALIDATION[field].getMaxError,
+    getNoSpacesError: TEAM_CATEGORY_VALIDATION[field].getNoSpacesError,
+});
+
+const runFieldValidationSuite = (cases: FieldValidationCase[]) => {
+    describe.each(cases)('$field validation', (config) => {
+        const validValue = 'A'.repeat(config.min + 1);
+        const minValue = 'A'.repeat(config.min);
+        const maxValue = 'A'.repeat(config.max);
+        const shortValue = 'A'.repeat(config.min - 1);
+        const longValue = 'A'.repeat(config.max + 1);
+
+        it('passes with valid lengths including min and max boundaries', () => {
+            expect(config.validate(minValue)).toBeUndefined();
+            expect(config.validate(validValue)).toBeUndefined();
+            expect(config.validate(maxValue)).toBeUndefined();
+        });
+
+        it.each([
+            ['missing', null as unknown as string],
+            ['empty', ''],
+            ['only whitespace', '   '],
+        ])('fails when value is %s', (_label, input) => {
+            expect(config.validate(input)).toBe(config.getRequiredError());
+        });
+
+        it('fails when value is too short', () => {
+            expect(config.validate(shortValue)).toBe(config.getMinError());
+        });
+
+        it('fails when value is too long', () => {
+            expect(config.validate(longValue)).toBe(config.getMaxError());
+        });
+
+        it.each([
+            ['a leading space', ` ${validValue}`],
+            ['a trailing space', `${validValue} `],
+        ])('fails when value has %s', (_label, input) => {
+            expect(config.validate(input)).toBe(config.getNoSpacesError());
+        });
+    });
+};
 
 describe('TeamCategoryValidationSchema', () => {
-    const validName = 'N'.repeat(TEAM_CATEGORY_VALIDATION.name.min + 1);
-    const shortName = 'N'.repeat(TEAM_CATEGORY_VALIDATION.name.min - 1);
-    const longName = 'N'.repeat(TEAM_CATEGORY_VALIDATION.name.max + 1);
-    const leadingSpaceName = ` ${validName}`;
-    const trailingSpaceName = `${validName} `;
+    runFieldValidationSuite([
+        createFieldCase('name', TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName),
+        createFieldCase('description', TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription),
+    ]);
+});
 
-    const validDescription = 'D'.repeat(TEAM_CATEGORY_VALIDATION.description.min + 1);
-    const shortDescription = 'D'.repeat(TEAM_CATEGORY_VALIDATION.description.min - 1);
-    const longDescription = 'D'.repeat(TEAM_CATEGORY_VALIDATION.description.max + 1);
-    const leadingSpaceDescription = ` ${validDescription}`;
-    const trailingSpaceDescription = `${validDescription} `;
+describe('TeamCategoryTranslationValidationSchema', () => {
+    runFieldValidationSuite([
+        createFieldCase(
+            'name',
+            TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateName,
+            TEAM_CATEGORY_TRANSLATION_VALIDATION.name,
+        ),
+        createFieldCase(
+            'description',
+            TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateDescription,
+            TEAM_CATEGORY_TRANSLATION_VALIDATION.description,
+        ),
+    ]);
 
-    describe('name validation', () => {
-        it('passes with valid name', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(validName)).toBeUndefined();
-        });
-
-        it('fails when name is missing', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(null!)).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getRequiredError(),
-            );
-        });
-
-        it('fails when name is empty', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName('')).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getRequiredError(),
-            );
-        });
-
-        it('fails when name is only whitespace', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName('   ')).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getRequiredError(),
-            );
-        });
-
-        it('fails when name is too short', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(shortName)).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getMinError(),
-            );
-        });
-
-        it('fails when name is too long', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(longName)).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getMaxError(),
-            );
-        });
-
-        it('fails when name has a leading space', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(leadingSpaceName)).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getNoSpacesError(),
-            );
-        });
-
-        it('fails when name has a trailing space', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName(trailingSpaceName)).toBe(
-                TEAM_CATEGORY_VALIDATION.name.getNoSpacesError(),
-            );
-        });
-    });
-
-    describe('description validation', () => {
-        it('passes with valid description', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(validDescription)).toBeUndefined();
-        });
-
-        it('fails when description is missing', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(null!)).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getRequiredError(),
-            );
-        });
-
-        it('fails when description is empty', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription('')).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getRequiredError(),
-            );
-        });
-
-        it('fails when description is only whitespace', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription('   ')).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getRequiredError(),
-            );
-        });
-
-        it('fails when description is too short', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(shortDescription)).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getMinError(),
-            );
-        });
-
-        it('fails when description is too long', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(longDescription)).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getMaxError(),
-            );
-        });
-
-        it('fails when description has a leading space', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(leadingSpaceDescription)).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getNoSpacesError(),
-            );
-        });
-
-        it('fails when description has a trailing space', async () => {
-            expect(TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription(trailingSpaceDescription)).toBe(
-                TEAM_CATEGORY_VALIDATION.description.getNoSpacesError(),
-            );
-        });
-    });
+    it.each([
+        [
+            'name',
+            2,
+            'ab',
+            TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateName,
+            TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateName,
+            true,
+            false,
+        ],
+        [
+            'description',
+            5,
+            'a'.repeat(5),
+            TEAM_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateDescription,
+            TEAM_CATEGORY_VALIDATION_FUNCTIONS.validateDescription,
+            false,
+            true,
+        ],
+    ] as const)(
+        'applies separate %s minimum (%i chars) between translation and main schemas',
+        (_field, _len, value, validateTranslation, validateMain, expectTranslationValid, expectMainValid) => {
+            expect(validateTranslation(value) === undefined).toBe(expectTranslationValid);
+            expect(validateMain(value) === undefined).toBe(expectMainValid);
+        },
+    );
 });

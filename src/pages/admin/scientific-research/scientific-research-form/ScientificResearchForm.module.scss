@@ -1,0 +1,30 @@
+@use "@/assets/sass/variables/colors";
+@use "@/assets/sass/mixins/typography.mixins" as type;
+
+.scientific-research-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &-pdf {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        .input-label {
+            margin-bottom: 8px;
+        }
+
+        &-current {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+    }
+
+    &-error {
+        color: colors.$error;
+        @include type.small-text-regular;
+    }
+}

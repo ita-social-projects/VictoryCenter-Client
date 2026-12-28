@@ -84,9 +84,16 @@ export const InputWithCharacterLimit = ({
         const rawValue = e.target.value;
         const rawCaret = e.target.selectionStart ?? rawValue.length;
 
-        const nextValue = normalizeValue ? normalizeValue(rawValue) : rawValue;
+        let nextValue = normalizeValue ? normalizeValue(rawValue) : rawValue;
+        let nextCaret = normalizeValue ? normalizeValue(rawValue.slice(0, rawCaret)).length : rawCaret;
 
-        const nextCaret = normalizeValue ? normalizeValue(rawValue.slice(0, rawCaret)).length : rawCaret;
+        const overflow = nextValue.length - maxLength;
+
+        if (normalizeValue && overflow > 0 && nextValue.length > localValue.length) {
+            const cutFrom = Math.max(nextCaret - overflow, 0);
+            nextValue = nextValue.slice(0, cutFrom) + nextValue.slice(nextCaret);
+            nextCaret = cutFrom;
+        }
 
         if (nextValue !== rawValue) {
             e.target.value = nextValue;
@@ -139,7 +146,7 @@ export const InputWithCharacterLimit = ({
                     disabled={disabled}
                     placeholder={placeholder}
                     rows={rows ?? 1}
-                    maxLength={maxLength}
+                    maxLength={normalizeValue ? undefined : maxLength}
                     aria-describedby={countId}
                     aria-invalid={hasError || currentLength > maxLength}
                 />
@@ -155,7 +162,7 @@ export const InputWithCharacterLimit = ({
                     id={id}
                     disabled={disabled}
                     placeholder={placeholder}
-                    maxLength={maxLength}
+                    maxLength={normalizeValue ? undefined : maxLength}
                     aria-describedby={countId}
                     aria-invalid={hasError || currentLength > maxLength}
                 />

@@ -1,0 +1,17 @@
+@use "@/assets/sass/mixins/typography.mixins" as type;
+
+.scientific-research-resources {
+    display: flex;
+    gap: 16px;
+    margin-top: 4px;
+}
+
+.scientific-research-resource {
+    @include type.small-text-regular;
+    background: none;
+    border: none;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+    color: inherit;
+}

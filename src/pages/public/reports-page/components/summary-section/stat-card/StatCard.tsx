@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import cn from 'classnames';
 import styles from './StatCard.module.scss';
 
-type ValueColorVariant = 'blue' | 'yellow';
+const EMPTY_VALUE_PLACEHOLDER = '—';
+
+type StatCardSize = 'default' | 'compact';
 
 interface StatCardProps {
-    value: number;
+    value: number | null | undefined;
     label: string;
-    color?: ValueColorVariant;
+    size?: StatCardSize;
     currency?: string;
     formattedValue?: string;
     className?: string;
@@ -18,7 +20,7 @@ interface StatCardProps {
 export const StatCard = ({
     value,
     label,
-    color = 'blue',
+    size = 'default',
     currency,
     formattedValue,
     className,
@@ -27,6 +29,7 @@ export const StatCard = ({
     const { i18n } = useTranslation();
 
     const displayValue = useMemo(() => {
+        if (value === null || value === undefined) return EMPTY_VALUE_PLACEHOLDER;
         if (formattedValue !== undefined) return formattedValue;
         return new Intl.NumberFormat(i18n.language, {
             style: currency ? 'currency' : 'decimal',
@@ -36,7 +39,7 @@ export const StatCard = ({
     }, [value, currency, formattedValue, i18n.language]);
 
     const rootClasses = cn(styles.card, className);
-    const valueClasses = cn(styles.value, styles[`text-${color}`]);
+    const valueClasses = cn(styles.value, { [styles.compact]: size === 'compact' });
 
     const backgroundStyle = imageUrl
         ? ({ '--dynamic-bg-image': `url('${imageUrl.replace(/'/g, "\\'")}')` } as React.CSSProperties)

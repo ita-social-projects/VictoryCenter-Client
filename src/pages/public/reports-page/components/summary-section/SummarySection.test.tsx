@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { AxiosError } from 'axios';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { SummarySection } from './SummarySection';
 import { useLocale } from '@/hooks/common/use-locale/useLocale';
 
@@ -10,6 +11,7 @@ jest.mock('@/hooks/common/use-locale/useLocale', () => ({
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string) => key,
+        i18n: { language: 'uk' },
     }),
 }));
 
@@ -35,49 +37,32 @@ const MOCK_DATA = {
     settings: { disclaimerTitle: 'Test currency disclaimer text' },
     mediaSettings: {
         collectedFunds: { title: 'Зібрано', imageUrl: null },
-        changedLives: { title: 'Змінених життів', imageUrl: null, value: 205 },
+        changedLives: { title: 'Учасників програм', imageUrl: null, value: 205 },
+    },
+    outcomes: {
+        eventsConducted: 34,
+        distress: { before: 6.8, after: 4.1, changePercent: -39.7, scaleMin: 0, scaleMax: 10 },
+        nps: { promotersPercent: 70, passivesPercent: 20, detractorsPercent: 10, score: 60 },
     },
 };
 
-jest.mock('./stat-card', () => ({
-    StatCard: ({ label, value, currency, formattedValue }: any) => (
-        <div data-testid="stat-card">
-            {label}: {formattedValue !== undefined ? formattedValue : `${value} ${currency ?? ''}`}
-        </div>
-    ),
-}));
+const getCard = (container: HTMLElement, area: string) => container.querySelector(`.${area}`) as HTMLElement;
 
-jest.mock('./expenses-breakdown-chart', () => ({
-    ExpensesBreakdownChart: ({ items, formatAmount }: any) => (
-        <div data-testid="expenses-chart">
-            {JSON.stringify(items)}
-            {items[0] ? formatAmount(items[0].amount) : ''}
-        </div>
-    ),
-}));
-
-jest.mock('./funding-sources-chart', () => ({
-    FundingSourcesChart: ({ items, formatAmount }: any) => (
-        <div data-testid="funding-chart">
-            {JSON.stringify(items)}
-            {items[0] ? formatAmount(items[0].amount) : ''}
-        </div>
-    ),
-}));
-
-jest.mock('./programs-allocation-chart', () => ({
-    ProgramsAllocationChart: ({ items, formatAmount }: any) => (
-        <div data-testid="programs-chart">
-            {JSON.stringify(items)}
-            {items[0] ? formatAmount(items[0].amount) : ''}
-        </div>
-    ),
-}));
+const renderLoaded = async () => {
+    const view = render(<SummarySection />);
+    await screen.findByText('summary.events');
+    return view;
+};
 
 const mockUseLocale = useLocale as jest.Mock;
 
+const MISSING_OUTCOMES_MESSAGE = 'Published report response is missing "outcomes"';
+
 describe('SummarySection', () => {
+    let consoleErrorSpy: jest.SpyInstance;
+
     beforeEach(() => {
+        consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockUseLocale.mockReturnValue({ isEn: false, currentLanguage: 'uk' });
         mockLocalizationLanguagesDataFetch.mockResolvedValue([
             { id: 1, code: 'uk' },
@@ -87,30 +72,138 @@ describe('SummarySection', () => {
     });
 
     afterEach(() => {
+        consoleErrorSpy.mockRestore();
         jest.clearAllMocks();
     });
 
-    it('renders collected stat card with UAH currency by default', async () => {
-        render(<SummarySection />);
+    it('renders the five infographic areas in logical order', async () => {
+        const { container } = await renderLoaded();
 
-        const cards = await screen.findAllByTestId('stat-card');
-        expect(cards[0]).toHaveTextContent('Зібрано: 100 000 грн');
+        const areas = Array.from(container.querySelector('section')!.children).map((child) => child.classList);
+        const expectedAreas = ['participants', 'events', 'distress', 'nps', 'funds'];
+
+        expect(areas).toHaveLength(expectedAreas.length);
+        expectedAreas.forEach((area, index) => expect(areas[index]).toContain(area));
     });
 
-    it('renders collected stat card with pre-formatted USD value when English is active', async () => {
+    it('does not render the obsolete financial charts', async () => {
+        await renderLoaded();
+
+        expect(screen.queryByText('summary.expenses')).not.toBeInTheDocument();
+        expect(screen.queryByText('summary.income')).not.toBeInTheDocument();
+        expect(screen.queryByText('summary.programs')).not.toBeInTheDocument();
+    });
+
+    it('maps participants and events counts to the corresponding cards', async () => {
+        const { container } = await renderLoaded();
+
+        expect(within(getCard(container, 'participants')).getByText('205')).toBeInTheDocument();
+        expect(within(getCard(container, 'participants')).getByText('Учасників програм')).toBeInTheDocument();
+        expect(within(getCard(container, 'events')).getByText('34')).toBeInTheDocument();
+    });
+
+    it('renders collected funds in UAH by default', async () => {
+        const { container } = await renderLoaded();
+
+        expect(getCard(container, 'funds')).toHaveTextContent('100 000 грн');
+        expect(within(getCard(container, 'funds')).getByText('Зібрано')).toBeInTheDocument();
+    });
+
+    it('renders collected funds in USD when English is active', async () => {
         mockUseLocale.mockReturnValue({ isEn: true, currentLanguage: 'en' });
 
-        render(<SummarySection />);
+        const { container } = await renderLoaded();
 
-        const cards = await screen.findAllByTestId('stat-card');
-        expect(cards[0]).toHaveTextContent('Зібрано: 2,352 USD');
+        expect(getCard(container, 'funds')).toHaveTextContent('2,352 USD');
+        expect(mockGetPublishedReports).toHaveBeenCalledWith(2);
     });
 
-    it('renders lives changed card with static data', async () => {
+    it('applies configured background images only to the matching cards', async () => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            mediaSettings: {
+                collectedFunds: { ...MOCK_DATA.mediaSettings.collectedFunds, imageUrl: 'https://cdn.test/funds.webp' },
+                changedLives: { ...MOCK_DATA.mediaSettings.changedLives, imageUrl: 'https://cdn.test/people.webp' },
+            },
+        });
+
+        const { container } = await renderLoaded();
+        const getImage = (area: string) => getCard(container, area).style.getPropertyValue('--dynamic-bg-image');
+
+        expect(getImage('participants')).toBe("url('https://cdn.test/people.webp')");
+        expect(getImage('funds')).toBe("url('https://cdn.test/funds.webp')");
+        expect(getImage('events')).toBe('');
+    });
+
+    it('renders explicitly entered zero values', async () => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            mediaSettings: {
+                ...MOCK_DATA.mediaSettings,
+                changedLives: { ...MOCK_DATA.mediaSettings.changedLives, value: 0 },
+            },
+            outcomes: { ...MOCK_DATA.outcomes, eventsConducted: 0 },
+        });
+
+        const { container } = await renderLoaded();
+
+        expect(within(getCard(container, 'participants')).getByText('0')).toBeInTheDocument();
+        expect(within(getCard(container, 'events')).getByText('0')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['values are null', { ...MOCK_DATA.outcomes, eventsConducted: null }],
+        ['outcomes are absent', undefined],
+    ])('renders placeholders when %s', async (_, outcomes) => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            mediaSettings: {
+                ...MOCK_DATA.mediaSettings,
+                changedLives: { ...MOCK_DATA.mediaSettings.changedLives, value: null },
+            },
+            outcomes,
+        });
+
+        const { container } = await renderLoaded();
+
+        expect(within(getCard(container, 'participants')).getByText('—')).toBeInTheDocument();
+        expect(within(getCard(container, 'events')).getByText('—')).toBeInTheDocument();
+    });
+
+    it('logs an error when outcomes are absent from the response', async () => {
+        mockGetPublishedReports.mockResolvedValue({ ...MOCK_DATA, outcomes: undefined });
+
+        await renderLoaded();
+
+        expect(consoleErrorSpy).toHaveBeenCalledWith(MISSING_OUTCOMES_MESSAGE);
+    });
+
+    it('does not log an error when outcomes are present but not entered', async () => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            outcomes: { ...MOCK_DATA.outcomes, eventsConducted: null },
+        });
+
+        await renderLoaded();
+
+        expect(consoleErrorSpy).not.toHaveBeenCalledWith(MISSING_OUTCOMES_MESSAGE);
+    });
+
+    it('shows only the loader while data is loading', () => {
+        mockGetPublishedReports.mockReturnValue(new Promise(() => {}));
+
         render(<SummarySection />);
 
-        const cards = await screen.findAllByTestId('stat-card');
-        expect(cards[1]).toHaveTextContent('Змінених життів: 205');
+        expect(screen.queryByText('summary.events')).not.toBeInTheDocument();
+        expect(screen.queryByText('summary.error')).not.toBeInTheDocument();
+    });
+
+    it('renders nothing when API returns 404', async () => {
+        mockGetPublishedReports.mockRejectedValue(new AxiosError('', '', undefined, null, { status: 404 } as any));
+
+        const { container } = render(<SummarySection />);
+
+        await waitFor(() => expect(container).toBeEmptyDOMElement());
     });
 
     it('does not render disclaimer when UAH is active', async () => {
@@ -118,7 +211,7 @@ describe('SummarySection', () => {
 
         render(<SummarySection />);
 
-        await screen.findAllByTestId('stat-card');
+        await screen.findByText('summary.events');
         expect(screen.queryByText('Test currency disclaimer text')).not.toBeInTheDocument();
     });
 
@@ -136,32 +229,8 @@ describe('SummarySection', () => {
 
         render(<SummarySection />);
 
-        await screen.findAllByTestId('stat-card');
+        await screen.findByText('summary.events');
         expect(screen.queryByText('Test currency disclaimer text')).not.toBeInTheDocument();
-    });
-
-    it('passes correct data to Expenses chart', async () => {
-        render(<SummarySection />);
-
-        const chart = await screen.findByTestId('expenses-chart');
-        const expectedData = [{ label: 'Expense 1', amountUah: 10, amountUsd: 0.24, amount: 10, percent: 100 }];
-        expect(chart).toHaveTextContent(JSON.stringify(expectedData));
-    });
-
-    it('passes correct data to Funding chart', async () => {
-        render(<SummarySection />);
-
-        const chart = await screen.findByTestId('funding-chart');
-        const expectedData = [{ label: 'Funding 1', amountUah: 20, amountUsd: 0.47, amount: 20 }];
-        expect(chart).toHaveTextContent(JSON.stringify(expectedData));
-    });
-
-    it('passes correct data to Programs chart', async () => {
-        render(<SummarySection />);
-
-        const chart = await screen.findByTestId('programs-chart');
-        const expectedData = [{ label: 'Program 1', amountUah: 30, amountUsd: 0.71, amount: 30 }];
-        expect(chart).toHaveTextContent(JSON.stringify(expectedData));
     });
 
     it('renders error message when API returns non-404 error', async () => {
@@ -170,31 +239,19 @@ describe('SummarySection', () => {
         expect(await screen.findByText('summary.error')).toBeInTheDocument();
     });
 
-    it('calculates 0 percent when totalExpenses is 0', async () => {
-        mockGetPublishedReports.mockResolvedValue({
-            ...MOCK_DATA,
-            expenses: { totalUah: 0, totalUsd: 0, items: [{ label: 'Expense 1', amountUah: 0, amountUsd: 0 }] },
-        });
-        render(<SummarySection />);
-
-        const chart = await screen.findByTestId('expenses-chart');
-        const expectedData = [{ label: 'Expense 1', amountUah: 0, amountUsd: 0, amount: 0, percent: 0 }];
-        expect(chart).toHaveTextContent(JSON.stringify(expectedData));
-    });
-
-    it('uses fallback titles for collected and changed lives when missing', async () => {
+    it('uses fallback captions when titles are missing', async () => {
         mockGetPublishedReports.mockResolvedValue({
             ...MOCK_DATA,
             mediaSettings: {
                 collectedFunds: { title: '', imageUrl: null },
-                changedLives: { title: '', imageUrl: null, value: 0 },
+                changedLives: { title: '', imageUrl: null, value: 205 },
             },
         });
-        render(<SummarySection />);
 
-        const cards = await screen.findAllByTestId('stat-card');
-        expect(cards[0]).toHaveTextContent('summary.collected: 100 000 грн');
-        expect(cards[1]).toHaveTextContent('summary.lives: 0');
+        const { container } = await renderLoaded();
+
+        expect(within(getCard(container, 'participants')).getByText('summary.participants')).toBeInTheDocument();
+        expect(within(getCard(container, 'funds')).getByText('summary.collected')).toBeInTheDocument();
     });
 
     it('handles when language is not found gracefully', async () => {

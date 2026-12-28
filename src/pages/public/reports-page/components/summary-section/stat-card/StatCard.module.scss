@@ -24,10 +24,13 @@
 
 .wrapper {
     width: fit-content;
+    max-width: 100%;
 }
 
 .value {
     position: relative;
+    padding-bottom: 8px;
+    color: c.$public-page-background;
     @include type.h3-bold;
 
     &::after {
@@ -43,21 +46,16 @@
     @media (min-width: 1440px) {
         @include type.h2-bold;
     }
-}
 
-.label {
-    @include type.subtitle-1-bold;
-}
-
-.text-blue {
-    color: c.$light-blue-100;
-    padding-bottom: 16px;
-
-    @media (min-width: 1440px) {
-        padding-bottom: 4px;
+    &.compact {
+        @media (min-width: 1440px) {
+            @include type.h4-bold;
+        }
     }
 }
 
-.text-yellow {
-    color: c.$yellow-500;
+.label {
+    padding-top: 8px;
+    overflow-wrap: break-word;
+    @include type.subtitle-1-bold;
 }

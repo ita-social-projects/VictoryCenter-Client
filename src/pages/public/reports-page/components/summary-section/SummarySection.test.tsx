@@ -122,6 +122,72 @@ describe('SummarySection', () => {
         expect(npsArea.getByText('+60')).toBeInTheDocument();
     });
 
+    it('formats chart values for English', async () => {
+        mockUseLocale.mockReturnValue({ isEn: true, currentLanguage: 'en' });
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            outcomes: {
+                ...MOCK_DATA.outcomes,
+                nps: { ...MOCK_DATA.outcomes.nps, promotersPercent: 66.7, score: -15.5 },
+            },
+        });
+
+        const { container } = await renderLoaded();
+        const distressArea = within(getCard(container, 'distress'));
+        const npsArea = within(getCard(container, 'nps'));
+
+        expect(distressArea.getByText('6.8')).toBeInTheDocument();
+        expect(distressArea.getByText('4.1')).toBeInTheDocument();
+        expect(distressArea.getByText('-39.7%')).toBeInTheDocument();
+        expect(npsArea.getByText('66.7%')).toBeInTheDocument();
+        expect(npsArea.getByText('-15.5')).toBeInTheDocument();
+    });
+
+    it('renders zero chart values without arcs and bars', async () => {
+        mockGetPublishedReports.mockResolvedValue({
+            ...MOCK_DATA,
+            outcomes: {
+                eventsConducted: 0,
+                distress: { before: 0, after: 0, changePercent: 0, scaleMin: 0, scaleMax: 10 },
+                nps: { promotersPercent: 0, passivesPercent: 0, detractorsPercent: 0, score: 0 },
+            },
+        });
+
+        const { container } = await renderLoaded();
+        const distressArea = within(getCard(container, 'distress'));
+        const npsArea = within(getCard(container, 'nps'));
+
+        expect(distressArea.getAllByText('0')).toHaveLength(2);
+        expect(distressArea.getByText('0%')).toBeInTheDocument();
+        expect(distressArea.queryByTestId(/^distress-arc-/)).not.toBeInTheDocument();
+        expect(npsArea.getAllByText('0%')).toHaveLength(3);
+        expect(npsArea.getByText('0')).toBeInTheDocument();
+        expect(npsArea.queryByTestId(/^nps-bar-/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+        [
+            'values are null',
+            {
+                eventsConducted: null,
+                distress: { before: null, after: null, changePercent: null, scaleMin: 0, scaleMax: 10 },
+                nps: { promotersPercent: null, passivesPercent: null, detractorsPercent: null, score: null },
+            },
+        ],
+        ['outcomes are absent', undefined],
+    ])('renders chart placeholders without arcs and bars when %s', async (_, outcomes) => {
+        mockGetPublishedReports.mockResolvedValue({ ...MOCK_DATA, outcomes });
+
+        const { container } = await renderLoaded();
+        const distressArea = within(getCard(container, 'distress'));
+        const npsArea = within(getCard(container, 'nps'));
+
+        expect(distressArea.getAllByText('—')).toHaveLength(3);
+        expect(distressArea.queryByTestId(/^distress-arc-/)).not.toBeInTheDocument();
+        expect(npsArea.getAllByText('—')).toHaveLength(4);
+        expect(npsArea.queryByTestId(/^nps-bar-/)).not.toBeInTheDocument();
+    });
+
     it('renders collected funds in UAH by default', async () => {
         const { container } = await renderLoaded();
 

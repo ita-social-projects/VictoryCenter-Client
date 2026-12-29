@@ -163,6 +163,7 @@ jest.mock('./RichTextInput.module.scss', () => ({
     'text-italic': 'text-italic',
     link: 'link',
     counter: 'counter',
+    footer: 'footer',
 }));
 
 describe('RichTextInput', () => {
@@ -425,9 +426,18 @@ describe('RichTextInput', () => {
         });
 
         it('does not render internal counter when showCounter is false', () => {
-            renderRichTextInput({ maxLength: 100, showCounter: false });
+            const { container } = renderRichTextInput({ maxLength: 100, showCounter: false });
 
             expect(screen.queryByText('0/100')).not.toBeInTheDocument();
+            expect(container.querySelector('.footer')).not.toBeInTheDocument();
+        });
+
+        it('renders the clear button in the text area instead of the footer', () => {
+            const { container } = renderRichTextInput();
+            const clearButton = screen.getByLabelText('Clear input');
+
+            expect(container.querySelector('.editor-container')).toContainElement(clearButton);
+            expect(container.querySelector('.footer')).not.toContainElement(clearButton);
         });
     });
 

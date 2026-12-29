@@ -93,7 +93,7 @@
 
 .field {
     min-height: 80px;
-    padding: 0;
+    padding: 0 2rem 0 0;
     border: none;
     outline: none;
     color: c.$blue-900;
@@ -120,6 +120,7 @@
 .placeholder {
     position: absolute;
     top: 0;
+    right: 2rem;
     left: 0;
     color: c.$grey-900;
     opacity: 0.6;
@@ -206,12 +207,15 @@
 .footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding-top: 0.5rem;
     border-top: 1px solid c.$grey-700;
 }
 
 .clear-button {
+    position: absolute;
+    top: 0;
+    right: 0;
     display: flex;
     align-items: center;
     justify-content: center;

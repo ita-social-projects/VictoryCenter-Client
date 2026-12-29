@@ -7,7 +7,10 @@ import { EventCategoryDto } from '@/types/admin/event-category';
 import { EVENT_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS } from '@/validation/admin/event-category-translation-schema/event-category-translation-schema';
 import { forwardRef, useCallback, useEffect } from 'react';
 import styles from './TranslateEventCategoryForm.module.scss';
-import { getNormalizedInputText } from '@/utils/functions/formatters/text-formatters';
+import {
+    getNormalizedInputText,
+    getNormalizedInputTextWhileTyping,
+} from '@/utils/functions/formatters/text-formatters';
 
 export interface TranslateEventCategoryFormValues {
     name: string;
@@ -150,6 +153,7 @@ export const TranslateEventCategoryForm = forwardRef<TranslateEventCategoryFormR
                     onBlur={handleNameBlur}
                     disabled={isSubmitting || formDisabled}
                     maxLength={EVENT_CATEGORY_VALIDATION.name.max}
+                    normalizeValue={getNormalizedInputTextWhileTyping}
                     name="name"
                     id="name"
                     showCounterBelow={true}

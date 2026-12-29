@@ -170,6 +170,20 @@ export const RichTextInput = ({
                         placeholder={<div className={styles.placeholder}>{placeholder}</div>}
                         ErrorBoundary={LexicalErrorBoundary}
                     />
+                    <button
+                        type="button"
+                        className={cn(styles['clear-button'], {
+                            [styles['clear-button--hidden']]: !showClearButton,
+                            [styles['clear-button--error']]: hasError,
+                        })}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => onChange(EMPTY_HTML)}
+                        aria-label="Clear input"
+                        tabIndex={showClearButton ? 0 : -1}
+                        disabled={!showClearButton}
+                    >
+                        <RemoveIcon />
+                    </button>
                 </div>
                 <HistoryPlugin />
                 <OnChangePlugin onChange={handleChange} allowLinks={allowLinks} />
@@ -191,27 +205,13 @@ export const RichTextInput = ({
                 <EnterKeyPlugin />
                 <PastePlugin allowLinks={allowLinks} />
             </LexicalComposer>
-            <div className={styles.footer}>
-                <button
-                    type="button"
-                    className={cn(styles['clear-button'], {
-                        [styles['clear-button--hidden']]: !showClearButton,
-                        [styles['clear-button--error']]: hasError,
-                    })}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onChange(EMPTY_HTML)}
-                    aria-label="Clear input"
-                    tabIndex={showClearButton ? 0 : -1}
-                    disabled={!showClearButton}
-                >
-                    <RemoveIcon />
-                </button>
-                {showCounter && (
+            {showCounter && (
+                <div className={styles.footer}>
                     <output className={styles.counter}>
                         {currentLength}/{maxLength}
                     </output>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };

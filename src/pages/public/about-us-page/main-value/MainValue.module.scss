@@ -61,7 +61,7 @@
         font-style: italic;
     }
 
-    span:nth-child(1) {
+    span:nth-of-type(1) {
         background: c.$public-brand-accent;
         padding: 0 25px;
 
@@ -97,7 +97,7 @@
         }
     }
 
-    span:nth-child(2) {
+    span:nth-of-type(2) {
         background: c.$public-brand-secondary;
         color: c.$public-page-background;
         padding: 0 25px;

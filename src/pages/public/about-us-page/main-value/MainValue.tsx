@@ -21,6 +21,7 @@ export const MainValues = ({ content }: MainValuesProps) => {
                     {t('MAIN_VALUE.FIRST_PART')}
                     <span>{t('MAIN_VALUE.FIRST_HIGHLIGHT')}</span>
                     {t('MAIN_VALUE.MIDDLE_PART')}
+                    <br />
                     <span>{t('MAIN_VALUE.SECOND_HIGHLIGHT')}</span>
                 </h2>
             </div>

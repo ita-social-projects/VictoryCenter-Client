@@ -3,7 +3,10 @@ import '@testing-library/jest-dom';
 import { GalleryCard } from './GalleryCard';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HippotherapyGalleryCardContent } from '@/types/admin/hippotherapy-page';
-import { itHidesToolbarWhenReadOnly } from '@/utils/mock-data/admin/section-translation-test-helpers';
+import {
+    itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
+} from '@/utils/mock-data/admin/section-translation-test-helpers';
 import { HippotherapyReadOnlyContext } from '@/pages/admin/hippotherapy-page/context/HippotherapyReadOnlyContext';
 
 jest.mock('@/components/admin/input-groups/rich-text-input-group/RichTextInputGroup');
@@ -110,5 +113,9 @@ describe('GalleryCard', () => {
             (isReadOnly) => renderComponent({}, isReadOnly),
             ['mock-rich-input-test-card-0-description'],
         );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(() => renderComponent(), ['mock-rich-input-test-card-0-description']);
     });
 });

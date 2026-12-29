@@ -6,6 +6,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HippotherapyQuoteContent } from '@/types/admin/hippotherapy-page';
 import {
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
     itRendersTranslationStatuses,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
 import {
@@ -91,6 +92,13 @@ describe('HippotherapyQuoteSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            ['mock-rich-input-test-quote-quote-text', 'mock-rich-input-test-quote-quote-author'],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             ['mock-rich-input-test-quote-quote-text', 'mock-rich-input-test-quote-quote-author'],
         );
     });

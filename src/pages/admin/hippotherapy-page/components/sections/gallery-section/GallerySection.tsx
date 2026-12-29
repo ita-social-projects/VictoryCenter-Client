@@ -81,6 +81,7 @@ const GallerySectionComponent = ({
                 onChange={title.handleChange}
                 onBlur={title.handleBlur}
                 maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.GALLERY_TITLE}
+                showCounterBelow
                 error={title.error}
                 disabled={disabled}
                 hideToolbar={isReadOnly}

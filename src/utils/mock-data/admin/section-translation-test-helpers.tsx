@@ -78,3 +78,13 @@ export const itHidesToolbarWhenReadOnly = (
         });
     });
 };
+
+export const itShowsCharacterCounterBelow = (renderSection: () => unknown, richInputTestIds: string[]) => {
+    it('shows the character counter below each text field', () => {
+        renderSection();
+
+        richInputTestIds.forEach((testId) => {
+            expect(screen.getByTestId(testId)).toHaveAttribute('data-counter-below', 'true');
+        });
+    });
+};

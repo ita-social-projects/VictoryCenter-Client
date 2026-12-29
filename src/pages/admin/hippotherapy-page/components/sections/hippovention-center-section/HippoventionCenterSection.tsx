@@ -106,6 +106,7 @@ const HippoventionCenterSectionComponent = ({
                             onChange={title.handleChange}
                             onBlur={title.handleBlur}
                             maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.HIPPOVENTION_CENTER_TITLE}
+                            showCounterBelow
                             error={title.error}
                             disabled={disabled}
                             hideToolbar={isReadOnly}
@@ -123,6 +124,7 @@ const HippoventionCenterSectionComponent = ({
                             onChange={pros.handleChange}
                             onBlur={pros.handleBlur}
                             maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.HIPPOVENTION_CENTER_PROS}
+                            showCounterBelow
                             error={pros.error}
                             disabled={disabled}
                             hideToolbar={isReadOnly}
@@ -136,6 +138,7 @@ const HippoventionCenterSectionComponent = ({
                             onChange={description.handleChange}
                             onBlur={description.handleBlur}
                             maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.HIPPOVENTION_CENTER_DESCRIPTION}
+                            showCounterBelow
                             error={description.error}
                             disabled={disabled}
                             hideToolbar={isReadOnly}

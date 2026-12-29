@@ -66,6 +66,7 @@ const TextCardSectionComponent = ({
                     onChange={title.handleChange}
                     onBlur={title.handleBlur}
                     maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_TITLE}
+                    showCounterBelow
                     error={title.error}
                     disabled={disabled}
                     hideToolbar={isReadOnly}
@@ -79,6 +80,7 @@ const TextCardSectionComponent = ({
                     onChange={description.handleChange}
                     onBlur={description.handleBlur}
                     maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.TEXT_CARD_DESCRIPTION}
+                    showCounterBelow
                     error={description.error}
                     disabled={disabled}
                     hideToolbar={isReadOnly}

@@ -5,6 +5,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HippotherapyEthicsSectionContent } from '@/types/admin/hippotherapy-page';
 import {
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
     itRendersTranslationStatuses,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
 import {
@@ -91,6 +92,18 @@ describe('EthicsSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            [
+                'mock-rich-input-hippotherapy-ethics-title',
+                'mock-rich-input-hippotherapy-ethics-description',
+                'mock-rich-input-hippotherapy-ethics-principle-0',
+                'mock-rich-input-hippotherapy-ethics-principle-1',
+            ],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             [
                 'mock-rich-input-hippotherapy-ethics-title',
                 'mock-rich-input-hippotherapy-ethics-description',

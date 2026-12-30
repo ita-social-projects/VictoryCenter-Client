@@ -68,14 +68,9 @@ const theme = {
 
 const NODES = [LinkNode];
 
-export const isRichTextEmpty = (html?: string | null): boolean =>
-    !html ||
-    html
-        .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;|\u200B/g, ' ')
-        .trim() === '';
+const EMPTY_HTML = '<p><br></p>';
 
-export const normalizeRichText = (html?: string | null): string => (isRichTextEmpty(html) ? '' : (html as string));
+const isEditorEmpty = (value: string) => !value || value === EMPTY_HTML;
 
 export const RichTextInput = ({
     value,
@@ -111,7 +106,7 @@ export const RichTextInput = ({
         [onLengthChange],
     );
 
-    const showClearButton = isFocused && !isRichTextEmpty(value) && !disabled;
+    const showClearButton = isFocused && !isEditorEmpty(value) && !disabled;
 
     const initialValueRef = useRef(value);
 
@@ -119,9 +114,8 @@ export const RichTextInput = ({
 
     const handleChange = useCallback(
         (html: string) => {
-            const nextValue = normalizeRichText(html);
-            lastEmittedValue.current = nextValue;
-            onChange(nextValue);
+            lastEmittedValue.current = html;
+            onChange(html);
         },
         [onChange],
     );

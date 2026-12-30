@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { RichTextInput, RichTextInputProps } from './RichTextInput';
 import { getPlainTextFromHtml } from '@/utils/functions/get-plain-text-from-html/get-plain-text-from-html';
@@ -545,6 +545,20 @@ describe('RichTextInput', () => {
             const html = '<p>Text</p><style>body { color: red; }</style>';
             const plainText = getPlainTextFromHtml(html);
             expect(plainText).toBe('Text');
+        });
+    });
+
+    describe('Clear button', () => {
+        it('calls onChange with an empty string, not empty paragraph markup', () => {
+            const onChange = jest.fn();
+            renderRichTextInput({ value: '<p>Author</p>', onChange });
+            act(() => {
+                mockFocusPluginProps.onFocusChange(true);
+            });
+            fireEvent.click(screen.getByRole('button', { name: 'Clear input' }));
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange).toHaveBeenCalledWith('');
         });
     });
 });

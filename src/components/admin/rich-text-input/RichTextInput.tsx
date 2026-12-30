@@ -68,9 +68,14 @@ const theme = {
 
 const NODES = [LinkNode];
 
-const EMPTY_HTML = '<p><br></p>';
+export const isRichTextEmpty = (html?: string | null): boolean =>
+    !html ||
+    html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;|\u200B/g, ' ')
+        .trim() === '';
 
-const isEditorEmpty = (value: string) => !value || value === EMPTY_HTML;
+export const normalizeRichText = (html?: string | null): string => (isRichTextEmpty(html) ? '' : (html as string));
 
 export const RichTextInput = ({
     value,
@@ -106,7 +111,7 @@ export const RichTextInput = ({
         [onLengthChange],
     );
 
-    const showClearButton = isFocused && !isEditorEmpty(value) && !disabled;
+    const showClearButton = isFocused && !isRichTextEmpty(value) && !disabled;
 
     const initialValueRef = useRef(value);
 
@@ -114,8 +119,9 @@ export const RichTextInput = ({
 
     const handleChange = useCallback(
         (html: string) => {
-            lastEmittedValue.current = html;
-            onChange(html);
+            const nextValue = normalizeRichText(html);
+            lastEmittedValue.current = nextValue;
+            onChange(nextValue);
         },
         [onChange],
     );
@@ -199,7 +205,7 @@ export const RichTextInput = ({
                         [styles['clear-button--error']]: hasError,
                     })}
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onChange(EMPTY_HTML)}
+                    onClick={() => onChange('')}
                     aria-label="Clear input"
                     tabIndex={showClearButton ? 0 : -1}
                     disabled={!showClearButton}

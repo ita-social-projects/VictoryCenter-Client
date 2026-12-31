@@ -199,7 +199,7 @@ export const RichTextInput = ({
                         [styles['clear-button--error']]: hasError,
                     })}
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onChange(EMPTY_HTML)}
+                    onClick={() => onChange('')}
                     aria-label="Clear input"
                     tabIndex={showClearButton ? 0 : -1}
                     disabled={!showClearButton}

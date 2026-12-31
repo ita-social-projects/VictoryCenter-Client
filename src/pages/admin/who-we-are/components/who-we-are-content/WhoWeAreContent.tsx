@@ -57,6 +57,20 @@ const normalizeSection = (section: WhoWeAreSection): WhoWeAreSection => ({
 const withSyncedImageId = (item: Content): Content =>
     isExistingImage(item.image) ? { ...item, imageId: item.image.id ?? null } : item;
 
+const withLocalizationsFrom =
+    (source: WhoWeAreSection) =>
+    (target: WhoWeAreSection | null): WhoWeAreSection | null => {
+        if (!target) return target;
+
+        return {
+            ...target,
+            contents: target.contents.map((content) => {
+                const saved = source.contents.find((item) => item.id === content.id);
+                return saved ? { ...content, localizations: saved.localizations } : content;
+            }),
+        };
+    };
+
 export const WhoWeAreContent = () => {
     const client = useAdminClient();
     const [selectedCategory, setSelectedCategory] = useState<WhoWeAreCategory | null>(null);
@@ -164,8 +178,11 @@ export const WhoWeAreContent = () => {
     );
 
     const handleTranslateWhoWeAreSuccess = useCallback(
-        (updatedSection: WhoWeAreSection) => {
-            setUpdatedSection(updatedSection);
+        (translatedSection: WhoWeAreSection) => {
+            const applyTranslation = withLocalizationsFrom(translatedSection);
+
+            setSelectedSection(applyTranslation);
+            setUpdatedSection(applyTranslation);
             refetchCategories();
 
             addToast(COMMON_TEXT_ADMIN.MESSAGE.TRANSLATION_PUBLISHED_SUCCESS, ToastType.Success);

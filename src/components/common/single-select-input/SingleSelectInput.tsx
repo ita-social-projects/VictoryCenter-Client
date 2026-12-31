@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ReactComponent as ArrowDown } from '@/assets/icons/chevron-down.svg';
 import { ReactComponent as ArrowUp } from '@/assets/icons/chevron-up.svg';
 import classNames from 'classnames';
@@ -28,35 +28,27 @@ export const SingleSelectInput = <T extends Record<string, any>>({
     id,
 }: SingleSelectInputProps<T>) => {
     const [isOpen, setIsOpen] = useState(false);
-    const selectRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
 
     const toggleDropdown = useCallback(() => {
         if (!disabled) {
+            buttonRef.current?.focus();
             setIsOpen((prev) => !prev);
         }
     }, [disabled]);
 
     const handleSelectOption = (option: T) => {
         onChange?.(option);
+        buttonRef.current?.focus();
         setIsOpen(false);
     };
 
-    const handleClickOutside = useCallback(
-        (event: MouseEvent) => {
-            if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-                onBlur?.();
-            }
-        },
-        [onBlur],
-    );
+    const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
 
-    useEffect(() => {
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            return () => document.removeEventListener('mousedown', handleClickOutside);
-        }
-    }, [isOpen, handleClickOutside]);
+        setIsOpen(false);
+        onBlur?.();
+    };
 
     const displayLabel = useMemo(() => {
         return value ? getOptionName(value) : placeholder;
@@ -74,11 +66,13 @@ export const SingleSelectInput = <T extends Record<string, any>>({
             className={classNames('singleselect', {
                 'singleselect-selected': isOpen,
             })}
-            ref={selectRef}
+            onBlur={handleBlur}
         >
             <button
+                ref={buttonRef}
                 type="button"
                 className={classNames('select-input', { 'select-input-disabled': disabled })}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={toggleDropdown}
                 disabled={disabled}
                 aria-haspopup="listbox"

@@ -1,13 +1,18 @@
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import React, { createRef } from 'react';
-import { TranslateEventCategoryForm, TranslateEventCategoryFormRef } from './TranslateEventCategoryForm';
+import {
+    TranslateEventCategoryForm,
+    TranslateEventCategoryFormProps,
+    TranslateEventCategoryFormRef,
+} from './TranslateEventCategoryForm';
 import { EventCategoryDto } from '@/types/admin/event-category';
 import { EVENT_CATEGORY_TEXT, EVENT_CATEGORY_VALIDATION } from '@/const/admin/events';
 import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
+import { EVENT_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS } from '@/validation/admin/event-category-translation-schema/event-category-translation-schema';
 
 jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelectInputGroup', () => ({
-    SingleSelectInputGroup: ({ label, options, onChange, value, placeholder, disabled }: any) => (
+    SingleSelectInputGroup: ({ label, options, onChange, onBlur, error, value, placeholder, disabled }: any) => (
         <div>
             <label htmlFor="mock-category-select">{label}</label>
             <select
@@ -15,10 +20,8 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
                 data-testid="category-select"
                 disabled={disabled}
                 value={value?.id || ''}
-                onChange={(e) => {
-                    const selected = options.find((o: any) => String(o.id) === e.target.value) || null;
-                    onChange(selected);
-                }}
+                onBlur={onBlur}
+                onChange={(e) => onChange(options.find((o: any) => String(o.id) === e.target.value) || null)}
             >
                 <option value="">{placeholder}</option>
                 {options.map((opt: any) => (
@@ -27,6 +30,7 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
                     </option>
                 ))}
             </select>
+            {error && <span data-testid="category-error">{error}</span>}
         </div>
     ),
 }));
@@ -59,6 +63,29 @@ describe('TranslateEventCategoryForm', () => {
     const onCategoryChange = jest.fn();
     const onValidationChange = jest.fn();
     const onDirtyChange = jest.fn();
+
+    const requiredCategoryError = EVENT_CATEGORY_TRANSLATION_VALIDATION_FUNCTIONS.validateCategory(null)!;
+
+    const renderForm = (props: Partial<TranslateEventCategoryFormProps> = {}) => {
+        const getForm = (overrides: Partial<TranslateEventCategoryFormProps>) => (
+            <TranslateEventCategoryForm
+                categories={categories}
+                onSubmit={onSubmit}
+                onCategoryChange={onCategoryChange}
+                {...overrides}
+            />
+        );
+        const utils = render(getForm(props));
+
+        return {
+            ...utils,
+            rerenderForm: (nextProps: Partial<TranslateEventCategoryFormProps>) => utils.rerender(getForm(nextProps)),
+        };
+    };
+
+    const getCategorySelect = () => screen.getByTestId('category-select');
+    const blurCategory = () => fireEvent.blur(getCategorySelect());
+    const queryCategoryError = () => screen.queryByTestId('category-error');
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -172,5 +199,35 @@ describe('TranslateEventCategoryForm', () => {
         });
 
         expect(onSubmit).toHaveBeenCalledWith({ name: 'Valid Event Name' });
+    });
+
+    describe('category blur validation', () => {
+        it('shows the required error only after blur without a selection', () => {
+            renderForm();
+            expect(queryCategoryError()).not.toBeInTheDocument();
+
+            blurCategory();
+
+            expect(queryCategoryError()).toHaveTextContent(requiredCategoryError);
+        });
+
+        it('does not show an error on blur when a category is selected', () => {
+            renderForm({ selectedCategory: categories[0] });
+
+            blurCategory();
+
+            expect(queryCategoryError()).not.toBeInTheDocument();
+        });
+
+        it('clears the error once a category is selected', () => {
+            const { rerenderForm } = renderForm();
+            blurCategory();
+
+            fireEvent.change(getCategorySelect(), { target: { value: '1' } });
+            rerenderForm({ selectedCategory: categories[0] });
+
+            expect(onCategoryChange).toHaveBeenCalledWith(categories[0]);
+            expect(queryCategoryError()).not.toBeInTheDocument();
+        });
     });
 });

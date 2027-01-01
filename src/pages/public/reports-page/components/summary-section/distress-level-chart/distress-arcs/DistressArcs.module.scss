@@ -1,0 +1,32 @@
+@use '@/assets/sass/variables/colors' as c;
+@use '@/assets/sass/mixins/typography.mixins' as type;
+
+.root {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+}
+
+.track,
+.before,
+.after {
+    fill: none;
+    stroke-width: 28px;
+}
+
+.track {
+    stroke: c.$public-page-background;
+}
+
+.before {
+    stroke: c.$public-brand-secondary;
+}
+
+.after {
+    stroke: c.$public-brand-dark;
+}
+
+.value {
+    @include type.subtitle-1-bold;
+    fill: c.$public-brand-dark;
+}

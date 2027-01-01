@@ -1,0 +1,89 @@
+@use '@/assets/sass/variables/colors' as c;
+@use '@/assets/sass/mixins/typography.mixins' as type;
+
+.root {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 16px 28px;
+
+    @media (min-width: 560px) {
+        padding: 32px 32px 40px;
+    }
+
+    @media (min-width: 1440px) {
+        padding: 32px 48px;
+    }
+}
+
+.title {
+    @include type.subtitle-2-semibold;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.content {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    justify-items: center;
+    gap: 16px;
+}
+
+.change {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+}
+
+.changeValue {
+    @include type.subtitle-1-bold;
+    white-space: nowrap;
+
+    @media (min-width: 1440px) {
+        @include type.h4-bold;
+    }
+}
+
+.changeCaption {
+    @include type.small-text-regular;
+}
+
+.legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.legendItem {
+    @include type.small-text-regular;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.marker {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.before {
+    background: c.$public-brand-secondary;
+}
+
+.after {
+    background: c.$public-brand-dark;
+}
+
+.note {
+    @include type.small-text-regular;
+    text-align: right;
+    text-wrap: balance;
+}

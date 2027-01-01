@@ -5,7 +5,23 @@
         "events": "Events held within the programs",
         "expenses": "Main Expenses",
         "income": "Sources of funds",
-        "programs": "Allocation of funds by program"
+        "programs": "Allocation of funds by program",
+        "distress": {
+            "title": "Average distress level of participants BEFORE and AFTER the program",
+            "change": "Reduction in the average distress level",
+            "before": "Average level before the program",
+            "after": "Average level after the program",
+            "note": "*measured on the Subjective Units of Distress Scale (SUDS)",
+            "chartDescription": "Distress level before the program: {{before}}. After the program: {{after}}.",
+            "noData": "no data"
+        },
+        "nps": {
+            "title": "Willingness to recommend the programs",
+            "promoters": "Promoters",
+            "passives": "Passives",
+            "detractors": "Detractors",
+            "score": "NPS"
+        }
     },
     "reports": {
         "title": "Documents",

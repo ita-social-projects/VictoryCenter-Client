@@ -6,6 +6,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HippoventionCenterSectionContent } from '@/types/admin/hippotherapy-page';
 import {
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
     itRendersTranslationStatuses,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
 import {
@@ -75,6 +76,17 @@ describe('HippoventionCenterSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            [
+                'mock-rich-input-hippovention-center-title',
+                'mock-rich-input-hippovention-center-pros',
+                'mock-rich-input-hippovention-center-description',
+            ],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             [
                 'mock-rich-input-hippovention-center-title',
                 'mock-rich-input-hippovention-center-pros',

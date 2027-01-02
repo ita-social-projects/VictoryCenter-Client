@@ -7,6 +7,7 @@ import { HippotherapyTextCardContent } from '@/types/admin/hippotherapy-page';
 import {
     itRendersTranslationStatuses,
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
 import { HippotherapyReadOnlyContext } from '../../../context/HippotherapyReadOnlyContext';
 
@@ -94,6 +95,13 @@ describe('TextCardSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            ['mock-rich-input-test-card-title', 'mock-rich-input-test-card-description'],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             ['mock-rich-input-test-card-title', 'mock-rich-input-test-card-description'],
         );
     });

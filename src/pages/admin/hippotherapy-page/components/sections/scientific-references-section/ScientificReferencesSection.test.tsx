@@ -6,6 +6,7 @@ import { HIPPOTHERAPY_PAGE_TEXT } from '@/const/admin/hippotherapy-page';
 import { HippotherapyScientificReferencesSectionContent } from '@/types/admin/hippotherapy-page';
 import {
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
     itRendersTranslationStatuses,
     withReadOnlyContext,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
@@ -450,6 +451,13 @@ describe('ScientificReferencesSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            ['mock-rich-input-scientific-references-title', 'mock-rich-input-scientific-references-description'],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             ['mock-rich-input-scientific-references-title', 'mock-rich-input-scientific-references-description'],
         );
     });

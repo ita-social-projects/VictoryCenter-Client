@@ -8,6 +8,7 @@ export const MockRichTextInputGroup = ({
     error,
     maxLength,
     hideToolbar,
+    showCounterBelow,
 }: any) => (
     <div>
         <label htmlFor={id}>{label}</label>
@@ -20,6 +21,7 @@ export const MockRichTextInputGroup = ({
             id={id}
             disabled={disabled}
             data-hide-toolbar={String(Boolean(hideToolbar))}
+            data-counter-below={String(Boolean(showCounterBelow))}
         />
         {error && <span>{error}</span>}
     </div>

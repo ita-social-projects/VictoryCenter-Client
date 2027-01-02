@@ -103,6 +103,7 @@ const HippotherapyQuoteSectionComponent = ({
                     onChange={quoteText.handleChange}
                     onBlur={quoteText.handleBlur}
                     maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.QUOTE_TEXT}
+                    showCounterBelow
                     error={quoteText.error}
                     disabled={disabled}
                     hideToolbar={isReadOnly}
@@ -115,6 +116,7 @@ const HippotherapyQuoteSectionComponent = ({
                     onChange={authorName.handleChange}
                     onBlur={authorName.handleBlur}
                     maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.QUOTE_AUTHOR}
+                    showCounterBelow
                     error={authorName.error}
                     disabled={disabled}
                     hideToolbar={isReadOnly}

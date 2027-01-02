@@ -88,6 +88,7 @@ const EthicsSectionComponent = ({
                                 onChange={title.handleChange}
                                 onBlur={title.handleBlur}
                                 maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.ETHICS_TITLE}
+                                showCounterBelow
                                 error={title.error}
                                 disabled={disabled}
                                 hideToolbar={isReadOnly}
@@ -101,6 +102,7 @@ const EthicsSectionComponent = ({
                                 onChange={description.handleChange}
                                 onBlur={description.handleBlur}
                                 maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.ETHICS_DESCRIPTION}
+                                showCounterBelow
                                 error={description.error}
                                 disabled={disabled}
                                 hideToolbar={isReadOnly}

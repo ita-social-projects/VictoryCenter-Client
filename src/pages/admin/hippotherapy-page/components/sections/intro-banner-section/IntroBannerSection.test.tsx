@@ -5,6 +5,7 @@ import { COMMON_TEXT_ADMIN } from '@/const/admin/common';
 import { HippotherapyIntroSectionContent } from '@/types/admin/hippotherapy-page';
 import {
     itHidesToolbarWhenReadOnly,
+    itShowsCharacterCounterBelow,
     itRendersTranslationStatuses,
 } from '@/utils/mock-data/admin/section-translation-test-helpers';
 import {
@@ -71,6 +72,13 @@ describe('IntroBannerSection', () => {
     describe('read-only toolbar', () => {
         itHidesToolbarWhenReadOnly(
             (isReadOnly) => renderComponent({}, isReadOnly),
+            ['mock-rich-input-hippotherapy-intro-title', 'mock-rich-input-hippotherapy-intro-description'],
+        );
+    });
+
+    describe('character counter', () => {
+        itShowsCharacterCounterBelow(
+            () => renderComponent(),
             ['mock-rich-input-hippotherapy-intro-title', 'mock-rich-input-hippotherapy-intro-description'],
         );
     });

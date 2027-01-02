@@ -69,6 +69,7 @@ const GalleryCardComponent = ({
                 onChange={description.handleChange}
                 onBlur={description.handleBlur}
                 maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.GALLERY_CARD_DESCRIPTION}
+                showCounterBelow
                 error={description.error}
                 disabled={disabled}
                 hideToolbar={isReadOnly}

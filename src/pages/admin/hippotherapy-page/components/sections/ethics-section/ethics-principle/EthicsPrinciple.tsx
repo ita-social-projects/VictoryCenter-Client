@@ -27,6 +27,7 @@ const EthicsPrincipleComponent = ({ value, fieldId, onChange, disabled, language
                 onChange={principle.handleChange}
                 onBlur={principle.handleBlur}
                 maxLength={HIPPOTHERAPY_PAGE_CHAR_LIMITS.ETHICS_PRINCIPLE}
+                showCounterBelow
                 error={principle.error}
                 disabled={disabled}
                 hideToolbar={isReadOnly}

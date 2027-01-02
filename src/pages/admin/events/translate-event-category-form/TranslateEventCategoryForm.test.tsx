@@ -32,14 +32,23 @@ jest.mock('@/components/admin/input-groups/single-select-input-group/SingleSelec
 }));
 
 jest.mock('@/components/admin/input-groups/input-with-character-limit-group/InputWithCharacterLimitGroup', () => ({
-    InputWithCharacterLimitGroup: ({ label, value, onChange, onBlur, error, disabled, maxLength }: any) => (
+    InputWithCharacterLimitGroup: ({
+        label,
+        value,
+        onChange,
+        onBlur,
+        error,
+        disabled,
+        maxLength,
+        normalizeValue = (text: string) => text,
+    }: any) => (
         <div>
             <label htmlFor="mock-name-input">{label}</label>
             <input
                 id="mock-name-input"
                 data-testid="name-input"
                 value={value}
-                onChange={onChange}
+                onChange={(e) => onChange({ target: { value: normalizeValue(e.target.value) } })}
                 onBlur={onBlur}
                 disabled={disabled}
                 maxLength={maxLength}
@@ -121,6 +130,16 @@ describe('TranslateEventCategoryForm', () => {
 
         expect(nameInput).toHaveValue('');
         expect(screen.getByTestId('name-error')).toHaveTextContent(EVENT_CATEGORY_VALIDATION.name.getRequiredError());
+    });
+
+    it('collapses consecutive spaces and removes leading spaces while typing', () => {
+        render(<TranslateEventCategoryForm categories={categories} onSubmit={onSubmit} />);
+
+        const nameInput = screen.getByTestId('name-input');
+
+        fireEvent.change(nameInput, { target: { value: '  Hello   world' } });
+
+        expect(nameInput).toHaveValue('Hello world');
     });
 
     it('displays max length error if name exceeds maximum allowed characters on blur', () => {

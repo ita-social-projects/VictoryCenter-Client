@@ -122,7 +122,7 @@ export const SingleImageRight = ({
                                 cropHeight={SECTION_IMAGE_CONFIGS.SINGLE_IMAGE_RIGHT.cropHeight}
                                 minWidth={SECTION_IMAGE_CONFIGS.SINGLE_IMAGE_RIGHT.minWidth}
                                 minHeight={SECTION_IMAGE_CONFIGS.SINGLE_IMAGE_RIGHT.minHeight}
-                                imageLabel={COMMON_TEXT_ADMIN.INPUT.DRAG_AND_DROP_FILE_HERE}
+                                imageLabel={COMMON_TEXT_ADMIN.INPUT.ADD_FILE_HERE}
                                 imageSubText={COMMON_TEXT_ADMIN.INPUT.getImageSizeSubText(
                                     SECTION_IMAGE_CONFIGS.SINGLE_IMAGE_RIGHT.cropHeight,
                                     SECTION_IMAGE_CONFIGS.SINGLE_IMAGE_RIGHT.cropWidth,
